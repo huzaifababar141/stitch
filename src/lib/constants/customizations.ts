@@ -123,12 +123,12 @@ export const FROCK_DAMANS: DesignOption[] = [
 
 export const WAISTCOAT_COLLARS: DesignOption[] = [
   {
-    name: 'Classic V-Neck',
-    image: '/images/tailor/m_waistcoat_collar_vneck_v2.png',
-  },
-  {
     name: 'Band Collar',
     image: '/images/tailor/m_waistcoat_collar_band_v2.png',
+  },
+  {
+    name: 'Classic V-Neck',
+    image: '/images/tailor/m_waistcoat_collar_vneck_v2.png',
   },
   {
     name: 'Sherwani Collar',

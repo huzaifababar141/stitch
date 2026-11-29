@@ -1374,7 +1374,7 @@ function NewOrderContent() {
                                 (c) => c.name === collarStyle
                               )
                             ) {
-                              setCollarStyle('Classic V-Neck');
+                              setCollarStyle('Band Collar');
                             }
                             if (
                               !WAISTCOAT_SLEEVES.some(
@@ -2209,7 +2209,7 @@ function NewOrderContent() {
                               : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
                           }`}
                         >
-                          <div className="w-full aspect-[2/1] sm:aspect-[1.86/1] overflow-hidden relative bg-[#7a716c]">
+                          <div className="w-full aspect-[4/3] sm:aspect-[1.15/1] overflow-hidden relative bg-[#ded7d3]">
                             <img
                               src={item.image}
                               alt={item.name}
@@ -3372,7 +3372,7 @@ function NewOrderContent() {
                   <>
                     {/* Collar / Neck Design */}
                     <div className="flex items-center gap-2.5">
-                      <div className="w-12 h-8 rounded-lg bg-[#7a716c] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                      <div className="w-12 h-8 rounded-lg bg-[#ded7d3] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
                         <img
                           src={
                             WAISTCOAT_COLLARS.find(
