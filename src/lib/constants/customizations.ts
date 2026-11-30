@@ -60,9 +60,9 @@ export const MEN_COLLARS: DesignOption[] = [
 ];
 
 export const MEN_CUFFS: DesignOption[] = [
-  { name: 'Plain Sleeve', image: '/images/tailor/m_cuff_plain_v2.png' },
+  { name: 'Plain Cuff', image: '/images/tailor/m_cuff_plain_v2.png' },
   { name: 'Button Cuff', image: '/images/tailor/m_cuff_button_v2.png' },
-  { name: 'Plain Cuff', image: '/images/tailor/m_cuff_french_v2.png' },
+  { name: 'French Cuff', image: '/images/tailor/m_cuff_french_v2.png' },
   { name: 'Double Button Cuff', image: '/images/tailor/m_cuff_double_v2.png' },
 ];
 
@@ -138,14 +138,20 @@ export const WAISTCOAT_COLLARS: DesignOption[] = [
 
 export const WAISTCOAT_SLEEVES: DesignOption[] = [
   {
-    name: 'Plain Straight Sleeves',
-    image: '/images/tailor/m_cuff_plain_v2.png',
+    name: 'Plain Sleeve',
+    image: '/images/tailor/m_waistcoat_sleeve_plain_v2.png',
   },
-  { name: 'Button Cuff Sleeves', image: '/images/tailor/m_cuff_button_v2.png' },
-  { name: 'Plain Cuff Sleeves', image: '/images/tailor/m_cuff_french_v2.png' },
   {
-    name: 'Double Button Cuff Sleeves',
-    image: '/images/tailor/m_cuff_double_v2.png',
+    name: 'Button Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_button_v2.png',
+  },
+  {
+    name: 'Plain Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_plaincuff_v2.png',
+  },
+  {
+    name: 'Double Button Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_double_v2.png',
   },
 ];
 

@@ -162,7 +162,7 @@ function NewOrderContent() {
     if (newGender === 'male') {
       setGarmentType('full_suit');
       setCollarStyle('Plain Collar');
-      setCuffStyle('Plain Sleeve');
+      setCuffStyle('Plain Cuff');
       setSleeveStyle('Full Sleeve');
       setPocketStyle('1 Chest Pocket + 2 Side Pockets');
       setDamanStyle('Straight');
@@ -1381,7 +1381,7 @@ function NewOrderContent() {
                                 (s) => s.name === cuffStyle
                               )
                             ) {
-                              setCuffStyle('Plain Straight Sleeves');
+                              setCuffStyle('Plain Sleeve');
                             }
                           } else if (
                             g.key === 'full_suit' &&
@@ -1393,7 +1393,7 @@ function NewOrderContent() {
                               setCollarStyle('Plain Collar');
                             }
                             if (!MEN_CUFFS.some((c) => c.name === cuffStyle)) {
-                              setCuffStyle('Plain Sleeve');
+                              setCuffStyle('Plain Cuff');
                             }
                           } else if (g.key === 'pant_coat') {
                             setBottomType('trouser');
@@ -2276,7 +2276,7 @@ function NewOrderContent() {
                           if (
                             !WAISTCOAT_SLEEVES.some((s) => s.name === cuffStyle)
                           ) {
-                            setCuffStyle('Plain Straight Sleeves');
+                            setCuffStyle('Plain Sleeve');
                           }
                         }}
                         className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
