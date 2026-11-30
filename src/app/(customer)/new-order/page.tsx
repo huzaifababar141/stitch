@@ -162,7 +162,7 @@ function NewOrderContent() {
     if (newGender === 'male') {
       setGarmentType('full_suit');
       setCollarStyle('Plain Collar');
-      setCuffStyle('Plain Cuff');
+      setCuffStyle('Plain Sleeve');
       setSleeveStyle('Full Sleeve');
       setPocketStyle('1 Chest Pocket + 2 Side Pockets');
       setDamanStyle('Straight');
@@ -1393,7 +1393,7 @@ function NewOrderContent() {
                               setCollarStyle('Plain Collar');
                             }
                             if (!MEN_CUFFS.some((c) => c.name === cuffStyle)) {
-                              setCuffStyle('Plain Cuff');
+                              setCuffStyle('Plain Sleeve');
                             }
                           } else if (g.key === 'pant_coat') {
                             setBottomType('trouser');
@@ -3677,7 +3677,7 @@ function NewOrderContent() {
                     ) : (
                       hasSleeves && (
                         <div className="flex items-center gap-2.5">
-                          <div className="w-12 h-8 rounded-lg bg-[#7a716c] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                          <div className="w-12 h-8 rounded-lg bg-[#c4b4a6] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
                             {(() => {
                               const activeCuff =
                                 MEN_CUFFS.find((c) => c.name === cuffStyle) ||
