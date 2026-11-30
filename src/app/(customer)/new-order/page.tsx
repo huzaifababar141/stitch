@@ -162,7 +162,7 @@ function NewOrderContent() {
     if (newGender === 'male') {
       setGarmentType('full_suit');
       setCollarStyle('Plain Collar');
-      setCuffStyle('Plain Cuff');
+      setCuffStyle('Plain Sleeve');
       setSleeveStyle('Full Sleeve');
       setPocketStyle('1 Chest Pocket + 2 Side Pockets');
       setDamanStyle('Straight');
@@ -1393,7 +1393,7 @@ function NewOrderContent() {
                               setCollarStyle('Plain Collar');
                             }
                             if (!MEN_CUFFS.some((c) => c.name === cuffStyle)) {
-                              setCuffStyle('Plain Cuff');
+                              setCuffStyle('Plain Sleeve');
                             }
                           } else if (g.key === 'pant_coat') {
                             setBottomType('trouser');
@@ -2984,10 +2984,10 @@ function NewOrderContent() {
                               }`}
                             >
                               <div
-                                className={`w-full aspect-[2.2/1] sm:aspect-[2.1/1] overflow-hidden relative flex items-center justify-center ${
+                                className={`w-full overflow-hidden relative flex items-center justify-center ${
                                   gender === 'female'
-                                    ? 'bg-[#d2bfad]'
-                                    : 'bg-[#c4b4a6]'
+                                    ? 'aspect-[2.2/1] sm:aspect-[2.1/1] bg-[#d2bfad]'
+                                    : 'aspect-[2/1] sm:aspect-[1.86/1] bg-[#c4b4a6]'
                                 }`}
                               >
                                 <img
