@@ -123,7 +123,7 @@ function AdminLoginForm() {
       // are sent on the very first /api/admin/me request (no race condition).
       toast({
         title: 'Authentication Successful',
-        description: 'Welcome to the TailorLink Admin Command Center.',
+        description: 'Welcome to the Sui Dhagaa Admin Command Center.',
       });
 
       window.location.assign(redirectUrl);
@@ -146,14 +146,20 @@ function AdminLoginForm() {
       {/* Top Bar */}
       <header className="p-6 sm:p-8 flex items-center justify-between border-b border-white/5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#7E153A] flex items-center justify-center text-white shadow-lg shadow-[#7E153A]/30">
-            <Scissors size={20} />
+          <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-lg shadow-black/40">
+            <img
+              src="/images/logo/sui-dhagaa-icon.png"
+              alt="Sui Dhagaa"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
-            <span className="text-base font-extrabold tracking-tight text-white">
-              TailorLink<span className="text-[#A01B4C]">.pk</span>
-            </span>
-            <span className="block text-[10px] uppercase font-bold tracking-widest text-gray-400">
+            <img
+              src="/images/logo/sui-dhagaa-text-light.png"
+              alt="Sui Dhagaa"
+              className="h-6 w-auto object-contain object-left"
+            />
+            <span className="block text-[10px] uppercase font-bold tracking-widest text-gray-400 mt-0.5">
               Admin Gateway
             </span>
           </div>
@@ -205,7 +211,7 @@ function AdminLoginForm() {
                 />
                 <Input
                   type="email"
-                  placeholder="admin@tailorlink.pk"
+                  placeholder="admin@suidhagaa.pk"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 h-11 bg-white/5 border-white/10 text-white text-xs placeholder:text-gray-600 focus:border-[#7E153A] focus:ring-1 focus:ring-[#7E153A] rounded-xl"
@@ -271,7 +277,7 @@ function AdminLoginForm() {
 
       {/* Page Footer */}
       <footer className="p-6 text-center text-xs text-gray-600">
-        &copy; {new Date().getFullYear()} TailorLink Operations Portal. All
+        &copy; {new Date().getFullYear()} Sui Dhagaa Operations Portal. All
         rights reserved.
       </footer>
     </div>

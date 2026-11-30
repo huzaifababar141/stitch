@@ -105,8 +105,8 @@ console.log(
 
 // Scenario 1.3: Form Validation & Relative URL Database Persistence
 const localUploadedArticle = {
-  name: 'TailorLink Boutique Maroon Embroidered Lawn',
-  brand: 'TailorLink Studio',
+  name: 'Sui Dhagaa Boutique Maroon Embroidered Lawn',
+  brand: 'Sui Dhagaa Studio',
   description: 'Pure Egyptian lawn with chiffon accents.',
   images: ['/uploads/stock/maroon-cover.jpg', '/uploads/stock/maroon-back.jpg'],
   fabricType: 'lawn',
@@ -241,7 +241,7 @@ assert.strictEqual(testQuery.get('stitchingTier'), 'luxury');
 const loadedProduct = {
   id: 'prod-abc-123',
   name: 'Boutique Embroidered Lawn',
-  brand: 'TailorLink Studio',
+  brand: 'Sui Dhagaa Studio',
   priceOriginal: 4500,
   parseMetadata: {
     gender: 'female',
@@ -278,7 +278,7 @@ assert.strictEqual(
 );
 assert.strictEqual(
   assignedBrand,
-  'TailorLink Studio',
+  'Sui Dhagaa Studio',
   'Brand preserved from stock'
 );
 console.log(

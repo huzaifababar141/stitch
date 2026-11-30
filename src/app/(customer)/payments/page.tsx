@@ -140,7 +140,7 @@ export default function PaymentsPage() {
         <body>
           <div class="header">
             <div>
-              <div class="brand">TailorLink.pk</div>
+              <div class="brand">Sui Dhagaa</div>
               <div class="subtitle">Bespoke Custom Tailoring & Nationwide Doorstep Delivery</div>
             </div>
             <div>
@@ -192,8 +192,8 @@ export default function PaymentsPage() {
           </div>
 
           <div class="footer">
-            <p>Thank you for choosing TailorLink.pk — Pakistan's Leading Online Tailoring Network.</p>
-            <p>For questions or 7-day free alterations, contact support@tailorlink.pk or WhatsApp 0300-1234567.</p>
+            <p>Thank you for choosing Sui Dhagaa — Pakistan's Leading Online Tailoring Network.</p>
+            <p>For questions or 7-day free alterations, contact support@suidhagaa.pk or WhatsApp 0300-1234567.</p>
           </div>
 
           <script>window.onload = function() { window.print(); }</script>
@@ -555,7 +555,7 @@ export default function PaymentsPage() {
                   Invoice #{activeInvoice.orderNumber}
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Official TailorLink.pk digital receipt
+                  Official Sui Dhagaa digital receipt
                 </p>
               </div>
 
@@ -573,7 +573,7 @@ export default function PaymentsPage() {
               <div className="bg-gradient-to-r from-red-50/80 to-red-100/50 p-4 rounded-2xl border border-red-200/60 flex items-center justify-between">
                 <div>
                   <h4 className="font-extrabold text-[#7E153A] text-base">
-                    TailorLink.pk
+                    Sui Dhagaa
                   </h4>
                   <p className="text-[11px] text-gray-600">
                     Pakistan&apos;s Digital Tailoring Platform

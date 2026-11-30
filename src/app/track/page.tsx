@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function PublicTrackPage() {
   const router = useRouter();
@@ -72,19 +73,12 @@ export default function PublicTrackPage() {
       {/* Header */}
       <header className="bg-white border-b border-gray-100 shadow-xs">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shadow-xs">
-              <Scissors className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="font-extrabold text-gray-900 text-lg tracking-tight leading-none block">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
-              <span className="text-[10px] font-bold text-gray-400 tracking-wider uppercase">
-                Live Order Tracking
-              </span>
-            </div>
-          </Link>
+          <BrandLogo
+            variant="full"
+            size="md"
+            subtitle="Live Order Tracking"
+            href="/"
+          />
 
           <Link href="/login">
             <Button
@@ -201,7 +195,7 @@ export default function PublicTrackPage() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-100 py-6 text-center text-xs text-gray-400">
-        <p>© 2026 TailorLink.pk · You Link it, We Stitch it.</p>
+        <p>© 2026 Sui Dhagaa · Your Style, Our Stitch.</p>
       </footer>
     </div>
   );

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useEffect, useState } from 'react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
 import { SidebarPromoCard } from '@/components/illustrations/SidebarPromoCard';
 
@@ -88,19 +89,12 @@ export default function CustomerLayout({
     <div className="flex flex-col h-full min-h-full justify-between p-4 sm:p-5">
       <div>
         <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="text-[#7A1038] shrink-0">
-              <LogoNeedle className="w-7 h-7" />
-            </div>
-            <div>
-              <h1 className="text-[17px] font-bold tracking-tight text-[#1A1A2E] leading-none">
-                TailorLink<span className="text-[#7A1038]">.pk</span>
-              </h1>
-              <p className="text-[7.5px] text-[#A0A0AD] font-semibold uppercase tracking-[0.2em] mt-1">
-                Your Style · Our Stitch
-              </p>
-            </div>
-          </Link>
+          <BrandLogo
+            variant="full"
+            size="md"
+            subtitle="Your Style · Our Stitch"
+            href="/dashboard"
+          />
           {mobileMenuOpen && (
             <button
               onClick={() => setMobileMenuOpen(false)}
@@ -218,10 +212,8 @@ export default function CustomerLayout({
             >
               <Menu size={20} />
             </button>
-            <div className="flex items-center gap-1.5 min-w-0 md:hidden">
-              <span className="font-bold text-gray-900 text-sm tracking-tight truncate">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
+            <div className="md:hidden">
+              <BrandLogo variant="full" size="sm" href="/dashboard" />
             </div>
           </div>
 

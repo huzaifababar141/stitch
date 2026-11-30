@@ -321,13 +321,19 @@ export default function AdminLayout({
         {/* Brand Header */}
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white font-bold border border-white/20">
-              <Scissors size={20} />
+            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-md">
+              <img
+                src="/images/logo/sui-dhagaa-icon.png"
+                alt="Sui Dhagaa"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
-              <h1 className="text-base font-extrabold tracking-tight text-white leading-none">
-                TailorLink<span className="text-pink-200">.pk</span>
-              </h1>
+              <img
+                src="/images/logo/sui-dhagaa-text-light.png"
+                alt="Sui Dhagaa"
+                className="h-6 w-auto object-contain object-left"
+              />
               <span className="inline-block mt-1 text-[9px] uppercase tracking-widest bg-white/15 px-2 py-0.5 rounded-full font-bold text-pink-100">
                 {roleBadgeLabel}
               </span>
@@ -456,10 +462,10 @@ export default function AdminLayout({
               </button>
               <h2 className="text-sm font-extrabold text-gray-800 truncate">
                 {actor.isSuperAdmin
-                  ? 'TailorLink HQ — Super Admin Command'
+                  ? 'Sui Dhagaa HQ — Super Admin Command'
                   : actor.unit
                     ? `${actor.unit.name} — Workshop Portal`
-                    : 'TailorLink Operations Platform'}
+                    : 'Sui Dhagaa Operations Platform'}
               </h2>
             </div>
 

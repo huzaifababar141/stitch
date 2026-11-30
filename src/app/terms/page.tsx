@@ -16,11 +16,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — TailorLink.pk',
+  title: 'Terms of Service — Sui Dhagaa',
   description:
-    'Terms and conditions governing custom bespoke tailoring, in-house fabric stock purchases, fitting guarantees, and alteration services at TailorLink.pk.',
+    'Terms and conditions governing custom bespoke tailoring, in-house fabric stock purchases, fitting guarantees, and alteration services at Sui Dhagaa.',
 };
 
 export default function TermsOfServicePage() {
@@ -59,22 +60,12 @@ export default function TermsOfServicePage() {
       {/* ── TOP HEADER ── */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
-          <Link
+          <BrandLogo
+            variant="full"
+            size="md"
+            subtitle="Bespoke Tailoring Studio"
             href="/"
-            className="flex items-center gap-2 sm:gap-3 group shrink-0"
-          >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
-              <Scissors className="w-4 h-4 sm:w-5 sm:h-5 text-[#E8D7B5]" />
-            </div>
-            <div>
-              <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-gray-900 leading-none block">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-widest text-gray-400 font-medium block mt-0.5">
-                Bespoke Tailoring Studio
-              </span>
-            </div>
-          </Link>
+          />
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-semibold tracking-wider uppercase text-gray-600">
             <Link
@@ -147,7 +138,7 @@ export default function TermsOfServicePage() {
           <p className="text-xs sm:text-sm text-red-100 max-w-2xl leading-relaxed">
             Please read these Terms of Service carefully before ordering bespoke
             tailoring, purchasing in-house fabrics, or submitting custom
-            measurements through TailorLink.pk.
+            measurements through Sui Dhagaa.
           </p>
           <div className="pt-2 flex items-center gap-3 text-xs text-red-200">
             <Clock size={14} />
@@ -180,7 +171,7 @@ export default function TermsOfServicePage() {
             <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-400">
               Need assistance? Contact our legal team at{' '}
               <span className="font-semibold text-gray-700">
-                support@tailorlink.pk
+                support@suidhagaa.pk
               </span>
               .
             </div>
@@ -194,13 +185,12 @@ export default function TermsOfServicePage() {
                 1. Acceptance of Terms & Introduction
               </h2>
               <p>
-                Welcome to <strong>TailorLink.pk</strong>{' '}
-                (&quot;TailorLink&quot;, &quot;we&quot;, &quot;us&quot;, or
-                &quot;our&quot;). TailorLink operates a digital tailoring
-                atelier platform and in-house fabric stock registry enabling
-                customers across Pakistan and overseas to commission bespoke
-                custom-stitched apparel and purchase curated unstitched designer
-                fabrics.
+                Welcome to <strong>Sui Dhagaa</strong> (&quot;we&quot;,
+                &quot;us&quot;, or &quot;our&quot;). Sui Dhagaa operates a
+                digital tailoring atelier platform and in-house fabric stock
+                registry enabling customers across Pakistan and overseas to
+                commission bespoke custom-stitched apparel and purchase curated
+                unstitched designer fabrics.
               </p>
               <p>
                 By creating an account, browsing our catalog, placing an order
@@ -223,7 +213,7 @@ export default function TermsOfServicePage() {
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
                 2. Bespoke Tailoring & In-House Fabric Services
               </h2>
-              <p>TailorLink provides three core integrated apparel services:</p>
+              <p>Sui Dhagaa provides three core integrated apparel services:</p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
                   <strong>Bespoke Custom Stitching:</strong> Tailoring of
@@ -253,7 +243,7 @@ export default function TermsOfServicePage() {
                 3. Orders, Pricing & Payment Terms
               </h2>
               <p>
-                All prices quoted on TailorLink.pk are displayed in{' '}
+                All prices quoted on Sui Dhagaa are displayed in{' '}
                 <strong>Pakistani Rupees (PKR)</strong> inclusive of applicable
                 craft handling charges unless explicitly stated otherwise.
               </p>
@@ -285,7 +275,7 @@ export default function TermsOfServicePage() {
               </h2>
               <p>
                 Custom bespoke garments are tailored to the exact specifications
-                submitted by the client. TailorLink offers three measurement
+                submitted by the client. Sui Dhagaa offers three measurement
                 options:
               </p>
               <ol className="list-decimal pl-5 space-y-2 text-gray-700">
@@ -308,7 +298,7 @@ export default function TermsOfServicePage() {
                 </li>
               </ol>
               <p className="text-xs bg-amber-50 p-3 rounded-xl border border-amber-200 text-amber-900">
-                <strong>Notice:</strong> TailorLink is not responsible for
+                <strong>Notice:</strong> Sui Dhagaa is not responsible for
                 ill-fitting garments resulting from inaccurate user-supplied
                 dimensions when the finished garment matches the recorded
                 submitted specifications.
@@ -357,7 +347,7 @@ export default function TermsOfServicePage() {
                   <ShieldCheck size={18} /> Our Perfect Fit Commitment
                 </div>
                 <p className="text-xs text-gray-700 leading-relaxed">
-                  Every garment crafted by TailorLink includes our signature{' '}
+                  Every garment crafted by Sui Dhagaa includes our signature{' '}
                   <strong>Free 1st Alteration Guarantee</strong>. If your
                   garment does not drape or fit as specified in your profile, we
                   will alter it free of charge.
@@ -378,7 +368,7 @@ export default function TermsOfServicePage() {
                 </li>
                 <li>
                   <strong>Free Courier Pickup:</strong> For genuine fitting
-                  discrepancies, TailorLink coordinates and finances two-way
+                  discrepancies, Sui Dhagaa coordinates and finances two-way
                   courier collection and return.
                 </li>
                 <li>
@@ -411,7 +401,7 @@ export default function TermsOfServicePage() {
                     href="/track"
                     className="text-[#7E153A] font-bold hover:underline"
                   >
-                    tailorlink.pk/track
+                    suidhagaa.pk/track
                   </Link>
                   .
                 </li>
@@ -458,7 +448,7 @@ export default function TermsOfServicePage() {
                 9. User Accounts & Customer Conduct
               </h2>
               <p>
-                When creating an account on TailorLink.pk, you must provide
+                When creating an account on Sui Dhagaa, you must provide
                 accurate, current, and complete contact information. You are
                 responsible for safeguarding your login credentials and for all
                 activities that occur under your account.
@@ -473,7 +463,7 @@ export default function TermsOfServicePage() {
               <p>
                 All trademarks, logos, visual diagrams, digital measurement
                 guides, design software, and proprietary content displayed on
-                TailorLink.pk are the intellectual property of TailorLink
+                Sui Dhagaa are the intellectual property of Sui Dhagaa
                 Technologies. Unauthorized copying, scraping, or commercial
                 exploitation is strictly prohibited.
               </p>
@@ -485,10 +475,10 @@ export default function TermsOfServicePage() {
                 11. Limitation of Liability & Force Majeure
               </h2>
               <p>
-                To the fullest extent permitted by applicable law,
-                TailorLink&apos;s total aggregate liability arising out of any
-                order shall not exceed the total amount paid by the customer for
-                that specific order. TailorLink is not liable for production or
+                To the fullest extent permitted by applicable law, Sui
+                Dhagaa&apos;s total aggregate liability arising out of any order
+                shall not exceed the total amount paid by the customer for that
+                specific order. Sui Dhagaa is not liable for production or
                 delivery delays caused by events beyond reasonable control
                 (natural disasters, road blockades, civil unrest, courier
                 network strikes).
@@ -522,14 +512,14 @@ export default function TermsOfServicePage() {
               </p>
               <div className="bg-gray-50 rounded-2xl p-4 sm:p-5 text-xs space-y-1.5 text-gray-700">
                 <p>
-                  <strong>Entity:</strong> TailorLink.pk (Digital Atelier &
-                  Bespoke Studio)
+                  <strong>Entity:</strong> Sui Dhagaa (Digital Atelier & Bespoke
+                  Studio)
                 </p>
                 <p>
-                  <strong>Customer Support:</strong> support@tailorlink.pk
+                  <strong>Customer Support:</strong> support@suidhagaa.pk
                 </p>
                 <p>
-                  <strong>Legal & Compliance:</strong> legal@tailorlink.pk
+                  <strong>Legal & Compliance:</strong> legal@suidhagaa.pk
                 </p>
                 <p>
                   <strong>Hotline & WhatsApp:</strong> +92 300 1234567
@@ -547,9 +537,7 @@ export default function TermsOfServicePage() {
       {/* ── FOOTER ── */}
       <footer className="bg-gray-900 text-gray-400 py-8 text-xs border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>
-            © {new Date().getFullYear()} TailorLink.pk. All rights reserved.
-          </p>
+          <p>© {new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
           <div className="flex items-center gap-6 text-gray-300">
             <Link href="/" className="hover:text-white transition-colors">
               Home

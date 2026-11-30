@@ -18,7 +18,7 @@ async function seed() {
   const articles = [
     {
       name: 'Boutique Chiffon Flared Anarkali Maxi',
-      brand: 'TailorLink Studio',
+      brand: 'Sui Dhagaa Studio',
       description:
         'Pure Chiffon flared anarkali unstitched 3-piece suit with embroidered flare accents and silk trouser.',
       images: [
@@ -83,7 +83,7 @@ async function seed() {
     },
     {
       name: 'Bespoke Jamawar Sadri / Waistcoat',
-      brand: 'TailorLink Studio',
+      brand: 'Sui Dhagaa Studio',
       description:
         'Heavy Banarsi Jamawar weave fabric crafted specifically for formal men sadri / waistcoat wear.',
       images: [
@@ -115,7 +115,7 @@ async function seed() {
     },
     {
       name: 'Executive Italian Wool Two-Piece Suit',
-      brand: 'TailorLink Formal',
+      brand: 'Sui Dhagaa Formal',
       description:
         'Super 150s fine Italian tropical wool suit length for two-piece blazer coat and matching trouser.',
       images: [

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
-const LOCAL_STORAGE_KEY = 'tailorlink_draft_measurements';
+const LOCAL_STORAGE_KEY = 'suidhagaa_draft_measurements';
 
 export type MeasurementGarmentType =
   'men_suit' | 'women_suit' | 'pant_trouser' | 'coat' | 'shalwar' | 'other';

@@ -443,7 +443,7 @@ export default function OrderTrackingPage() {
           )}
 
           <a
-            href={`https://wa.me/923000000000?text=Hi%2C%20I%20have%20an%20inquiry%20regarding%20my%20TailorLink%20Order%20${order.orderNumber || order.id}`}
+            href={`https://wa.me/923000000000?text=Hi%2C%20I%20have%20an%20inquiry%20regarding%20my%20Sui%20Dhagaa%20Order%20${order.orderNumber || order.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto"
@@ -870,7 +870,7 @@ export default function OrderTrackingPage() {
             </div>
 
             <p className="text-xs text-gray-500 leading-relaxed">
-              TailorLink guarantees 100% fitting satisfaction. Select the areas
+              Sui Dhagaa guarantees 100% fitting satisfaction. Select the areas
               that need adjustment and our courier rider will collect your suit
               for complimentary alteration.
             </p>

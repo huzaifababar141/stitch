@@ -16,11 +16,12 @@ import {
   Key,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — TailorLink.pk',
+  title: 'Privacy Policy — Sui Dhagaa',
   description:
-    'Our commitment to safeguarding your personal data, body measurement profiles, bespoke style archives, and billing privacy at TailorLink.pk.',
+    'Our commitment to safeguarding your personal data, body measurement profiles, bespoke style archives, and billing privacy at Sui Dhagaa.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -51,22 +52,12 @@ export default function PrivacyPolicyPage() {
       {/* ── TOP HEADER ── */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
-          <Link
+          <BrandLogo
+            variant="full"
+            size="md"
+            subtitle="Bespoke Tailoring Studio"
             href="/"
-            className="flex items-center gap-2 sm:gap-3 group shrink-0"
-          >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
-              <Scissors className="w-4 h-4 sm:w-5 sm:h-5 text-[#E8D7B5]" />
-            </div>
-            <div>
-              <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-gray-900 leading-none block">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-widest text-gray-400 font-medium block mt-0.5">
-                Bespoke Tailoring Studio
-              </span>
-            </div>
-          </Link>
+          />
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-semibold tracking-wider uppercase text-gray-600">
             <Link
@@ -173,7 +164,7 @@ export default function PrivacyPolicyPage() {
             <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-400">
               Have privacy concerns? Email our Data Protection Officer at{' '}
               <span className="font-semibold text-gray-700">
-                privacy@tailorlink.pk
+                privacy@suidhagaa.pk
               </span>
               .
             </div>
@@ -187,11 +178,10 @@ export default function PrivacyPolicyPage() {
                 1. Introduction & Overview
               </h2>
               <p>
-                At <strong>TailorLink.pk</strong> (&quot;TailorLink&quot;,
-                &quot;we&quot;, &quot;us&quot;), we are committed to upholding
-                the privacy and security of every patron who entrusts us with
-                their custom apparel commissions, measurements, and fabric
-                orders.
+                At <strong>Sui Dhagaa</strong> (&quot;we&quot;, &quot;us&quot;),
+                we are committed to upholding the privacy and security of every
+                patron who entrusts us with their custom apparel commissions,
+                measurements, and fabric orders.
               </p>
               <p>
                 This Privacy Policy explains what personal information we
@@ -356,11 +346,10 @@ export default function PrivacyPolicyPage() {
                 7. Cookies & Session Technologies
               </h2>
               <p>
-                TailorLink.pk uses strictly necessary functional cookies and
-                local session tokens to keep you securely signed in, preserve
-                active tailoring carts, and save measurement drafts across
-                devices. You can control cookie preferences in your browser
-                settings.
+                Sui Dhagaa uses strictly necessary functional cookies and local
+                session tokens to keep you securely signed in, preserve active
+                tailoring carts, and save measurement drafts across devices. You
+                can control cookie preferences in your browser settings.
               </p>
             </section>
 
@@ -391,7 +380,7 @@ export default function PrivacyPolicyPage() {
                 9. Your Rights & Account Deletion
               </h2>
               <p>
-                As a TailorLink customer, you retain full sovereignty over your
+                As a Sui Dhagaa customer, you retain full sovereignty over your
                 information:
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
@@ -408,7 +397,7 @@ export default function PrivacyPolicyPage() {
                   complete erasure of your account and personal records by
                   submitting a request to{' '}
                   <span className="font-semibold text-gray-900">
-                    privacy@tailorlink.pk
+                    privacy@suidhagaa.pk
                   </span>
                   .
                 </li>
@@ -421,7 +410,7 @@ export default function PrivacyPolicyPage() {
                 10. Legal Compliance (PECA 2016)
               </h2>
               <p>
-                TailorLink operates in compliance with the{' '}
+                Sui Dhagaa operates in compliance with the{' '}
                 <strong>Prevention of Electronic Crimes Act (PECA 2016)</strong>{' '}
                 of the Islamic Republic of Pakistan and applicable consumer
                 protection statutes. We implement organizational and technical
@@ -443,17 +432,17 @@ export default function PrivacyPolicyPage() {
               </p>
               <div className="bg-gray-50 rounded-2xl p-4 sm:p-5 text-xs space-y-1.5 text-gray-700">
                 <p>
-                  <strong>Privacy Office:</strong> TailorLink Data Protection &
+                  <strong>Privacy Office:</strong> Sui Dhagaa Data Protection &
                   Compliance
                 </p>
                 <p>
-                  <strong>Email:</strong> privacy@tailorlink.pk
+                  <strong>Email:</strong> privacy@suidhagaa.pk
                 </p>
                 <p>
-                  <strong>Support Desk:</strong> support@tailorlink.pk
+                  <strong>Support Desk:</strong> support@suidhagaa.pk
                 </p>
                 <p>
-                  <strong>Postal Address:</strong> TailorLink Digital Atelier,
+                  <strong>Postal Address:</strong> Sui Dhagaa Digital Atelier,
                   Gulberg III, Lahore, Pakistan
                 </p>
               </div>
@@ -465,9 +454,7 @@ export default function PrivacyPolicyPage() {
       {/* ── FOOTER ── */}
       <footer className="bg-gray-900 text-gray-400 py-8 text-xs border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>
-            © {new Date().getFullYear()} TailorLink.pk. All rights reserved.
-          </p>
+          <p>© {new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
           <div className="flex items-center gap-6 text-gray-300">
             <Link href="/" className="hover:text-white transition-colors">
               Home

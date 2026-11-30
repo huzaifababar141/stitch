@@ -27,16 +27,22 @@ export default function DeliveryLayout({
           <div className="flex items-center gap-3">
             <Link
               href="/delivery/dashboard"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2.5"
             >
-              <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-xs">
-                <Truck className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-full overflow-hidden shadow-xs shrink-0">
+                <img
+                  src="/images/logo/sui-dhagaa-icon.png"
+                  alt="Sui Dhagaa"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
-                <span className="font-extrabold text-gray-900 text-base tracking-tight leading-none block">
-                  TailorLink<span className="text-emerald-700">.pk</span>
-                </span>
-                <span className="text-[10px] font-bold text-emerald-700 tracking-wider uppercase">
+                <img
+                  src="/images/logo/sui-dhagaa-text.png"
+                  alt="Sui Dhagaa"
+                  className="h-6 w-auto object-contain object-left"
+                />
+                <span className="text-[10px] font-bold text-emerald-700 tracking-wider uppercase block">
                   Courier Delivery Portal
                 </span>
               </div>
@@ -72,7 +78,7 @@ export default function DeliveryLayout({
       </main>
 
       <footer className="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
-        <p>TailorLink Courier Logistics & Dispatch Fleet</p>
+        <p>Sui Dhagaa Courier Logistics & Dispatch Fleet</p>
       </footer>
     </div>
   );

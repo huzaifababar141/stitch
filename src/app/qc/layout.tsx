@@ -28,15 +28,21 @@ export default function QCLayout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/qc/dashboard" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-purple-700 text-white flex items-center justify-center shadow-xs">
-                <Sparkles className="w-4 h-4" />
+            <Link href="/qc/dashboard" className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full overflow-hidden shadow-xs shrink-0">
+                <img
+                  src="/images/logo/sui-dhagaa-icon.png"
+                  alt="Sui Dhagaa"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
-                <span className="font-extrabold text-gray-900 text-base tracking-tight leading-none block">
-                  TailorLink<span className="text-purple-700">.pk</span>
-                </span>
-                <span className="text-[10px] font-bold text-purple-700 tracking-wider uppercase">
+                <img
+                  src="/images/logo/sui-dhagaa-text.png"
+                  alt="Sui Dhagaa"
+                  className="h-6 w-auto object-contain object-left"
+                />
+                <span className="text-[10px] font-bold text-purple-700 tracking-wider uppercase block">
                   Quality Assurance Lab
                 </span>
               </div>
@@ -92,7 +98,7 @@ export default function QCLayout({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
-        <p>TailorLink Quality Assurance & Compliance Station</p>
+        <p>Sui Dhagaa Quality Assurance & Compliance Station</p>
       </footer>
     </div>
   );

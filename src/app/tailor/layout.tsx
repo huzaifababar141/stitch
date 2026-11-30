@@ -43,15 +43,24 @@ export default function TailorLayout({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Logo & Portal Badge */}
           <div className="flex items-center gap-3">
-            <Link href="/tailor/dashboard" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shadow-xs">
-                <Scissors className="w-4 h-4" />
+            <Link
+              href="/tailor/dashboard"
+              className="flex items-center gap-2.5"
+            >
+              <div className="w-9 h-9 rounded-full overflow-hidden shadow-xs shrink-0">
+                <img
+                  src="/images/logo/sui-dhagaa-icon.png"
+                  alt="Sui Dhagaa"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
-                <span className="font-extrabold text-gray-900 text-base tracking-tight leading-none block">
-                  TailorLink<span className="text-[#7E153A]">.pk</span>
-                </span>
-                <span className="text-[10px] font-bold text-[#7E153A] tracking-wider uppercase">
+                <img
+                  src="/images/logo/sui-dhagaa-text.png"
+                  alt="Sui Dhagaa"
+                  className="h-6 w-auto object-contain object-left"
+                />
+                <span className="text-[10px] font-bold text-[#7E153A] tracking-wider uppercase block">
                   Workshop Portal
                 </span>
               </div>
@@ -112,7 +121,7 @@ export default function TailorLayout({
 
       {/* Footer Notice */}
       <footer className="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
-        <p>TailorLink Workshop Management System · Internal Use Only</p>
+        <p>Sui Dhagaa Workshop Management System · Internal Use Only</p>
       </footer>
     </div>
   );

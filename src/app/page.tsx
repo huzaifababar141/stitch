@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -135,22 +136,12 @@ export default function Home() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
           {/* Logo */}
-          <Link
+          <BrandLogo
+            variant="full"
+            size="md"
+            subtitle="Bespoke Tailoring Studio"
             href="/"
-            className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0"
-          >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
-              <Scissors className="w-4 h-4 sm:w-5 sm:h-5 text-[#E8D7B5]" />
-            </div>
-            <div className="min-w-0">
-              <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-gray-900 leading-none block truncate">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-widest text-gray-400 font-medium block mt-0.5 truncate">
-                Bespoke Tailoring Studio
-              </span>
-            </div>
-          </Link>
+          />
 
           {/* Nav Links */}
           <nav className="hidden lg:flex items-center gap-8 text-xs font-semibold tracking-wider uppercase text-gray-600">
@@ -487,7 +478,7 @@ export default function Home() {
               Effortless Process
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold text-gray-900">
-              How TailorLink Works
+              How Sui Dhagaa Works
             </h2>
             <p className="text-xs sm:text-sm text-gray-500">
               Three simple steps to custom-tailored perfection from home.
@@ -618,7 +609,7 @@ export default function Home() {
               Craftsmanship
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold text-gray-900">
-              The TailorLink Quality Standard
+              The Sui Dhagaa Quality Standard
             </h2>
             <p className="text-xs sm:text-sm text-gray-500">
               Built on industrial precision, verified dimensions, and high-grade
@@ -745,14 +736,7 @@ export default function Home() {
       <footer className="bg-gray-900 text-gray-400 py-10 sm:py-12 border-t border-gray-800 text-xs w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-8 mb-8 sm:mb-10">
           <div className="space-y-2.5 sm:space-y-3 pb-2 sm:pb-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#7E153A] text-white flex items-center justify-center shrink-0">
-                <Scissors className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E8D7B5]" />
-              </div>
-              <span className="font-serif text-base sm:text-lg font-bold text-white">
-                TailorLink<span className="text-[#7E153A]">.pk</span>
-              </span>
-            </div>
+            <BrandLogo variant="full" size="md" theme="dark" href="/" />
             <p className="text-gray-400 leading-relaxed text-[11px]">
               Pakistan's centralized custom tailoring service. Precision cuts,
               master craftsmanship, and live courier tracking.
@@ -912,9 +896,7 @@ export default function Home() {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-gray-500 text-[11px]">
-          <p>
-            © {new Date().getFullYear()} TailorLink.pk. All rights reserved.
-          </p>
+          <p>© {new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
           <div className="flex gap-4">
             <Link
               href="/privacy"

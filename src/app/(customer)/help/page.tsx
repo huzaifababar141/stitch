@@ -87,7 +87,7 @@ export default function HelpSupportPage() {
         </div>
 
         <a
-          href="https://wa.me/923000000000?text=Hi%20TailorLink%20Support%2C%20I%20need%20assistance%20with%20my%20order"
+          href="https://wa.me/923000000000?text=Hi%20Sui%20Dhagaa%20Support%2C%20I%20need%20assistance%20with%20my%20order"
           target="_blank"
           rel="noopener noreferrer"
           className="w-full sm:w-auto shrink-0"
@@ -140,10 +140,10 @@ export default function HelpSupportPage() {
             </div>
           </div>
           <a
-            href="mailto:support@tailorlink.pk"
+            href="mailto:support@suidhagaa.pk"
             className="text-xs font-bold text-blue-700 hover:text-blue-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>support@tailorlink.pk</span>
+            <span>support@suidhagaa.pk</span>
             <ExternalLink size={12} />
           </a>
         </div>

@@ -11,8 +11,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 const r2AccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
 const r2AccessKey = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
 const r2SecretKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
-const r2BucketName =
-  process.env.CLOUDFLARE_R2_BUCKET_NAME || 'tailorlink-stock';
+const r2BucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME || 'suidhagaa-stock';
 const r2PublicUrl =
   process.env.CLOUDFLARE_R2_PUBLIC_URL?.replace(/\/$/, '') ||
   'https://pub-d1f02cdddbd841058f6213d44986fe04.r2.dev';

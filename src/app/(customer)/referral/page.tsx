@@ -81,7 +81,7 @@ export default function ReferralPage() {
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/?ref=${refCode}`
-      : `https://tailorlink.pk/?ref=${refCode}`;
+      : `https://suidhagaa.pk/?ref=${refCode}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl);
@@ -107,7 +107,7 @@ export default function ReferralPage() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: 'Get PKR 500 Tailoring Discount on TailorLink.pk',
+          title: 'Get PKR 500 Tailoring Discount on Sui Dhagaa',
           text: `Get PKR 500 off your first custom unstitched suit tailoring order! Use my referral invite:`,
           url: shareUrl,
         });
@@ -121,7 +121,7 @@ export default function ReferralPage() {
   };
 
   const whatsappShareText = encodeURIComponent(
-    `Assalam-o-Alaikum! ✨ Get PKR 500 OFF your first custom unstitched suit tailoring at TailorLink.pk with fast nationwide delivery! Use my invite link:\n${shareUrl}`
+    `Assalam-o-Alaikum! ✨ Get PKR 500 OFF your first custom unstitched suit tailoring at Sui Dhagaa with fast nationwide delivery! Use my invite link:\n${shareUrl}`
   );
 
   return (
@@ -224,7 +224,7 @@ export default function ReferralPage() {
           </div>
 
           <p className="text-[11px] text-gray-400 text-center sm:text-left">
-            Credits are automatically credited to your TailorLink wallet once
+            Credits are automatically credited to your Sui Dhagaa wallet once
             your friend&apos;s suit is delivered.
           </p>
         </div>

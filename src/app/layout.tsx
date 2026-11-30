@@ -24,9 +24,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'TailorLink.pk — Bespoke Tailoring & Digital Atelier',
+  title: 'Sui Dhagaa — Bespoke Tailoring & Digital Atelier',
   description:
-    'Custom bespoke tailoring for unstitched Pakistani designer wear, waistcoats, and formal suits with a 100% Guaranteed Perfect Fit. You Link it, We Stitch it.',
+    'Custom bespoke tailoring for unstitched Pakistani designer wear, waistcoats, and formal suits with a 100% Guaranteed Perfect Fit. Your Style, Our Stitch.',
 };
 
 export default function RootLayout({

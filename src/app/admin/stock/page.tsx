@@ -222,7 +222,7 @@ function AdminStockContent() {
 
   // Form Fields State
   const [formName, setFormName] = useState('');
-  const [formBrand, setFormBrand] = useState('TailorLink Studio');
+  const [formBrand, setFormBrand] = useState('Sui Dhagaa Studio');
   const [formDescription, setFormDescription] = useState('');
   const [formImages, setFormImages] = useState<string[]>([]);
   const [formPrice, setFormPrice] = useState<number | ''>(4500);
@@ -368,7 +368,7 @@ function AdminStockContent() {
   const handleOpenAddModal = () => {
     setEditingProduct(null);
     setFormName('');
-    setFormBrand('TailorLink Studio');
+    setFormBrand('Sui Dhagaa Studio');
     setFormDescription(
       'Pure unstitched boutique quality fabric. Ready for bespoke tailoring.'
     );
@@ -392,7 +392,7 @@ function AdminStockContent() {
   const handleOpenEditModal = (p: ProductItem) => {
     setEditingProduct(p);
     setFormName(p.name || '');
-    setFormBrand(p.brand || 'TailorLink Studio');
+    setFormBrand(p.brand || 'Sui Dhagaa Studio');
     setFormDescription(p.description || '');
     setFormImages(Array.isArray(p.images) ? (p.images as string[]) : []);
     setFormPrice(Number(p.priceOriginal || 0));
@@ -1084,7 +1084,7 @@ function AdminStockContent() {
                       <span className="text-[#7E153A]">*</span>
                     </label>
                     <Input
-                      placeholder="e.g. TailorLink Studio, Sapphire, J."
+                      placeholder="e.g. Sui Dhagaa Studio, Sapphire, J."
                       value={formBrand}
                       onChange={(e) => setFormBrand(e.target.value)}
                       className="h-10 text-xs rounded-xl"

@@ -98,12 +98,12 @@ export function generateOrderConfirmationHtml(order: {
     <body>
       <div class="wrapper">
         <div class="header">
-          <h1>TailorLink.pk</h1>
+          <h1>Sui Dhagaa</h1>
           <p>Bespoke Tailoring & Digital Atelier</p>
         </div>
         <div class="content">
           <div class="greeting">Assalam-o-Alaikum, ${order.customerName}!</div>
-          <p class="lead">Thank you for trusting TailorLink with your bespoke wardrobe. We have received your order <strong>#${order.orderNumber}</strong> and our master master-cutters are preparing your garment files.</p>
+          <p class="lead">Thank you for trusting Sui Dhagaa with your bespoke wardrobe. We have received your order <strong>#${order.orderNumber}</strong> and our master master-cutters are preparing your garment files.</p>
           
           <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -136,7 +136,7 @@ export function generateOrderConfirmationHtml(order: {
           </p>
         </div>
         <div class="footer">
-          <p>© ${new Date().getFullYear()} TailorLink.pk. All rights reserved.</p>
+          <p>© ${new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
           <p>For support, email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
         </div>
       </div>

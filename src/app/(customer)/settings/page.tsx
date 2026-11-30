@@ -262,7 +262,7 @@ export default function SettingsPage() {
                 Pakistan (PKT)
               </span>
               <span className="text-[11px] font-bold text-[#7E153A] bg-red-50 border border-red-100 px-3 py-1.5 rounded-xl">
-                Direct TailorLink VIP
+                Direct Sui Dhagaa VIP
               </span>
             </div>
           </div>

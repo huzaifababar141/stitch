@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { PhoneInput } from '@/components/auth/PhoneInput';
 import { AuthBackground } from '@/components/auth/AuthBackground';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
 import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -176,7 +177,7 @@ export default function RegisterPage() {
 
       toast({
         title: 'Account Created 🎉',
-        description: 'Welcome to TailorLink.pk!',
+        description: 'Welcome to Sui Dhagaa!',
       });
       router.push('/dashboard');
     } catch (err: any) {
@@ -200,17 +201,7 @@ export default function RegisterPage() {
       <div className="relative z-10 w-full flex flex-col items-center">
         {/* ── TOP LOGO (Centered above card) ── */}
         <div className="w-full flex justify-center items-center mb-6 sm:mb-8">
-          <Link
-            href="/"
-            className="group flex items-center justify-center gap-3 transition-transform duration-200 hover:scale-105"
-          >
-            <div className="text-[#7E153A] shrink-0 flex items-center justify-center">
-              <LogoNeedle className="h-[36px] w-[36px]" />
-            </div>
-            <span className="text-[26px] font-bold tracking-tight text-gray-900 sm:text-3xl leading-none">
-              TailorLink<span className="text-[#7E153A]">.pk</span>
-            </span>
-          </Link>
+          <BrandLogo variant="full" size="lg" href="/" />
         </div>
 
         {/* ── CARD CONTAINER (Matching /login visual rhythm) ── */}
@@ -236,7 +227,7 @@ export default function RegisterPage() {
                 Create an account
               </h1>
               <p className="mt-1 text-sm text-gray-500">
-                Join TailorLink to order custom-stitched suits online
+                Join Sui Dhagaa to order custom-stitched suits online
               </p>
             </div>
 

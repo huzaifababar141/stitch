@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthBackground } from '@/components/auth/AuthBackground';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
 
 export default function LoginPage() {
@@ -108,17 +109,7 @@ export default function LoginPage() {
       <div className="relative z-10 w-full flex flex-col items-center my-auto">
         {/* ── TOP LOGO (Centered above card) ── */}
         <div className="w-full flex justify-center items-center mb-6 sm:mb-8">
-          <Link
-            href="/"
-            className="group flex items-center justify-center gap-3 transition-transform duration-200 hover:scale-105"
-          >
-            <div className="text-[#7E153A] shrink-0 flex items-center justify-center">
-              <LogoNeedle className="h-[36px] w-[36px]" />
-            </div>
-            <span className="text-[26px] font-bold tracking-tight text-gray-900 sm:text-3xl leading-none">
-              TailorLink<span className="text-[#7E153A]">.pk</span>
-            </span>
-          </Link>
+          <BrandLogo variant="full" size="lg" href="/" />
         </div>
 
         {/* ── CARD CONTAINER (with subtle radial overlay behind) ── */}
