@@ -88,7 +88,7 @@ export default function CustomerLayout({
   const sidebarContent = (
     <div className="flex flex-col h-full min-h-full justify-between p-4 sm:p-5">
       <div>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between gap-2 mb-6 min-w-0">
           <BrandLogo
             variant="full"
             size="md"
@@ -98,7 +98,7 @@ export default function CustomerLayout({
           {mobileMenuOpen && (
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+              className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 shrink-0"
             >
               <X size={20} />
             </button>

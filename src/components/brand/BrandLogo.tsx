@@ -41,12 +41,12 @@ export function BrandLogo({
 
   const content = (
     <div
-      className={`inline-flex items-center gap-2.5 sm:gap-3 group shrink-0 ${className}`}
+      className={`inline-flex items-center gap-2.5 sm:gap-3 group min-w-0 max-w-full ${className}`}
     >
       {/* Emblem Icon */}
       {(variant === 'full' || variant === 'icon' || variant === 'badge') && (
         <div
-          className={`relative ${iconSizes[size]} shrink-0 rounded-full overflow-hidden transition-transform duration-200 group-hover:scale-105 shadow-xs`}
+          className={`relative ${iconSizes[size]} shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105`}
         >
           <img
             src="/images/logo/sui-dhagaa-icon.png"
@@ -58,15 +58,15 @@ export function BrandLogo({
 
       {/* Wordmark & Optional Subtitle */}
       {variant !== 'icon' && (
-        <div className="flex flex-col justify-center min-w-0">
+        <div className="flex flex-col justify-center min-w-0 flex-1">
           <img
             src={textSrc}
             alt="Sui Dhagaa"
-            className={`${textHeights[size]} w-auto object-contain object-left transition-opacity duration-200 group-hover:opacity-90`}
+            className={`${textHeights[size]} w-auto max-w-full object-contain object-left transition-opacity duration-200 group-hover:opacity-90`}
           />
           {subtitle && (
             <span
-              className={`text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.2em] font-semibold mt-0.5 truncate ${
+              className={`text-[8px] sm:text-[8.5px] uppercase tracking-[0.12em] font-semibold mt-0.5 leading-tight truncate block ${
                 theme === 'dark' ? 'text-gray-300' : 'text-[#7E153A]/80'
               }`}
             >
@@ -82,7 +82,7 @@ export function BrandLogo({
     return (
       <Link
         href={href}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7E153A] rounded-lg"
+        className="inline-flex min-w-0 max-w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7E153A] rounded-lg"
       >
         {content}
       </Link>

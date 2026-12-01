@@ -145,19 +145,19 @@ function AdminLoginForm() {
     <div className="min-h-screen w-full bg-[#111315] flex flex-col justify-between font-sans text-gray-100 selection:bg-[#7E153A] selection:text-white">
       {/* Top Bar */}
       <header className="p-6 sm:p-8 flex items-center justify-between border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-lg shadow-black/40">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 shrink-0 flex items-center justify-center">
             <img
               src="/images/logo/sui-dhagaa-icon.png"
               alt="Sui Dhagaa"
               className="w-full h-full object-contain"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <img
               src="/images/logo/sui-dhagaa-text-light.png"
               alt="Sui Dhagaa"
-              className="h-6 w-auto object-contain object-left"
+              className="h-6 w-auto max-w-full object-contain object-left"
             />
             <span className="block text-[10px] uppercase font-bold tracking-widest text-gray-400 mt-0.5">
               Admin Gateway

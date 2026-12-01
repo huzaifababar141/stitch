@@ -27,20 +27,20 @@ export default function DeliveryLayout({
           <div className="flex items-center gap-3">
             <Link
               href="/delivery/dashboard"
-              className="flex items-center gap-2.5"
+              className="flex items-center gap-2.5 min-w-0"
             >
-              <div className="w-9 h-9 rounded-full overflow-hidden shadow-xs shrink-0">
+              <div className="w-9 h-9 shrink-0 flex items-center justify-center">
                 <img
                   src="/images/logo/sui-dhagaa-icon.png"
                   alt="Sui Dhagaa"
                   className="w-full h-full object-contain"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <img
                   src="/images/logo/sui-dhagaa-text.png"
                   alt="Sui Dhagaa"
-                  className="h-6 w-auto object-contain object-left"
+                  className="h-6 w-auto max-w-full object-contain object-left"
                 />
                 <span className="text-[10px] font-bold text-emerald-700 tracking-wider uppercase block">
                   Courier Delivery Portal

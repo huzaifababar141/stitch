@@ -320,19 +320,19 @@ export default function AdminLayout({
       <div className="overflow-y-auto flex-1">
         {/* Brand Header */}
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 flex items-center justify-center">
               <img
                 src="/images/logo/sui-dhagaa-icon.png"
                 alt="Sui Dhagaa"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <img
                 src="/images/logo/sui-dhagaa-text-light.png"
                 alt="Sui Dhagaa"
-                className="h-6 w-auto object-contain object-left"
+                className="h-6 w-auto max-w-full object-contain object-left"
               />
               <span className="inline-block mt-1 text-[9px] uppercase tracking-widest bg-white/15 px-2 py-0.5 rounded-full font-bold text-pink-100">
                 {roleBadgeLabel}
