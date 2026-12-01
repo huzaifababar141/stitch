@@ -128,6 +128,36 @@ body {
   animation: dialog-in 0.18s ease-out;
 }
 
+@keyframes step-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes step-enter-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-step-forward {
+  animation: step-enter-forward 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-step-back {
+  animation: step-enter-back 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Password dots: apply wide letter-spacing and larger font ONLY when field has value and is type="password" */
 input[type='password']:not(:placeholder-shown),
 .password-input[type='password']:not(:placeholder-shown) {
