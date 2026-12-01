@@ -68,12 +68,11 @@ export const MEN_CUFFS: DesignOption[] = [
 
 export const MEN_TROUSERS: DesignOption[] = [
   {
-    name: 'Straight Trouser',
+    name: 'Straight Fit',
     image: '/images/tailor/m_trouser_straight_v2.png',
   },
-  { name: 'Slim-Fit Trouser', image: '/images/tailor/m_trouser_slim_v2.png' },
-  { name: 'Tapered Trouser', image: '/images/tailor/m_trouser_tapered_v2.png' },
-  { name: 'Wide-Leg Trouser', image: '/images/tailor/m_trouser_wide_v2.png' },
+  { name: 'Slim Fit', image: '/images/tailor/m_trouser_slim_v2.png' },
+  { name: 'Casual', image: '/images/tailor/m_trouser_wide_v2.png' },
 ];
 
 export const MEN_SHALWARS: DesignOption[] = [
@@ -223,11 +222,7 @@ export const PANT_COAT_TROUSER_DESIGNS: DesignOption[] = [
   },
   { name: 'Slim Fit', image: '/images/tailor/m_suit_trouser_slim_v2.png' },
   {
-    name: 'Tapered Fit',
-    image: '/images/tailor/m_suit_trouser_tapered_v2.png',
-  },
-  {
-    name: 'Pleated Trouser',
+    name: 'Casual',
     image: '/images/tailor/m_suit_trouser_pleated_v2.png',
   },
 ];

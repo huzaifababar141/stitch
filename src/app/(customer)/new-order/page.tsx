@@ -299,6 +299,11 @@ function NewOrderContent() {
         if (!PANT_COAT_LAPELS.some((l) => l.name === pantCoatLapel)) {
           setPantCoatLapel(PANT_COAT_LAPELS[0].name);
         }
+        if (
+          !PANT_COAT_TROUSER_DESIGNS.some((t) => t.name === pantCoatTrouserFit)
+        ) {
+          setPantCoatTrouserFit(PANT_COAT_TROUSER_DESIGNS[0].name);
+        }
       } else {
         if (!MEN_COLLARS.some((c) => c.name === collarStyle)) {
           setCollarStyle(MEN_COLLARS[0].name);
@@ -331,6 +336,7 @@ function NewOrderContent() {
     damanStyle,
     pantCoatStyle,
     pantCoatLapel,
+    pantCoatTrouserFit,
   ]);
 
   // Apply Trouser Code Handler
@@ -2842,7 +2848,7 @@ function NewOrderContent() {
                         Choose overall fit and silhouette style.
                       </p>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
                         {PANT_COAT_TROUSER_DESIGNS.map((item) => {
                           const isSelected = pantCoatTrouserFit === item.name;
                           return (
@@ -3196,7 +3202,11 @@ function NewOrderContent() {
                           type="button"
                           onClick={() => {
                             setBottomType('trouser');
-                            setTrouserStyle('Straight Trouser');
+                            setTrouserStyle(
+                              gender === 'female'
+                                ? WOMEN_TROUSERS[0].name
+                                : MEN_TROUSERS[0].name
+                            );
                           }}
                           className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                             bottomType === 'trouser'
@@ -3224,7 +3234,13 @@ function NewOrderContent() {
                     </div>
 
                     {/* Cards Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+                    <div
+                      className={`grid gap-3 sm:gap-3.5 ${
+                        bottomType === 'trouser' && gender === 'male'
+                          ? 'grid-cols-1 sm:grid-cols-3'
+                          : 'grid-cols-2 sm:grid-cols-4'
+                      }`}
+                    >
                       {(() => {
                         const activeTrousers =
                           bottomType === 'shalwar'
