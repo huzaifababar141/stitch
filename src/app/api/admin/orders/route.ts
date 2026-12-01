@@ -4,6 +4,8 @@ import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError } from '@/lib/utils/errors';
 import { listOrders } from '@/lib/services/admin.service';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   try {
     const actor = await requireAdminActor();

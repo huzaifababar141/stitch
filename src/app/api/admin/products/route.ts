@@ -5,6 +5,8 @@ import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
 import { createProductSchema } from '@/lib/validations/products';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   try {
     const actor = await requireAdminActor();

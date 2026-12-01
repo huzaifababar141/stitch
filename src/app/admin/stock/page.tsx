@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -247,12 +247,15 @@ function AdminStockContent() {
   );
   const [formInStock, setFormInStock] = useState(true);
 
-  // Fetch articles from API
+  const fetchSeqRef = useRef(0);
+
+  // Fetch articles from API (race-safe for rapid filter/tab switches)
   const fetchArticles = async () => {
     if (!canAccessStock) {
       setLoading(false);
       return;
     }
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -264,8 +267,13 @@ function AdminStockContent() {
       if (approvalFilter !== 'all')
         params.append('approvalStatus', approvalFilter);
 
-      const res = await fetch(`/api/admin/products?${params.toString()}`);
+      const res = await fetch(`/api/admin/products?${params.toString()}`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
       const json = await res.json();
+
+      if (seq !== fetchSeqRef.current) return;
 
       if (res.ok && json.data) {
         setProducts(json.data.products || []);
@@ -277,13 +285,16 @@ function AdminStockContent() {
         }
       }
     } catch {
+      if (seq !== fetchSeqRef.current) return;
       toast({
         title: 'Error loading inventory',
         description: 'Could not fetch stock articles.',
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 

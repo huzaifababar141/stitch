@@ -204,10 +204,10 @@ function AdminTailorsContent() {
                             <Link
                               key={ord.id}
                               href={`/admin/orders/${ord.id}`}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-[#7E153A] border border-red-200 hover:bg-red-100"
+                              className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-[#7E153A] border border-red-200 hover:bg-red-100"
                               title={`${formatStatus(ord.garmentType)} — ${fullName(ord.customer.firstName, ord.customer.lastName)}`}
                             >
-                              <ShoppingBag className="h-2.5 w-2.5" />
+                              <ShoppingBag className="h-2.5 w-2.5 shrink-0" />
                               {ord.orderNumber}
                             </Link>
                           ))}

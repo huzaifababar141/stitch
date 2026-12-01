@@ -35,6 +35,16 @@ interface NavItem {
   href: string;
 }
 
+const SUPER_ADMIN_ONLY_PREFIXES = [
+  '/admin/units',
+  '/admin/users',
+  '/admin/coupons',
+  '/admin/analytics',
+  '/admin/qc',
+  '/admin/delivery',
+  '/admin/settings',
+];
+
 const SUPER_ADMIN_NAV: NavItem[] = [
   { icon: LayoutDashboard, label: 'Dashboard', href: '/admin/dashboard' },
   { icon: Building2, label: 'Tailoring Units', href: '/admin/units' },
@@ -509,7 +519,33 @@ export default function AdminLayout({
 
           {/* Page Content */}
           <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
-            {children}
+            {!actor.isSuperAdmin &&
+            SUPER_ADMIN_ONLY_PREFIXES.some(
+              (prefix) =>
+                pathname === prefix || pathname?.startsWith(`${prefix}/`)
+            ) ? (
+              <div className="bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 max-w-lg mx-auto mt-8 shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center mx-auto">
+                  <ShieldCheck size={24} />
+                </div>
+                <h2 className="text-lg font-extrabold text-gray-900">
+                  Super Admin Access Required
+                </h2>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  This HQ management section is restricted to Super Admin
+                  accounts. Use your sidebar to manage orders, darzis, and unit
+                  stock.
+                </p>
+                <Link
+                  href="/admin/dashboard"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold"
+                >
+                  Back to Unit Dashboard
+                </Link>
+              </div>
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>
