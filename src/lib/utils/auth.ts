@@ -217,3 +217,23 @@ export async function requireSuperAdmin(): Promise<AdminActor> {
   }
   return actor;
 }
+
+/**
+ * Restricts tailor (darzi) management and suit-to-tailor assignment strictly
+ * to Unit Admins managing their own TailoringUnit. Headquarter (Super Admin)
+ * delegates orders to units rather than managing individual tailors.
+ */
+export async function requireUnitAdmin(): Promise<
+  AdminActor & { unit: AdminUnitInfo }
+> {
+  const actor = await requireAdminActor();
+  if (actor.isSuperAdmin) {
+    throw AppError.forbidden(
+      'Tailor management is handled inside each Tailoring Unit portal, not at Headquarter.'
+    );
+  }
+  if (!actor.unit) {
+    throw AppError.forbidden('No tailoring unit is linked to your account.');
+  }
+  return actor as AdminActor & { unit: AdminUnitInfo };
+}

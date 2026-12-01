@@ -174,8 +174,11 @@ function AdminOrdersContent() {
                   <TableRow>
                     <TableHead>Order</TableHead>
                     <TableHead>Customer</TableHead>
-                    {actor.isSuperAdmin && <TableHead>Assigned Unit</TableHead>}
-                    <TableHead>Assigned Tailor</TableHead>
+                    {actor.isSuperAdmin ? (
+                      <TableHead>Assigned Unit</TableHead>
+                    ) : (
+                      <TableHead>Assigned Tailor</TableHead>
+                    )}
                     <TableHead>Status</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
@@ -202,7 +205,7 @@ function AdminOrdersContent() {
                       <TableCell>
                         {fullName(o.customer.firstName, o.customer.lastName)}
                       </TableCell>
-                      {actor.isSuperAdmin && (
+                      {actor.isSuperAdmin ? (
                         <TableCell>
                           {o.assignedUnit ? (
                             <div className="flex flex-col">
@@ -218,22 +221,23 @@ function AdminOrdersContent() {
                             <Badge variant="warning">Unassigned</Badge>
                           )}
                         </TableCell>
+                      ) : (
+                        <TableCell>
+                          {o.assignedTailor ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-800">
+                              <Scissors className="h-3 w-3 text-gray-400" />
+                              {fullName(
+                                o.assignedTailor.firstName,
+                                o.assignedTailor.lastName
+                              )}
+                            </span>
+                          ) : (
+                            <span className="text-amber-600 text-xs font-semibold">
+                              Awaiting Darzi
+                            </span>
+                          )}
+                        </TableCell>
                       )}
-                      <TableCell>
-                        {o.assignedTailor ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-800">
-                            <Scissors className="h-3 w-3 text-gray-400" />
-                            {fullName(
-                              o.assignedTailor.firstName,
-                              o.assignedTailor.lastName
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-amber-600 text-xs font-semibold">
-                            Awaiting Darzi
-                          </span>
-                        )}
-                      </TableCell>
                       <TableCell>
                         <StatusBadge status={o.status} />
                       </TableCell>

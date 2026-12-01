@@ -2,7 +2,7 @@
 
 import {
   ShoppingBag,
-  Scissors,
+  Building2,
   ClipboardCheck,
   Users,
   Wallet,
@@ -27,15 +27,20 @@ import {
   useDashboardStats,
   useRevenueByDay,
   useOrdersByStatus,
-  useTailorPerformance,
 } from '@/hooks/admin/use-analytics';
-import { formatCurrency, formatStatus, statusColor } from '@/lib/admin/format';
+import { useUnits } from '@/hooks/admin/use-units';
+import {
+  formatCurrency,
+  formatStatus,
+  statusColor,
+  fullName,
+} from '@/lib/admin/format';
 
 export default function AdminAnalyticsPage() {
   const stats = useDashboardStats();
   const revenue = useRevenueByDay();
   const byStatus = useOrdersByStatus();
-  const performance = useTailorPerformance();
+  const units = useUnits(true);
 
   const sortedStatus = (byStatus.data ?? [])
     .slice()
@@ -45,9 +50,9 @@ export default function AdminAnalyticsPage() {
     value: s.count,
     color: statusColor(s.status),
   }));
-  const perf = (performance.data ?? [])
+  const unitList = (units.data ?? [])
     .slice()
-    .sort((a, b) => b.completedOrders - a.completedOrders);
+    .sort((a, b) => b.totalOrdersCount - a.totalOrdersCount);
 
   return (
     <div className="space-y-6">
@@ -60,9 +65,9 @@ export default function AdminAnalyticsPage() {
           loading={stats.isLoading}
         />
         <KpiCard
-          label="Active Tailors"
-          value={stats.data?.activeTailors.toLocaleString() ?? '—'}
-          icon={Scissors}
+          label="Active Units"
+          value={stats.data?.totalUnits?.toLocaleString() ?? '—'}
+          icon={Building2}
           loading={stats.isLoading}
         />
         <KpiCard
@@ -162,72 +167,70 @@ export default function AdminAnalyticsPage() {
         </Card>
       </div>
 
-      {/* Tailor performance */}
+      {/* Tailoring Units Performance */}
       <Card>
         <CardHeader>
-          <CardTitle>Tailor performance</CardTitle>
+          <CardTitle>Tailoring units workload & capacity</CardTitle>
         </CardHeader>
         <CardContent>
-          {performance.isLoading ? (
+          {units.isLoading ? (
             <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
+              {Array.from({ length: 4 }).map((_, i) => (
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
-          ) : perf.length === 0 ? (
+          ) : unitList.length === 0 ? (
             <EmptyState
               icon={BarChart3}
-              title="No tailor data yet"
-              description="Performance appears once tailors complete orders."
+              title="No tailoring units yet"
+              description="Create tailoring units to track workshop capacity and order workload."
             />
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Tailor</TableHead>
-                    <TableHead>Skill</TableHead>
-                    <TableHead className="text-right">Active</TableHead>
-                    <TableHead className="text-right">Completed</TableHead>
-                    <TableHead className="text-right">QC rejected</TableHead>
-                    <TableHead className="text-right">Quality</TableHead>
-                    <TableHead className="text-right">On-time</TableHead>
-                    <TableHead className="text-right">Avg hrs</TableHead>
+                    <TableHead>Unit</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Manager</TableHead>
+                    <TableHead className="text-right">Tailors</TableHead>
+                    <TableHead className="text-right">Active / Cap</TableHead>
+                    <TableHead className="text-right">Total Orders</TableHead>
+                    <TableHead>Stock Access</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {perf.map((t) => (
-                    <TableRow key={t.tailorId}>
+                  {unitList.map((u) => (
+                    <TableRow key={u.id}>
                       <TableCell className="font-medium text-gray-900">
-                        {t.name}
+                        {u.name}
                       </TableCell>
-                      <TableCell>{formatStatus(t.skillLevel)}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {t.currentActiveOrders}
+                      <TableCell className="text-gray-500">
+                        {u.location}, {u.city}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {t.completedOrders}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {t.rejectedQc}
+                      <TableCell>
+                        {fullName(u.manager.firstName, u.manager.lastName)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {t.qualityScore}
+                        {u.tailorCount}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {t.onTimeRate}%
+                        {u.activeOrdersCount}/{u.maxDailyCapacity}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {t.avgCompletionHours == null
-                          ? '—'
-                          : t.avgCompletionHours}
+                        {u.totalOrdersCount}
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={t.isAvailable ? 'success' : 'secondary'}
+                          variant={u.hasStockAccess ? 'success' : 'secondary'}
                         >
-                          {t.isAvailable ? 'Available' : 'Unavailable'}
+                          {u.hasStockAccess ? 'Enabled' : 'Stitch Only'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={u.isActive ? 'success' : 'secondary'}>
+                          {u.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </TableCell>
                     </TableRow>

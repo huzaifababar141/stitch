@@ -395,15 +395,6 @@ export default function AdminUnitsPage() {
                         View Orders
                       </Button>
                     </Link>
-                    <Link href={`/admin/tailors?unitId=${unit.id}`}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-[11px] rounded-xl"
-                      >
-                        Tailors
-                      </Button>
-                    </Link>
                   </div>
                 </div>
               </div>
