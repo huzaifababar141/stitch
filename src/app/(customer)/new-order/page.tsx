@@ -627,6 +627,11 @@ function NewOrderContent() {
   };
 
   const validateStep3 = (): boolean => {
+    // Styling has default options selected
+    return true;
+  };
+
+  const validateStep4 = (): boolean => {
     if (selectedProfileId && selectedProfileId !== 'custom') {
       const exists = savedProfiles.some(
         (p) =>
@@ -710,7 +715,7 @@ function NewOrderContent() {
     return true;
   };
 
-  const validateStep4 = (): boolean => {
+  const validateStep5 = (): boolean => {
     if (selectedAddressId && selectedAddressId !== 'custom') {
       const exists = savedAddresses.some((a) => a.id === selectedAddressId);
       if (exists) return true;
@@ -766,7 +771,10 @@ function NewOrderContent() {
       return;
     }
 
-    if (currentStep === 1 && !validateStep1()) return;
+    if (targetStep >= 2 && !validateStep1()) {
+      setCurrentStep(1);
+      return;
+    }
     if (targetStep >= 3 && !validateStep2()) {
       setCurrentStep(2);
       return;
@@ -777,6 +785,10 @@ function NewOrderContent() {
     }
     if (targetStep >= 5 && !validateStep4()) {
       setCurrentStep(4);
+      return;
+    }
+    if (targetStep >= 6 && !validateStep5()) {
+      setCurrentStep(5);
       return;
     }
 
@@ -1023,6 +1035,10 @@ function NewOrderContent() {
       setCurrentStep(4);
       return;
     }
+    if (!validateStep5()) {
+      setCurrentStep(5);
+      return;
+    }
 
     setSubmittingOrder(true);
 
@@ -1211,13 +1227,14 @@ function NewOrderContent() {
         </div>
 
         {/* Wizard Steps Navigation Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2">
           {[
             { step: 1, label: '1. Suit Fabric' },
-            { step: 2, label: '2. Style & Tier' },
-            { step: 3, label: '3. Fit & Sizing' },
-            { step: 4, label: '4. Delivery Address' },
-            { step: 5, label: '5. Review & Place' },
+            { step: 2, label: '2. Stitching Tier' },
+            { step: 3, label: '3. Style & Design' },
+            { step: 4, label: '4. Fit & Sizing' },
+            { step: 5, label: '5. Delivery Address' },
+            { step: 6, label: '6. Review & Place' },
           ].map((s) => {
             const isActive = currentStep === s.step;
             const isCompleted = currentStep > s.step;
@@ -1589,7 +1606,7 @@ function NewOrderContent() {
                 onClick={() => handleGoToStep(2)}
                 className="h-11 px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer"
               >
-                Continue to Style & Tier{' '}
+                Continue to Stitching Tier{' '}
                 <ArrowRight size={14} className="ml-1.5" />
               </Button>
             </div>
@@ -1789,19 +1806,21 @@ function NewOrderContent() {
         </div>
       )}
 
-      {/* ── STEP 2: Style Customization & Stitching Tier ── */}
+      {/* ── STEP 2: Dedicated Stitching Tier & Speed ── */}
       {currentStep === 2 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start font-sans">
-          {/* Main Customization Section (2 Columns) */}
+          {/* Main Tier Selection (2 Columns) */}
           <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-7">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
-              <div>
-                <h2 className="text-lg font-extrabold text-gray-900">
-                  {garmentType === 'frock_maxi'
-                    ? '2. Choose Your Frock Style'
-                    : '2. Customize Your Garment'}
+              <div className="space-y-1">
+                <h2 className="text-xl font-extrabold text-gray-900 tracking-tight">
+                  2. Choose Stitching Tier & Speed
                 </h2>
+                <p className="text-xs text-gray-500">
+                  Select your preferred craftsmanship tier. All suits are
+                  hand-cut and crafted by certified master tailors.
+                </p>
               </div>
 
               {/* Gender Indicator & Selected Garment Badge */}
@@ -1818,53 +1837,321 @@ function NewOrderContent() {
               </div>
             </div>
 
-            {/* Stitching Tier Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* Stitching Tier Cards - Clean, professional & elegant layout */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {currentTiers.map((tier) => {
                 const isSelected = stitchingTier === tier.key;
+                const isStandard = tier.key === 'standard';
+                const isLuxury = tier.key === 'luxury';
+
+                const features =
+                  tier.key === 'basic'
+                    ? [
+                        'Clean single-needle precision',
+                        'Standard collar & placket fusing',
+                        'Durable overlock seam finish',
+                        'Tailored to your measurements',
+                      ]
+                    : tier.key === 'standard'
+                      ? [
+                          'Reinforced canvas collar fusing',
+                          'Premium Kaj buttonhole stitching',
+                          'Boutique clean edge piping',
+                          'Hand steam pressed finish',
+                        ]
+                      : [
+                          'Supervised by Senior Master Tailor',
+                          'Imported German canvas interlining',
+                          'Hand-stitched buttonholes & hems',
+                          'Express priority queue dispatch',
+                        ];
+
                 return (
                   <div
                     key={tier.key}
                     onClick={() => setStitchingTier(tier.key)}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${
+                    className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
                       isSelected
-                        ? 'border-[#7E153A] bg-red-50/40 ring-2 ring-[#7E153A]/10 shadow-xs'
+                        ? 'border-[#7E153A] bg-red-50/30 ring-2 ring-[#7E153A]/10 shadow-sm'
                         : 'border-gray-200 hover:border-gray-300 bg-white'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-extrabold text-xs text-gray-900">
-                          {tier.name}
-                        </h4>
-                        <span className="text-[9px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                          {tier.days}
-                        </span>
+                    {isStandard && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#7E153A] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs uppercase tracking-wide">
+                        Most Popular
                       </div>
+                    )}
+                    {isLuxury && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs uppercase tracking-wide">
+                        Premium VIP
+                      </div>
+                    )}
+
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 className="font-extrabold text-sm text-gray-900">
+                            {tier.name}
+                          </h4>
+                          <span className="inline-block mt-1 text-[10px] font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
+                            {tier.days} Delivery
+                          </span>
+                        </div>
+
+                        <div
+                          className={`w-5 h-5 rounded-full flex items-center justify-center border mt-0.5 transition-colors ${
+                            isSelected
+                              ? 'border-[#7E153A] bg-[#7E153A] text-white'
+                              : 'border-gray-300 bg-white'
+                          }`}
+                        >
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                        </div>
+                      </div>
+
+                      {/* Feature Bullet Points */}
+                      <ul className="space-y-2 pt-2 border-t border-gray-100">
+                        {features.map((feat, fIdx) => (
+                          <li
+                            key={fIdx}
+                            className="flex items-start gap-2 text-[11px] text-gray-600 leading-tight"
+                          >
+                            <CheckCircle2
+                              size={13}
+                              className={`shrink-0 mt-0.5 ${
+                                isSelected
+                                  ? 'text-[#7E153A]'
+                                  : 'text-emerald-600'
+                              }`}
+                            />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-gray-100 pt-2.5">
+                    {/* Price Block */}
+                    <div className="border-t border-gray-100 pt-3 flex items-baseline justify-between">
                       <div>
-                        <span className="text-[9px] uppercase font-bold text-gray-400 block">
+                        <span className="text-[10px] uppercase font-bold text-gray-400 block">
                           Stitching Fee
                         </span>
-                        <span className="text-xs font-extrabold text-[#7E153A] font-mono">
+                        <span className="text-base font-black text-[#7E153A] font-mono">
                           PKR {tier.price.toLocaleString()}
                         </span>
                       </div>
-                      <div
-                        className={`w-4 h-4 rounded-full flex items-center justify-center border ${
-                          isSelected
-                            ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                            : 'border-gray-300'
-                        }`}
-                      >
-                        {isSelected && <Check size={10} strokeWidth={3} />}
-                      </div>
+                      <span className="text-[10px] text-gray-400 font-medium">
+                        per suit
+                      </span>
                     </div>
                   </div>
                 );
               })}
+            </div>
+
+            {/* Quality and Craftsmanship Trust Banner */}
+            <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={16} />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-gray-900 leading-tight">
+                    100% Fit Guarantee
+                  </h5>
+                  <p className="text-[10px] text-gray-500">
+                    Complimentary alterations included
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                  <Scissors size={16} />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-gray-900 leading-tight">
+                    Master Tailors
+                  </h5>
+                  <p className="text-[10px] text-gray-500">
+                    Certified artisan craftsmen
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                  <Truck size={16} />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-gray-900 leading-tight">
+                    Doorstep Delivery
+                  </h5>
+                  <p className="text-[10px] text-gray-500">
+                    Tracked courier across Pakistan
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Navigation Controls */}
+            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentStep(1)}
+                className="h-11 px-6 text-xs font-semibold rounded-xl cursor-pointer"
+              >
+                <ArrowLeft size={14} className="mr-1.5" /> Back to Fabric
+              </Button>
+
+              <Button
+                onClick={() => handleGoToStep(3)}
+                className="h-11 px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer"
+              >
+                Continue to Styling <ArrowRight size={14} className="ml-1.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Right Sidebar - Order Summary */}
+          <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs space-y-5">
+            <div className="space-y-3">
+              <span className="text-[11px] font-extrabold text-gray-900 uppercase tracking-wider block">
+                Order Summary
+              </span>
+
+              {/* Main Garment Image & Meta */}
+              <div className="flex items-start gap-3 p-3 rounded-2xl bg-gray-50/70 border border-gray-100">
+                <div className="w-16 h-20 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 overflow-hidden shrink-0 shadow-2xs">
+                  <img
+                    src={
+                      parsedProduct?.images?.[selectedImageIndex] ||
+                      parsedProduct?.images?.[0] ||
+                      (garmentType === 'frock_maxi'
+                        ? '/images/tailor/preview_w_frock.png'
+                        : gender === 'female'
+                          ? '/images/tailor/preview_w_shalwarkameez.png'
+                          : '/images/tailor/preview_m_shalwarkameez.png')
+                    }
+                    alt="Garment Preview"
+                    className="h-full w-auto object-contain"
+                  />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h4 className="text-xs font-extrabold text-gray-900 leading-tight">
+                    {manualTitle ||
+                      (gender === 'male'
+                        ? MENS_GARMENTS
+                        : FEMALE_GARMENTS
+                      ).find((g) => g.key === garmentType)?.label ||
+                      'Custom Tailoring'}
+                  </h4>
+                  <p className="text-[10px] text-gray-400">
+                    {manualBrand || 'Unstitched Fabric'}
+                  </p>
+                  <div className="pt-1 space-y-0.5 text-[10px] text-gray-500">
+                    <p>
+                      <span className="text-gray-400">Fabric: </span>
+                      <span className="font-semibold text-gray-700">
+                        {manualFabric ||
+                          (gender === 'female' ? 'Lawn Cotton' : 'Cotton Mix')}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-gray-400">Category: </span>
+                      <span className="font-semibold text-gray-700">
+                        {gender === 'female' ? "Women's" : "Men's"}{' '}
+                        {(gender === 'male'
+                          ? MENS_GARMENTS
+                          : FEMALE_GARMENTS
+                        ).find((g) => g.key === garmentType)?.label || 'Suit'}
+                      </span>
+                    </p>
+                    {suitFabricPrice > 0 && (
+                      <p>
+                        <span className="text-gray-400">Fabric Retail: </span>
+                        <span className="font-semibold text-gray-700">
+                          PKR {suitFabricPrice.toLocaleString()}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Selected Tier Highlights */}
+            <div className="space-y-3 pt-3 border-t border-gray-100">
+              <span className="text-[11px] font-extrabold text-gray-900 uppercase tracking-wider block">
+                Selected Craftsmanship
+              </span>
+              <div className="p-3.5 rounded-2xl bg-red-50/40 border border-red-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-gray-900">
+                    {currentTierObj.name}
+                  </span>
+                  <span className="text-[10px] font-bold text-[#7E153A] bg-red-100/60 px-2 py-0.5 rounded-full">
+                    {currentTierObj.days}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-600 leading-relaxed">
+                  {currentTierObj.desc}
+                </p>
+              </div>
+            </div>
+
+            {/* Estimated Delivery & Stitching Fee */}
+            <div className="pt-3 border-t border-gray-100 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs text-gray-600 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <Truck size={14} className="text-[#7E153A] shrink-0" />
+                <span className="text-[11px] font-semibold text-gray-700">
+                  Estimated Delivery:{' '}
+                  <span className="font-extrabold text-gray-900">
+                    {currentTierObj.days}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-xl bg-red-50/50 border border-red-100">
+                <span className="text-xs font-bold text-gray-700">
+                  Stitching Fee ({currentTierObj.name})
+                </span>
+                <span className="text-sm font-extrabold text-[#7E153A] font-mono">
+                  PKR {stitchingFee.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── STEP 3: Style Customization ── */}
+      {currentStep === 3 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start font-sans">
+          {/* Main Customization Section (2 Columns) */}
+          <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-7">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+              <div>
+                <h2 className="text-lg font-extrabold text-gray-900">
+                  {garmentType === 'frock_maxi'
+                    ? '3. Choose Your Frock Style'
+                    : '3. Customize Your Garment'}
+                </h2>
+              </div>
+
+              {/* Gender Indicator & Selected Garment Badge */}
+              <div className="self-start sm:self-auto flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#7E153A] bg-red-50 border border-red-100">
+                  {gender === 'female' ? "Women's Outfit" : "Men's Outfit"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200">
+                  <Scissors size={12} className="text-[#7E153A]" />
+                  {(gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS).find(
+                    (g) => g.key === garmentType
+                  )?.label || 'Custom Garment'}
+                </span>
+              </div>
             </div>
 
             {/* ── FROCK CUSTOMIZATION STUDIO ── */}
@@ -3157,17 +3444,18 @@ function NewOrderContent() {
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
               <Button
                 variant="outline"
-                onClick={() => setCurrentStep(1)}
+                onClick={() => setCurrentStep(2)}
                 className="h-11 px-6 text-xs font-semibold rounded-xl cursor-pointer"
               >
-                <ArrowLeft size={14} className="mr-1.5" /> Back
+                <ArrowLeft size={14} className="mr-1.5" /> Back to Tier
               </Button>
 
               <Button
-                onClick={() => handleGoToStep(3)}
+                onClick={() => handleGoToStep(4)}
                 className="h-11 px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer"
               >
-                Save & Continue <ArrowRight size={14} className="ml-1.5" />
+                Continue to Fit & Sizing{' '}
+                <ArrowRight size={14} className="ml-1.5" />
               </Button>
             </div>
           </div>
@@ -3784,12 +4072,12 @@ function NewOrderContent() {
         </div>
       )}
 
-      {/* ── STEP 3: Measurements Profile ── */}
-      {currentStep === 3 && (
+      {/* ── STEP 4: Measurements Profile ── */}
+      {currentStep === 4 && (
         <div className="bg-white rounded-3xl border border-gray-100 p-4 sm:p-8 shadow-xs space-y-6 sm:space-y-8">
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-gray-900">
-              3. Measurement Profile & Fit Dimensions
+              4. Measurement Profile & Fit Dimensions
             </h2>
             <p className="text-xs text-gray-500">
               Pick a saved fitting profile from your Measurement Studio or
@@ -4868,14 +5156,14 @@ function NewOrderContent() {
                   <div className="flex items-center justify-between mt-auto pt-5 sm:pt-6 pb-2 gap-2">
                     <Button
                       variant="outline"
-                      onClick={() => setCurrentStep(2)}
+                      onClick={() => setCurrentStep(3)}
                       className="h-11 px-4 sm:px-6 text-xs font-semibold rounded-xl cursor-pointer shrink-0"
                     >
-                      <ArrowLeft size={14} className="mr-1.5" /> Back
+                      <ArrowLeft size={14} className="mr-1.5" /> Back to Styling
                     </Button>
 
                     <Button
-                      onClick={() => handleGoToStep(4)}
+                      onClick={() => handleGoToStep(5)}
                       className="h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
                     >
                       <span className="sm:hidden">Continue</span>
@@ -4913,14 +5201,14 @@ function NewOrderContent() {
             <div className="flex items-center justify-between pt-4 border-t border-gray-100 gap-2">
               <Button
                 variant="outline"
-                onClick={() => setCurrentStep(2)}
+                onClick={() => setCurrentStep(3)}
                 className="h-11 px-4 sm:px-6 text-xs font-semibold rounded-xl cursor-pointer shrink-0"
               >
-                <ArrowLeft size={14} className="mr-1.5" /> Back
+                <ArrowLeft size={14} className="mr-1.5" /> Back to Styling
               </Button>
 
               <Button
-                onClick={() => handleGoToStep(4)}
+                onClick={() => handleGoToStep(5)}
                 className="h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
               >
                 <span className="sm:hidden">Continue</span>
@@ -4934,12 +5222,12 @@ function NewOrderContent() {
         </div>
       )}
 
-      {/* ── STEP 4: Delivery Address ── */}
-      {currentStep === 4 && (
+      {/* ── STEP 5: Delivery Address ── */}
+      {currentStep === 5 && (
         <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-8">
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-gray-900">
-              4. Delivery Destination
+              5. Delivery Destination
             </h2>
             <p className="text-xs text-gray-500">
               Select where courier should deliver your tailored garments upon
@@ -5155,14 +5443,14 @@ function NewOrderContent() {
           <div className="flex items-center justify-between pt-4 border-t border-gray-100">
             <Button
               variant="outline"
-              onClick={() => setCurrentStep(3)}
+              onClick={() => setCurrentStep(4)}
               className="h-11 px-6 text-xs font-semibold rounded-xl cursor-pointer"
             >
-              <ArrowLeft size={14} className="mr-1.5" /> Back
+              <ArrowLeft size={14} className="mr-1.5" /> Back to Sizing
             </Button>
 
             <Button
-              onClick={() => handleGoToStep(5)}
+              onClick={() => handleGoToStep(6)}
               className="h-11 px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer"
             >
               Review & Price Breakdown{' '}
@@ -5172,14 +5460,14 @@ function NewOrderContent() {
         </div>
       )}
 
-      {/* ── STEP 5: Review & Place Order ── */}
-      {currentStep === 5 && (
+      {/* ── STEP 6: Review & Place Order ── */}
+      {currentStep === 6 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Order Summary Specification */}
           <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-6">
             <div className="space-y-1">
               <h2 className="text-lg font-extrabold text-gray-900">
-                5. Review Order Specifications
+                6. Review Order Specifications
               </h2>
               <p className="text-xs text-gray-500">
                 Verify your custom styling and dimensions before sending to
@@ -5352,7 +5640,7 @@ function NewOrderContent() {
             <div className="pt-4 border-t border-gray-100">
               <Button
                 variant="outline"
-                onClick={() => setCurrentStep(4)}
+                onClick={() => setCurrentStep(5)}
                 className="h-11 px-6 text-xs font-semibold rounded-xl cursor-pointer"
               >
                 <ArrowLeft size={14} className="mr-1.5" /> Back to Address
