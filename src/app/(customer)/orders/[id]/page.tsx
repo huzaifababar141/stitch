@@ -645,22 +645,30 @@ export default function OrderTrackingPage() {
                   Garment Type: {order.garmentType?.replace(/_/g, ' ')}
                 </p>
 
-                {styleSnapshot?.galaStyle && (
+                {styleSnapshot?.stitchMode === 'same_as_image' ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                      Neck: {styleSnapshot.galaStyle}
+                    <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
+                      Style: Same as Product Image
                     </span>
-                    {styleSnapshot.sleeveStyle && (
-                      <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                        Sleeves: {styleSnapshot.sleeveStyle}
-                      </span>
-                    )}
-                    {styleSnapshot.trouserStyle && (
-                      <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                        Bottom: {styleSnapshot.trouserStyle}
-                      </span>
-                    )}
                   </div>
+                ) : (
+                  styleSnapshot?.galaStyle && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
+                        Neck: {styleSnapshot.galaStyle}
+                      </span>
+                      {styleSnapshot.sleeveStyle && (
+                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
+                          Sleeves: {styleSnapshot.sleeveStyle}
+                        </span>
+                      )}
+                      {styleSnapshot.trouserStyle && (
+                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
+                          Bottom: {styleSnapshot.trouserStyle}
+                        </span>
+                      )}
+                    </div>
+                  )
                 )}
 
                 {productSnapshot.source_url && (

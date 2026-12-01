@@ -216,23 +216,30 @@ export async function createOrder(customerId: string, data: any) {
 
   if (!style) {
     const prefs = data.stylePreferences || {};
+    const isSameAsImage = (prefs as any).stitchMode === 'same_as_image';
     style = await prisma.styleConfiguration.create({
       data: {
         userId: customerId,
-        label: `${prefs.fitType || 'Standard'} ${data.gender === 'male' ? "Men's" : "Women's"} Style`,
+        label: isSameAsImage
+          ? `Same as Product Image (${data.gender === 'male' ? "Men's" : "Women's"})`
+          : `${prefs.fitType || 'Standard'} ${data.gender === 'male' ? "Men's" : "Women's"} Style`,
         garmentType: (data.garmentType || 'full_suit') as GarmentType,
-        galaStyle:
-          prefs.neckStyle ||
-          prefs.collarStyle ||
-          (data.gender === 'male'
-            ? 'Sherwani Ban Collar'
-            : 'Round Neck with Slit'),
-        sleeveStyle:
-          prefs.sleeveStyle ||
-          (data.gender === 'male' ? 'Straight Open Sleeves' : 'Full Sleeve'),
-        trouserStyle: prefs.trouserStyle || null,
-        kameezHemStyle: prefs.damanStyle || null,
-        pocketPreference: prefs.pocketStyle || null,
+        galaStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.neckStyle ||
+            prefs.collarStyle ||
+            (data.gender === 'male'
+              ? 'Sherwani Ban Collar'
+              : 'Round Neck with Slit'),
+        sleeveStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.sleeveStyle ||
+            (data.gender === 'male' ? 'Straight Open Sleeves' : 'Full Sleeve'),
+        trouserStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.trouserStyle || null,
+        kameezHemStyle: isSameAsImage ? null : prefs.damanStyle || null,
+        pocketPreference: isSameAsImage ? null : prefs.pocketStyle || null,
         specialInstructions: prefs.specialInstructions,
       },
     });
@@ -261,6 +268,7 @@ export async function createOrder(customerId: string, data: any) {
     gender,
     stitchingTier,
     garmentSubtype,
+    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
     collarStyle: data.stylePreferences?.collarStyle,
     pocketStyle: data.stylePreferences?.pocketStyle,
     damanStyle: data.stylePreferences?.damanStyle,
