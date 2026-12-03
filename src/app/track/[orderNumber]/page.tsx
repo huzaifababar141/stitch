@@ -263,7 +263,7 @@ export default function PublicOrderResultPage() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-100 py-6 text-center text-xs text-gray-400">
-        <p>© 2026 Sui Dhagaa · Your Style, Our Stitch.</p>
+        <p>© 2026 Sui Dhagaa · You Link It, We Stitch It.</p>
       </footer>
     </div>
   );

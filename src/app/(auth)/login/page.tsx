@@ -102,58 +102,61 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen min-h-[100dvh] w-full flex-col items-center p-4 py-8 sm:py-12 font-sans isolate">
+    <div className="relative flex min-h-screen min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden px-4 py-3 sm:py-10 font-sans isolate">
       {/* ── Unique Atelier Tailoring Graphics Background ── */}
       <AuthBackground />
 
       <div className="relative z-10 w-full flex flex-col items-center my-auto">
         {/* ── TOP LOGO (Centered above card) ── */}
-        <div className="w-full flex justify-center items-center mb-6 sm:mb-8">
-          <BrandLogo variant="full" size="lg" href="/" />
+        <div className="w-full flex justify-center items-center mb-3.5 sm:mb-7">
+          <BrandLogo variant="full" size="xl" href="/" />
         </div>
 
         {/* ── CARD CONTAINER (with subtle radial overlay behind) ── */}
-        <div className="relative mx-auto w-[calc(100%-32px)] sm:w-full max-w-[560px]">
+        <div className="relative mx-auto w-full max-w-[440px] sm:max-w-[480px]">
           {/* Subtle radial white overlay behind the card (rgba(255,255,255,0.35), blur) so background doesn't compete */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-6 sm:-inset-14 -z-10 rounded-[48px] blur-2xl"
+            className="pointer-events-none absolute -inset-4 sm:-inset-12 -z-10 rounded-[48px] blur-2xl"
             style={{
               background:
-                'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.35) 60%, rgba(255, 255, 255, 0) 85%)',
+                'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.35) 60%, rgba(255, 255, 255, 0) 85%)',
             }}
           />
 
           {/* ── CENTERED CARD ── */}
-          <div className="relative w-full overflow-clip rounded-3xl border border-gray-100 bg-white p-6 sm:p-9 shadow-[0_12px_45px_rgba(0,0,0,0.06)] isolate">
+          <div className="relative w-full overflow-clip rounded-3xl border border-gray-100 bg-white p-5 sm:p-9 shadow-[0_12px_45px_rgba(0,0,0,0.06)] isolate">
             {/* Top vibrant brand accent bar following card's rounded corners */}
             <div className="absolute inset-x-0 top-0 h-1 sm:h-1.5 rounded-t-3xl bg-gradient-to-r from-[#7E153A] via-[#9B1B4A] to-[#7E153A]" />
 
             {/* Header */}
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-[28px]">
+            <div className="text-center space-y-1">
+              <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-[26px]">
                 Welcome back
               </h1>
-              <p className="mt-1.5 text-sm text-gray-500">
+              <p className="text-xs sm:text-sm text-gray-500">
                 Sign in to continue your tailoring journey
               </p>
             </div>
 
             {/* Server Error Alert */}
             {serverError && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <div className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                 <span className="leading-relaxed">{serverError}</span>
               </div>
             )}
 
             {/* ── LOGIN FORM ── */}
-            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <form
+              onSubmit={handleLogin}
+              className="mt-5 sm:mt-6 space-y-3.5 sm:space-y-4"
+            >
               {/* Email address */}
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-xs sm:text-[13px] font-semibold text-gray-700"
                 >
                   Email address
                 </label>
@@ -170,7 +173,7 @@ export default function LoginPage() {
                     }}
                     placeholder="you@example.com"
                     disabled={loading}
-                    className="h-12 min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 text-[16px] text-gray-900 placeholder:text-gray-400 transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-11 sm:h-12 w-full rounded-xl border border-gray-200 bg-white px-3.5 sm:px-4 text-[16px] sm:text-sm text-gray-900 placeholder:text-sm placeholder:text-gray-400 transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
                 {emailError && (
@@ -183,10 +186,10 @@ export default function LoginPage() {
 
               {/* Password */}
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-baseline justify-between">
                   <label
                     htmlFor="password"
-                    className="block text-sm font-medium text-gray-700"
+                    className="block text-xs sm:text-[13px] font-semibold text-gray-700"
                   >
                     Password
                   </label>
@@ -200,7 +203,7 @@ export default function LoginPage() {
                           'Please check your email inbox for password recovery instructions or contact support.',
                       });
                     }}
-                    className="text-xs font-medium text-[#7E153A] transition-colors hover:underline sm:text-sm"
+                    className="text-xs font-semibold text-[#7E153A] transition-colors hover:underline"
                   >
                     Forgot password?
                   </a>
@@ -233,16 +236,16 @@ export default function LoginPage() {
                             lineHeight: 'normal',
                           }
                     }
-                    className={`password-input h-12 min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 pr-12 text-gray-900 placeholder:text-gray-400 placeholder:tracking-normal placeholder:text-[14px] transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`password-input h-11 sm:h-12 w-full rounded-xl border border-gray-200 bg-white px-3.5 sm:px-4 pr-11 text-gray-900 placeholder:text-gray-400 placeholder:tracking-normal placeholder:text-sm transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60 ${
                       showPassword
-                        ? '!text-[16px] !tracking-normal'
+                        ? '!text-[16px] sm:!text-sm !tracking-normal'
                         : '!text-[20px] ![letter-spacing:0.2em] !leading-none'
                     }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100/60 transition-colors focus:outline-none cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100/60 transition-colors focus:outline-none cursor-pointer"
                     aria-label={
                       showPassword ? 'Hide password' : 'Show password'
                     }
@@ -266,7 +269,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-6 flex h-12 min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7E153A] to-[#9B1B4A] text-[16px] font-semibold text-white shadow-md shadow-[#7E153A]/20 transition-all duration-200 hover:brightness-105 hover:shadow-lg hover:shadow-[#7E153A]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+                className="mt-2 flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7E153A] to-[#9B1B4A] text-sm sm:text-[15px] font-semibold text-white shadow-md shadow-[#7E153A]/20 transition-all duration-200 hover:brightness-105 hover:shadow-lg hover:shadow-[#7E153A]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -280,7 +283,7 @@ export default function LoginPage() {
             </form>
 
             {/* Don't have an account */}
-            <p className="mt-5 text-center text-xs text-gray-500 sm:text-sm">
+            <p className="mt-4 sm:mt-5 text-center text-xs sm:text-sm text-gray-500">
               Don&apos;t have an account?{' '}
               <Link
                 href="/register"
@@ -291,7 +294,7 @@ export default function LoginPage() {
             </p>
 
             {/* Footer disclaimer */}
-            <p className="mt-5 text-center text-xs text-[#6B6B7B] text-balance leading-relaxed">
+            <p className="mt-2.5 sm:mt-3.5 text-center text-[11px] sm:text-xs text-[#6B6B7B] leading-relaxed">
               By signing in you agree to our{' '}
               <Link
                 href="/terms"

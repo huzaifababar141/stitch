@@ -54,6 +54,21 @@ export default function CustomerLayout({
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
+  // Close mobile drawer on Escape and lock background scroll while open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const userName = profile?.firstName
     ? `${profile.firstName} ${profile.lastName || ''}`.trim()
     : user?.user_metadata?.first_name
@@ -92,17 +107,17 @@ export default function CustomerLayout({
           <BrandLogo
             variant="text"
             size="lg"
-            subtitle="Your Style · Our Stitch"
+            subtitle="You Link It · We Stitch It"
             href="/dashboard"
           />
-          {mobileMenuOpen && (
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 shrink-0"
-            >
-              <X size={20} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close Navigation Menu"
+            className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 shrink-0 cursor-pointer transition-colors"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         <Link href="/new-order">
@@ -188,32 +203,49 @@ export default function CustomerLayout({
       </aside>
 
       {/* Mobile Drawer Backdrop & Slide-over Sidebar */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative w-4/5 max-w-xs bg-white h-full shadow-2xl z-10 overflow-y-auto">
-            {sidebarContent}
-          </div>
+      <div
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-0 z-50 md:hidden flex transition-[visibility] duration-300 ${
+          mobileMenuOpen
+            ? 'visible pointer-events-auto'
+            : 'invisible pointer-events-none'
+        }`}
+      >
+        <div
+          className={`fixed inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={() => setMobileMenuOpen(false)}
+        />
+        <div
+          className={`relative w-4/5 max-w-xs bg-white h-full shadow-2xl z-10 overflow-y-auto transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {sidebarContent}
         </div>
-      )}
+      </div>
 
       {/* Main Content Area */}
       <div className="flex-1 ml-0 md:ml-[250px] flex flex-col min-h-screen min-w-0 w-full max-w-full overflow-x-hidden">
         {/* Header */}
         <header className="h-16 bg-white border-b border-[#F1E6E1] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30 min-w-0 w-full max-w-full">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-1.5 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-black/5 focus:outline-none shrink-0 cursor-pointer"
+              className="md:hidden -ml-1.5 p-2 text-gray-700 hover:text-gray-900 rounded-lg hover:bg-black/5 focus:outline-none shrink-0 cursor-pointer transition-colors"
               aria-label="Open Navigation Menu"
             >
-              <Menu size={20} />
+              <Menu size={21} />
             </button>
-            <div className="md:hidden">
-              <BrandLogo variant="full" size="sm" href="/dashboard" />
+            <div className="md:hidden flex items-center pt-0.5">
+              <BrandLogo
+                variant="text"
+                size="md"
+                href="/dashboard"
+                className="[&_img]:h-8"
+              />
             </div>
           </div>
 
