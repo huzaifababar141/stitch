@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env*.local
+.env
+dist/
+coverage/
+*.log
+.DS_Store
+supabase/.branches/
+supabase/.temp/
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+public/uploads/

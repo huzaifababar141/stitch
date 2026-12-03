@@ -1,0 +1,228 @@
+export interface DesignOption {
+  name: string;
+  image: string;
+}
+
+export const WOMEN_COLLARS: DesignOption[] = [
+  { name: 'Band Collar', image: '/images/tailor/w_collar_band_v2.png' },
+  { name: 'Round Neck', image: '/images/tailor/w_collar_round_v2.png' },
+  { name: 'V-Neck', image: '/images/tailor/w_collar_vneck_v2.png' },
+  { name: 'Open Neck Collar', image: '/images/tailor/w_collar_open_v2.png' },
+];
+
+export const WOMEN_CUFFS: DesignOption[] = [
+  { name: 'Straight Sleeve', image: '/images/tailor/w_cuff_straight_v2.png' },
+  {
+    name: 'Regular Cuff Sleeve',
+    image: '/images/tailor/w_cuff_regular_v2.png',
+  },
+  { name: 'Flared Sleeve', image: '/images/tailor/w_cuff_flared_v2.png' },
+  { name: 'Bell Sleeve', image: '/images/tailor/w_cuff_bell_v2.png' },
+];
+
+export const WOMEN_SLEEVES: DesignOption[] = [
+  { name: 'Half sleeve', image: '/images/tailor/w_sleeve_half_v2.png' },
+  {
+    name: 'Three Quarter',
+    image: '/images/tailor/w_sleeve_threequarter_v2.png',
+  },
+  { name: 'Full sleeve', image: '/images/tailor/w_sleeve_full_v2.png' },
+];
+
+export const WOMEN_TROUSERS: DesignOption[] = [
+  {
+    name: 'Straight Trouser',
+    image: '/images/tailor/w_trouser_straight_v2.png',
+  },
+  {
+    name: 'Cigarette Trouser',
+    image: '/images/tailor/w_trouser_cigarette_v2.png',
+  },
+  { name: 'Wide-Leg Trouser', image: '/images/tailor/w_trouser_wide_v3.png' },
+  { name: 'Tapered Trouser', image: '/images/tailor/w_trouser_tapered_v2.png' },
+];
+
+export const WOMEN_SHALWARS: DesignOption[] = [
+  { name: 'Classic Shalwar', image: '/images/tailor/w_shalwar_classic_v2.png' },
+  { name: 'Patiala Shalwar', image: '/images/tailor/w_shalwar_patiala_v2.png' },
+  { name: 'Dhoti Shalwar', image: '/images/tailor/w_shalwar_dhoti_v3.png' },
+  {
+    name: 'Straight Shalwar',
+    image: '/images/tailor/w_shalwar_straight_v2.png',
+  },
+];
+
+export const MEN_COLLARS: DesignOption[] = [
+  { name: 'Plain Collar', image: '/images/tailor/m_collar_plain_v2.png' },
+  { name: 'Band Collar', image: '/images/tailor/m_collar_band_v2.png' },
+  { name: 'Sherwani Collar', image: '/images/tailor/m_collar_sherwani_v2.png' },
+  { name: 'Round Neck', image: '/images/tailor/m_collar_round_v2.png' },
+];
+
+export const MEN_CUFFS: DesignOption[] = [
+  { name: 'Plain Sleeve', image: '/images/tailor/m_cuff_plain_v2.png' },
+  { name: 'Button Cuff', image: '/images/tailor/m_cuff_button_v2.png' },
+  { name: 'Plain Cuff', image: '/images/tailor/m_cuff_french_v2.png' },
+  { name: 'Double Button Cuff', image: '/images/tailor/m_cuff_double_v2.png' },
+];
+
+export const MEN_TROUSERS: DesignOption[] = [
+  {
+    name: 'Straight Fit',
+    image: '/images/tailor/m_trouser_straight_v2.png',
+  },
+  { name: 'Slim Fit', image: '/images/tailor/m_trouser_slim_v2.png' },
+  { name: 'Casual', image: '/images/tailor/m_trouser_wide_v2.png' },
+];
+
+export const MEN_SHALWARS: DesignOption[] = [
+  { name: 'Classic Shalwar', image: '/images/tailor/m_shalwar_classic_v2.png' },
+  {
+    name: 'Peshawari Shalwar',
+    image: '/images/tailor/m_shalwar_peshawari_v2.png',
+  },
+  {
+    name: 'Kandahari Shalwar',
+    image: '/images/tailor/m_shalwar_kandahari_v2.png',
+  },
+  { name: 'Dhoti Shalwar', image: '/images/tailor/m_shalwar_dhoti_v2.png' },
+];
+
+export const FROCK_NECKLINES: DesignOption[] = [
+  { name: 'Round', image: '/images/tailor/frock_neck_round_v2.png' },
+  { name: 'V-Neck', image: '/images/tailor/frock_neck_v_v2.png' },
+  { name: 'Square', image: '/images/tailor/frock_neck_square_v2.png' },
+  { name: 'Boat', image: '/images/tailor/frock_neck_boat_v2.png' },
+  { name: 'Keyhole', image: '/images/tailor/frock_neck_keyhole_v2.png' },
+];
+
+export const FROCK_SLEEVES: DesignOption[] = [
+  { name: 'Full', image: '/images/tailor/frock_sleeve_full_v2.png' },
+  { name: '3/4', image: '/images/tailor/frock_sleeve_threequarter_v2.png' },
+  { name: 'Bell', image: '/images/tailor/frock_sleeve_bell_v2.png' },
+  { name: 'Belt', image: '/images/tailor/frock_sleeve_belt_v2.png' },
+  { name: 'Puff', image: '/images/tailor/frock_sleeve_puff_v2.png' },
+];
+
+export const FROCK_STYLES: DesignOption[] = [
+  { name: 'A-Line', image: '/images/tailor/frock_style_aline_v2.png' },
+  { name: 'Straight', image: '/images/tailor/frock_style_straight_v2.png' },
+  { name: 'Flared', image: '/images/tailor/frock_style_flared_v2.png' },
+  { name: 'Anarkali', image: '/images/tailor/frock_style_anarkali_v2.png' },
+  { name: 'Tiered', image: '/images/tailor/frock_style_tiered_v2.png' },
+];
+
+export const FROCK_DAMANS: DesignOption[] = [
+  { name: 'Straight', image: '/images/tailor/frock_daman_straight_v2.png' },
+  { name: 'Curved', image: '/images/tailor/frock_daman_curved_v2.png' },
+  { name: 'Scalloped', image: '/images/tailor/frock_daman_scalloped_v2.png' },
+  { name: 'High-Low', image: '/images/tailor/frock_daman_highlow_v2.png' },
+  { name: 'Round', image: '/images/tailor/frock_daman_round_v2.png' },
+];
+
+export const WAISTCOAT_COLLARS: DesignOption[] = [
+  {
+    name: 'Band Collar',
+    image: '/images/tailor/m_waistcoat_collar_band_v2.png',
+  },
+  {
+    name: 'Classic V-Neck',
+    image: '/images/tailor/m_waistcoat_collar_vneck_v2.png',
+  },
+  {
+    name: 'Sherwani Collar',
+    image: '/images/tailor/m_waistcoat_collar_sherwani_v2.png',
+  },
+];
+
+export const WAISTCOAT_SLEEVES: DesignOption[] = [
+  {
+    name: 'Plain Sleeve',
+    image: '/images/tailor/m_waistcoat_sleeve_plain_v2.png',
+  },
+  {
+    name: 'Button Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_button_v2.png',
+  },
+  {
+    name: 'Plain Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_plaincuff_v2.png',
+  },
+  {
+    name: 'Double Button Cuff',
+    image: '/images/tailor/m_waistcoat_sleeve_double_v2.png',
+  },
+];
+
+export const PANT_COAT_STYLES: DesignOption[] = [
+  {
+    name: 'Single-Breasted 2 Button',
+    image: '/images/tailor/m_suit_sb2_v2.png',
+  },
+  {
+    name: 'Single-Breasted 3 Button',
+    image: '/images/tailor/m_suit_sb3_v2.png',
+  },
+  {
+    name: 'Double-Breasted 4 Button',
+    image: '/images/tailor/m_suit_db4_v2.png',
+  },
+  {
+    name: 'Double-Breasted 6 Button',
+    image: '/images/tailor/m_suit_db6_v2.png',
+  },
+];
+
+export const PANT_COAT_LAPELS: DesignOption[] = [
+  { name: 'Notch Lapel', image: '/images/tailor/m_suit_lapel_notch_v2.png' },
+  { name: 'Peak Lapel', image: '/images/tailor/m_suit_lapel_peak_v2.png' },
+  { name: 'Shawl Lapel', image: '/images/tailor/m_suit_lapel_shawl_v2.png' },
+  { name: 'Band Collar', image: '/images/tailor/m_suit_lapel_band_v2.png' },
+];
+
+export const PANT_COAT_POCKETS: DesignOption[] = [
+  {
+    name: 'Straight Flap Pocket',
+    image: '/images/tailor/m_suit_pocket_straight_v2.png',
+  },
+  {
+    name: 'Slanted Flap Pocket',
+    image: '/images/tailor/m_suit_pocket_slanted_v2.png',
+  },
+  {
+    name: 'Jetted Pocket',
+    image: '/images/tailor/m_suit_pocket_jetted_v2.png',
+  },
+  { name: 'Patch Pocket', image: '/images/tailor/m_suit_pocket_patch_v2.png' },
+];
+
+export const PANT_COAT_CUFFS: DesignOption[] = [
+  { name: 'Plain Sleeve', image: '/images/tailor/m_suit_cuff_plain_v2.png' },
+  { name: 'Button Cuff', image: '/images/tailor/m_suit_cuff_button_v2.png' },
+  {
+    name: 'Functional Button Cuff',
+    image: '/images/tailor/m_suit_cuff_functional_v2.png',
+  },
+  {
+    name: "Surgeon's Cuff",
+    image: '/images/tailor/m_suit_cuff_surgeon_v2.png',
+  },
+];
+
+export const PANT_COAT_VENTS: DesignOption[] = [
+  { name: 'Single Vent', image: '/images/tailor/m_vent_single_v2.png' },
+  { name: 'Double Vent', image: '/images/tailor/m_vent_double_v2.png' },
+  { name: 'No Vent', image: '/images/tailor/m_vent_none_v2.png' },
+];
+
+export const PANT_COAT_TROUSER_DESIGNS: DesignOption[] = [
+  {
+    name: 'Straight Fit',
+    image: '/images/tailor/m_suit_trouser_straight_v2.png',
+  },
+  { name: 'Slim Fit', image: '/images/tailor/m_suit_trouser_slim_v2.png' },
+  {
+    name: 'Casual',
+    image: '/images/tailor/m_suit_trouser_pleated_v2.png',
+  },
+];

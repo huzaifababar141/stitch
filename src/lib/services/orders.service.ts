@@ -1,0 +1,593 @@
+import { prisma } from '@/lib/prisma';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { AppError } from '@/lib/utils/errors';
+import { GarmentType, OrderStatus } from '@prisma/client';
+import { logger } from '@/lib/utils/logger';
+import crypto from 'crypto';
+
+import { calculateStitchingFee } from '@/lib/constants/pricing';
+
+function genOrderNum() {
+  return 'ORD-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+}
+
+export async function calculateTotal(
+  garmentType: GarmentType | string,
+  deliveryCity: string,
+  couponCode?: string,
+  customerId?: string,
+  stitchingTier: string = 'standard',
+  gender: string = 'female',
+  garmentSubtype?: string
+) {
+  const deliveryRates: Record<string, number> = {
+    default: 150,
+    karachi: 150,
+    lahore: 150,
+    islamabad: 150,
+  };
+
+  const stitchingFee = calculateStitchingFee(
+    gender === 'male' ? 'male' : 'female',
+    garmentSubtype || garmentType,
+    stitchingTier
+  );
+  const deliveryFee =
+    deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
+  const addonFee = 0;
+
+  let discountAmount = 0;
+  let couponId = null;
+  let referrerId = null;
+
+  if (couponCode) {
+    const formattedCode = couponCode.trim().toUpperCase();
+    const coupon = await prisma.coupon.findUnique({
+      where: { code: formattedCode },
+    });
+    const now = new Date();
+    const isValidDate = !coupon?.validUntil || now < coupon.validUntil;
+    const isUnderLimit =
+      !coupon?.usageLimit || coupon.usedCount < coupon.usageLimit;
+
+    if (coupon && coupon.isActive && isValidDate && isUnderLimit) {
+      if (coupon.discountType === 'percentage') {
+        discountAmount = (stitchingFee * Number(coupon.discountValue)) / 100;
+        if (coupon.maxDiscountAmount) {
+          discountAmount = Math.min(
+            discountAmount,
+            Number(coupon.maxDiscountAmount)
+          );
+        }
+      } else {
+        discountAmount = Number(coupon.discountValue);
+      }
+      discountAmount = Math.min(discountAmount, stitchingFee);
+      couponId = coupon.id;
+    } else if (formattedCode === 'FIRST500') {
+      discountAmount = 500;
+    } else if (formattedCode === 'STITCH10') {
+      discountAmount = Math.round(stitchingFee * 0.1);
+    } else {
+      // Check if it is a friend's referral code
+      const referrerUser = await prisma.user.findUnique({
+        where: { referralCode: formattedCode },
+      });
+      if (referrerUser && referrerUser.id !== customerId) {
+        discountAmount = 500;
+        referrerId = referrerUser.id;
+      }
+    }
+  }
+
+  const totalAmount = stitchingFee + deliveryFee + addonFee - discountAmount;
+
+  return {
+    stitchingFee,
+    deliveryFee,
+    addonFee,
+    discountAmount,
+    totalAmount,
+    couponId,
+    referrerId,
+  };
+}
+
+export async function createOrder(customerId: string, data: any) {
+  // 1. Resolve or Create Delivery Address from user input
+  let address = null;
+  if (data.deliveryAddressId) {
+    address = await prisma.address.findFirst({
+      where: {
+        id: data.deliveryAddressId,
+        userId: customerId,
+        deletedAt: null,
+      },
+    });
+  }
+
+  if (!address && data.customAddress) {
+    const cAddr = data.customAddress;
+    if (!cAddr.fullName || !cAddr.phone || !cAddr.addressLine1 || !cAddr.city) {
+      throw AppError.badRequest(
+        'Complete delivery address (Name, Phone, Address, City) is required.'
+      );
+    }
+    address = await prisma.address.create({
+      data: {
+        userId: customerId,
+        fullName: cAddr.fullName.trim(),
+        phone: cAddr.phone.trim(),
+        addressLine1: cAddr.addressLine1.trim(),
+        city: cAddr.city.trim(),
+        province: cAddr.province ? cAddr.province.trim() : 'Punjab',
+        landmark: cAddr.landmark ? cAddr.landmark.trim() : null,
+        country: 'Pakistan',
+        isDefault: false,
+      },
+    });
+  }
+
+  if (!address) {
+    throw AppError.badRequest(
+      'Delivery address is required. Please select a saved address or enter delivery details.'
+    );
+  }
+
+  // 2. Resolve or Create Measurement Profile from user input
+  let measurement = null;
+  if (data.measurementProfileId) {
+    measurement = await prisma.measurementProfile.findFirst({
+      where: {
+        id: data.measurementProfileId,
+        userId: customerId,
+        deletedAt: null,
+      },
+    });
+  }
+
+  if (!measurement && data.customMeasurements) {
+    const rawM = data.customMeasurements;
+    const profileLabel =
+      (rawM.profileLabel && rawM.profileLabel.trim()) || 'Custom Fit Order';
+    measurement = await prisma.measurementProfile.create({
+      data: {
+        userId: customerId,
+        label: profileLabel,
+        isDefault: false,
+        chest: rawM.bust
+          ? parseFloat(rawM.bust)
+          : rawM.chest
+            ? parseFloat(rawM.chest)
+            : null,
+        waist: rawM.waist ? parseFloat(rawM.waist) : null,
+        hips: rawM.hip
+          ? parseFloat(rawM.hip)
+          : rawM.hips
+            ? parseFloat(rawM.hips)
+            : null,
+        shoulderWidth: rawM.shoulder
+          ? parseFloat(rawM.shoulder)
+          : rawM.shoulderWidth
+            ? parseFloat(rawM.shoulderWidth)
+            : null,
+        sleeveLength: rawM.sleeve_length
+          ? parseFloat(rawM.sleeve_length)
+          : rawM.sleeveLength
+            ? parseFloat(rawM.sleeveLength)
+            : null,
+        kameezLength: rawM.shirt_length
+          ? parseFloat(rawM.shirt_length)
+          : rawM.kameezLength
+            ? parseFloat(rawM.kameezLength)
+            : null,
+        trouserLength: rawM.trouser_length
+          ? parseFloat(rawM.trouser_length)
+          : rawM.trouserLength
+            ? parseFloat(rawM.trouserLength)
+            : null,
+        trouserWaist: rawM.waist_bottom
+          ? parseFloat(rawM.waist_bottom)
+          : rawM.trouserWaist
+            ? parseFloat(rawM.trouserWaist)
+            : null,
+        ankle: rawM.bottom_opening
+          ? parseFloat(rawM.bottom_opening)
+          : rawM.ankle
+            ? parseFloat(rawM.ankle)
+            : null,
+      },
+    });
+  }
+
+  if (!measurement) {
+    throw AppError.badRequest(
+      'Measurement profile is required. Please select a profile or enter custom measurements.'
+    );
+  }
+
+  // 3. Resolve or Create Style Configuration
+  let style = null;
+  if (data.styleConfigId) {
+    style = await prisma.styleConfiguration.findFirst({
+      where: { id: data.styleConfigId },
+    });
+  }
+
+  if (!style) {
+    const prefs = data.stylePreferences || {};
+    const isSameAsImage = (prefs as any).stitchMode === 'same_as_image';
+    style = await prisma.styleConfiguration.create({
+      data: {
+        userId: customerId,
+        label: isSameAsImage
+          ? `Same as Product Image (${data.gender === 'male' ? "Men's" : "Women's"})`
+          : `${prefs.fitType || 'Standard'} ${data.gender === 'male' ? "Men's" : "Women's"} Style`,
+        garmentType: (data.garmentType || 'full_suit') as GarmentType,
+        galaStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.neckStyle ||
+            prefs.collarStyle ||
+            (data.gender === 'male'
+              ? 'Sherwani Ban Collar'
+              : 'Round Neck with Slit'),
+        sleeveStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.sleeveStyle ||
+            (data.gender === 'male' ? 'Straight Open Sleeves' : 'Full Sleeve'),
+        trouserStyle: isSameAsImage
+          ? 'Same as Product Image'
+          : prefs.trouserStyle || null,
+        kameezHemStyle: isSameAsImage ? null : prefs.damanStyle || null,
+        pocketPreference: isSameAsImage ? null : prefs.pocketStyle || null,
+        specialInstructions: prefs.specialInstructions,
+      },
+    });
+  }
+
+  // Calculate pricing
+  const gender = data.gender || data.stylePreferences?.gender || 'female';
+  const stitchingTier = data.stitchingTier || 'standard';
+  const garmentSubtype =
+    (data as any).garmentSubtype ||
+    (data.stylePreferences as any)?.garmentSubtype;
+
+  const pricing = await calculateTotal(
+    data.garmentType,
+    address.city,
+    data.couponCode,
+    customerId,
+    stitchingTier,
+    gender,
+    garmentSubtype
+  );
+  const orderNumber = genOrderNum();
+
+  const fullStyleSnapshot = {
+    ...style,
+    gender,
+    stitchingTier,
+    garmentSubtype,
+    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
+    collarStyle: data.stylePreferences?.collarStyle,
+    pocketStyle: data.stylePreferences?.pocketStyle,
+    damanStyle: data.stylePreferences?.damanStyle,
+    trouserStyle: data.stylePreferences?.trouserStyle,
+    neckStyle: data.stylePreferences?.neckStyle,
+    sleeveStyle: data.stylePreferences?.sleeveStyle,
+    fitType: data.stylePreferences?.fitType,
+  };
+
+  // Resolve product ownership: if the ordered fabric belongs to a TailoringUnit,
+  // auto-route the order to that unit so its own darzi stitches it (while Super Admin still sees all orders).
+  let linkedUnitId: string | null = null;
+  let productSnapshot: Record<string, unknown> = {};
+  if (data.productId) {
+    const product = await prisma.product.findUnique({
+      where: { id: data.productId },
+      include: {
+        unit: {
+          select: { id: true, name: true, location: true, isActive: true },
+        },
+      },
+    });
+    if (product) {
+      productSnapshot = {
+        id: product.id,
+        name: product.name,
+        brand: product.brand,
+        fabricType: product.fabricType,
+        priceOriginal: product.priceOriginal
+          ? Number(product.priceOriginal)
+          : null,
+        unitId: product.unitId,
+        unitName: product.unit?.name ?? null,
+      };
+      if (product.unitId && product.unit?.isActive) {
+        linkedUnitId = product.unitId;
+      }
+    }
+  }
+
+  // Create Order
+  const order = await prisma.order.create({
+    data: {
+      orderNumber,
+      customerId,
+      productId: data.productId,
+      productSnapshot: productSnapshot as any,
+      assignedUnitId: linkedUnitId,
+      assignedUnitAt: linkedUnitId ? new Date() : null,
+      assignmentReason: linkedUnitId
+        ? 'Auto-assigned to fabric stock owner unit'
+        : null,
+      garmentType: data.garmentType,
+      measurementProfileId: measurement.id,
+      measurementSnapshot: measurement as any,
+      styleConfigId: style.id,
+      styleSnapshot: fullStyleSnapshot as any,
+      deliveryAddressId: address.id,
+      deliveryAddressSnapshot: address as any,
+      stitchingFee: pricing.stitchingFee,
+      deliveryFee: pricing.deliveryFee,
+      addonFee: pricing.addonFee,
+      discountAmount: pricing.discountAmount,
+      totalAmount: pricing.totalAmount,
+      couponId: pricing.couponId,
+      internalNotes: data.internalNotes,
+      status: 'pending_payment',
+    },
+  });
+
+  if (pricing.couponId) {
+    await prisma.couponUsage.create({
+      data: {
+        couponId: pricing.couponId,
+        userId: customerId,
+        orderId: order.id,
+        discountApplied: pricing.discountAmount,
+      },
+    });
+    await prisma.coupon.update({
+      where: { id: pricing.couponId },
+      data: { usedCount: { increment: 1 } },
+    });
+  }
+
+  if (pricing.referrerId) {
+    // Record referral in database
+    await prisma.referral.upsert({
+      where: { refereeId: customerId },
+      update: {
+        qualifyingOrderId: order.id,
+        rewardAmount: 500,
+        rewardGiven: true,
+        rewardGivenAt: new Date(),
+      },
+      create: {
+        referrerId: pricing.referrerId,
+        refereeId: customerId,
+        referralCode: data.couponCode.trim().toUpperCase(),
+        qualifyingOrderId: order.id,
+        rewardAmount: 500,
+        rewardGiven: true,
+        rewardGivenAt: new Date(),
+      },
+    });
+
+    // Award tailoring credit to referrer metadata
+    const referrer = await prisma.user.findUnique({
+      where: { id: pricing.referrerId },
+      select: { metadata: true },
+    });
+    const meta = (referrer?.metadata as Record<string, any>) || {};
+    const currentCredit = Number(meta.referralCredit || 0);
+    await prisma.user.update({
+      where: { id: pricing.referrerId },
+      data: {
+        metadata: {
+          ...meta,
+          referralCredit: currentCredit + 500,
+        },
+      },
+    });
+  }
+
+  // Trigger tailor assignment background job via Edge Function
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    setTimeout(async () => {
+      try {
+        logger.info(
+          `Triggering assignment edge function for order ${order.id}`
+        );
+        await fetch(
+          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/assign-tailor`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+            },
+            body: JSON.stringify({ orderId: order.id }),
+          }
+        );
+      } catch (e) {
+        logger.error(`Edge function assign-tailor failed for ${order.id}`, e);
+      }
+    }, 0);
+  }
+
+  // Emit Realtime Event
+  await emitOrderEvent(order.id, 'created', { orderNumber });
+
+  return order;
+}
+
+export async function getCustomerOrders(
+  customerId: string,
+  filters: any = {},
+  pagination = { page: 1, limit: 10 }
+) {
+  const page = Number(pagination.page) || 1;
+  const limit = Number(pagination.limit) || 10;
+  const skip = (page - 1) * limit;
+
+  const where: any = { customerId, deletedAt: null };
+  if (filters.status) where.status = filters.status;
+
+  const [total, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        product: true,
+        delivery: true,
+      },
+    }),
+  ]);
+
+  return { total, page, limit, orders };
+}
+
+export async function getOrderById(
+  orderId: string,
+  requesterId: string,
+  requesterRole: string
+) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: {
+      product: true,
+      measurementProfile: true,
+      styleConfig: true,
+      deliveryAddress: true,
+      assignedTailor: {
+        select: { id: true, firstName: true, lastName: true, phone: true },
+      },
+      delivery: true,
+      statusHistory: { orderBy: { createdAt: 'desc' } },
+    },
+  });
+
+  if (!order || order.deletedAt) {
+    throw AppError.notFound('Order not found');
+  }
+
+  // Ownership / Access check
+  if (requesterRole === 'customer' && order.customerId !== requesterId) {
+    throw AppError.forbidden('Access denied');
+  }
+  if (requesterRole === 'tailor' && order.assignedTailorId !== requesterId) {
+    throw AppError.forbidden('Access denied');
+  }
+  if (requesterRole === 'qc_inspector' && order.qcInspectorId !== requesterId) {
+    throw AppError.forbidden('Access denied');
+  }
+
+  return order;
+}
+
+export async function cancelOrder(
+  orderId: string,
+  customerId: string,
+  reason: string
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || order.customerId !== customerId) {
+    throw AppError.notFound('Order not found');
+  }
+
+  // Only pending orders can be cancelled by customer
+  if (!['pending_payment', 'payment_confirmed'].includes(order.status)) {
+    throw AppError.badRequest('Order cannot be cancelled at this stage');
+  }
+
+  const updatedOrder = await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      status: 'cancelled',
+      cancelledAt: new Date(),
+      cancellationReason: reason,
+      cancelledById: customerId,
+    },
+  });
+
+  await prisma.orderStatusHistory.create({
+    data: {
+      orderId,
+      fromStatus: order.status,
+      toStatus: 'cancelled',
+      notes: reason,
+      changedById: customerId,
+    },
+  });
+
+  await emitOrderEvent(orderId, 'cancelled', { reason });
+
+  return updatedOrder;
+}
+
+export async function submitFeedback(
+  orderId: string,
+  customerId: string,
+  feedbackData: any
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || order.customerId !== customerId) {
+    throw AppError.notFound('Order not found');
+  }
+
+  if (order.status !== 'delivered') {
+    throw AppError.badRequest(
+      'Feedback can only be submitted for delivered orders'
+    );
+  }
+
+  const existingFeedback = await prisma.orderFeedback.findUnique({
+    where: { orderId },
+  });
+  if (existingFeedback) {
+    throw AppError.badRequest('Feedback already submitted for this order');
+  }
+
+  const feedback = await prisma.orderFeedback.create({
+    data: {
+      ...feedbackData,
+      orderId,
+      customerId,
+    },
+  });
+
+  return feedback;
+}
+
+export async function emitOrderEvent(
+  orderId: string,
+  eventType: string,
+  data: any
+) {
+  try {
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) return;
+
+    const meta = (order.metadata as Record<string, any>) || {};
+    meta.lastEvent = {
+      type: eventType,
+      data,
+      timestamp: new Date().toISOString(),
+    };
+
+    await supabaseAdmin
+      .from('orders')
+      .update({ metadata: meta })
+      .eq('id', orderId);
+  } catch (error: any) {
+    logger.error(`Failed to emit order event: ${error.message}`);
+  }
+}
