@@ -165,13 +165,15 @@ export default function CustomerLayout({
               </Link>
             );
           })}
-          <button
-            onClick={signOut}
-            className="w-full flex items-center gap-3 px-3.5 py-2 text-[#7A1038] hover:bg-red-50/80 rounded-[10px] transition-all text-xs sm:text-sm font-medium text-left cursor-pointer outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
-          >
-            <LogOut size={17} className="shrink-0" />
-            Logout
-          </button>
+          {user && (
+            <button
+              onClick={signOut}
+              className="w-full flex items-center gap-3 px-3.5 py-2 text-[#7A1038] hover:bg-red-50/80 rounded-[10px] transition-all text-xs sm:text-sm font-medium text-left cursor-pointer outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
+            >
+              <LogOut size={17} className="shrink-0" />
+              Logout
+            </button>
+          )}
         </nav>
 
         {/* Bottom Sidebar Promo Card pinned to bottom */}
@@ -234,33 +236,46 @@ export default function CustomerLayout({
             </Link>
 
             <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-gray-200/80">
-              <Link href="/settings" className="flex items-center gap-2 group">
-                <div className="w-8 h-8 rounded-full bg-[#7E153A] text-white font-bold flex items-center justify-center overflow-hidden relative shadow-xs shrink-0 text-xs">
-                  {profile?.profileImageUrl ? (
-                    <img
-                      src={profile.profileImageUrl}
-                      alt={userName}
-                      className="object-cover w-full h-full"
-                    />
-                  ) : (
-                    <span>{userInitial}</span>
-                  )}
-                </div>
-                <div className="hidden sm:flex items-center gap-1.5 text-left">
-                  <div>
-                    <p className="text-xs font-bold text-gray-900 leading-none mb-0.5 group-hover:text-[#7E153A] transition-colors">
-                      {userName}
-                    </p>
-                    <p className="text-[10px] text-gray-500 font-medium capitalize">
-                      {profile?.role || 'Customer'}
-                    </p>
+              {user ? (
+                <Link
+                  href="/settings"
+                  className="flex items-center gap-2 group"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#7E153A] text-white font-bold flex items-center justify-center overflow-hidden relative shadow-xs shrink-0 text-xs">
+                    {profile?.profileImageUrl ? (
+                      <img
+                        src={profile.profileImageUrl}
+                        alt={userName}
+                        className="object-cover w-full h-full"
+                      />
+                    ) : (
+                      <span>{userInitial}</span>
+                    )}
                   </div>
-                  <ChevronDown
-                    size={14}
-                    className="text-gray-400 group-hover:text-gray-600 transition-colors ml-0.5"
-                  />
-                </div>
-              </Link>
+                  <div className="hidden sm:flex items-center gap-1.5 text-left">
+                    <div>
+                      <p className="text-xs font-bold text-gray-900 leading-none mb-0.5 group-hover:text-[#7E153A] transition-colors">
+                        {userName}
+                      </p>
+                      <p className="text-[10px] text-gray-500 font-medium capitalize">
+                        {profile?.role || 'Customer'}
+                      </p>
+                    </div>
+                    <ChevronDown
+                      size={14}
+                      className="text-gray-400 group-hover:text-gray-600 transition-colors ml-0.5"
+                    />
+                  </div>
+                </Link>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold transition-colors"
+                >
+                  <User size={14} />
+                  Sign In
+                </Link>
+              )}
             </div>
           </div>
         </header>

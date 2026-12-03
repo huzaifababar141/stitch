@@ -14,7 +14,7 @@ const Select = React.forwardRef<
     <select
       ref={ref}
       className={cn(
-        'flex h-10 w-full appearance-none rounded-md border border-gray-200 bg-white px-3 py-2 pr-9 text-sm text-gray-900 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7E153A] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'block h-10 w-full appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none rounded-md border border-gray-200 bg-white px-3 py-2 pr-9 text-sm text-gray-900 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7E153A] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}

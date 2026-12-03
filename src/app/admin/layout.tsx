@@ -80,6 +80,7 @@ export default function AdminLayout({
   } | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const lastVerifiedUserIdRef = useRef<string | null>(null);
+  const signingOutRef = useRef(false);
 
   const { newOrdersCount, resetNewOrdersCount } = useAdminRealtime();
   const isAdminLoginPage = pathname === '/admin/login';
@@ -87,6 +88,7 @@ export default function AdminLayout({
   useEffect(() => {
     // Clear cached actor & React Query data whenever entering login page or switching accounts
     if (isAdminLoginPage) {
+      signingOutRef.current = false;
       if (actor !== null || lastVerifiedUserIdRef.current !== null) {
         setActor(null);
         setVerifyingRole(true);
@@ -96,6 +98,8 @@ export default function AdminLayout({
       setVerifyError(null);
       return;
     }
+
+    if (signingOutRef.current) return;
 
     let isMounted = true;
 
@@ -244,6 +248,7 @@ export default function AdminLayout({
   }, [actor]);
 
   const handleSignOut = async () => {
+    signingOutRef.current = true;
     try {
       setActor(null);
       setVerifyingRole(true);

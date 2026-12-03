@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Boxes, Scissors, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 interface ProductItem {
   id: string;
@@ -60,6 +61,7 @@ const ALL_CATEGORY_CHIPS = [
 
 export default function CustomerStockCatalogPage() {
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const [totalArticles, setTotalArticles] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -87,7 +89,11 @@ export default function CustomerStockCatalogPage() {
       const res = await fetch(`/api/products?${params.toString()}`);
       const json = await res.json();
       if (res.ok && json.data) {
-        setProducts(json.data.products || []);
+        const list = json.data.products || [];
+        setProducts(list);
+        if (genderTab === 'all' && categoryFilter === 'all' && !search.trim()) {
+          setTotalArticles(list.length);
+        }
       }
     } catch (err) {
       console.error('Failed to load stock articles:', err);
@@ -307,7 +313,10 @@ export default function CustomerStockCatalogPage() {
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              All Articles {products.length > 0 ? `(${products.length})` : ''}
+              All Articles{' '}
+              {totalArticles !== null && totalArticles > 0
+                ? `(${totalArticles})`
+                : ''}
             </button>
             <button
               type="button"
@@ -338,15 +347,15 @@ export default function CustomerStockCatalogPage() {
             <span className="text-xs text-gray-400 font-bold uppercase tracking-wider shrink-0">
               Sort by:
             </span>
-            <select
+            <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="h-9 px-3 text-xs bg-white border border-gray-200 rounded-xl text-gray-800 font-semibold cursor-pointer w-full sm:w-auto"
+              className="h-9 py-1.5 text-xs rounded-xl font-semibold cursor-pointer min-w-[160px]"
             >
               <option value="newest">Newest First</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
-            </select>
+            </Select>
           </div>
         </div>
 
