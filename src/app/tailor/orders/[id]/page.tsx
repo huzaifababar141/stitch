@@ -226,7 +226,11 @@ export default function TailorOrderDetailPage() {
 
           <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 relative">
             <img
-              src={product.images?.[0] || '/login_bg.jpg'}
+              src={
+                product.images?.[0] ||
+                style.referenceImages?.[0] ||
+                '/login_bg.jpg'
+              }
               alt="Suit Reference"
               className="object-cover w-full h-full"
               onError={(e: any) => {
@@ -265,7 +269,9 @@ export default function TailorOrderDetailPage() {
                   Neckline Cut
                 </span>
                 <span className="font-black text-gray-900 text-sm mt-1 block">
-                  {style.neckStyle || 'Round Neck (Standard)'}
+                  {style.neckStyle ||
+                    style.galaStyle ||
+                    'Round Neck (Standard)'}
                 </span>
               </div>
 
@@ -283,18 +289,49 @@ export default function TailorOrderDetailPage() {
                   Silhouette / Fit
                 </span>
                 <span className="font-black text-gray-900 text-sm mt-1 block">
-                  {style.fit || 'Regular Fit'}
+                  {style.fitType || style.fit || 'Regular Fit'}
                 </span>
               </div>
             </div>
 
-            {order.specialInstructions && (
+            {Array.isArray(style.referenceImages) &&
+              style.referenceImages.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <span className="text-[10px] font-bold text-[#7E153A] uppercase tracking-wider block">
+                    Customer Design Reference Photos (
+                    {style.referenceImages.length})
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {style.referenceImages.map(
+                      (imgUrl: string, idx: number) => (
+                        <a
+                          key={`${imgUrl}-${idx}`}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="aspect-[3/4] rounded-2xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block transition-colors"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Customer design ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {(style.specialInstructions || order.specialInstructions) && (
               <div className="bg-amber-50/60 border border-amber-200/80 p-4 rounded-2xl">
                 <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block mb-1">
                   Customer Special Instruction
                 </span>
                 <p className="text-xs text-amber-900 font-medium italic leading-relaxed">
-                  &quot;{order.specialInstructions}&quot;
+                  &quot;
+                  {style.specialInstructions || order.specialInstructions}
+                  &quot;
                 </p>
               </div>
             )}

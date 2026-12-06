@@ -22,6 +22,7 @@ export const createOrderSchema = z.object({
       trouserStyle: z.string().optional(),
       pocketStyle: z.string().optional(),
       specialInstructions: z.string().optional(),
+      referenceImages: z.array(z.string().min(1)).max(4).optional(),
     })
     .passthrough()
     .optional(),

@@ -672,13 +672,51 @@ function SnapshotCard({
   snapshot: Record<string, unknown> | null;
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
+
+  const referenceImages = Array.isArray(snapshot.referenceImages)
+    ? snapshot.referenceImages.filter(
+        (u): u is string => typeof u === 'string' && u.length > 0
+      )
+    : [];
+
+  const filteredSnapshot =
+    'referenceImages' in snapshot
+      ? Object.fromEntries(
+          Object.entries(snapshot).filter(([k]) => k !== 'referenceImages')
+        )
+      : snapshot;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <SnapshotEntries snapshot={snapshot} />
+      <CardContent className="space-y-4">
+        <SnapshotEntries snapshot={filteredSnapshot} />
+        {referenceImages.length > 0 && (
+          <div className="space-y-2 border-t border-gray-100 pt-3">
+            <span className="text-xs font-semibold text-gray-500 block">
+              Customer Design Reference Photos ({referenceImages.length})
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {referenceImages.map((imgUrl, idx) => (
+                <a
+                  key={`${imgUrl}-${idx}`}
+                  href={imgUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block transition-colors"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Design reference ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

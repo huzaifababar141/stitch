@@ -815,16 +815,11 @@ export default function DashboardPage() {
                   </Link>
 
                   <div className="p-3 sm:p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block truncate">
-                        {item.brand || 'In-House'}
-                      </span>
-                      <Link href={`/stock/${item.id}`}>
-                        <h4 className="font-bold text-xs sm:text-sm text-gray-900 group-hover:text-[#7E153A] transition-colors line-clamp-1 mt-0.5">
-                          {item.name}
-                        </h4>
-                      </Link>
-                    </div>
+                    <Link href={`/stock/${item.id}`}>
+                      <h4 className="font-bold text-xs sm:text-sm text-gray-900 group-hover:text-[#7E153A] transition-colors line-clamp-2 leading-snug">
+                        {item.name}
+                      </h4>
+                    </Link>
 
                     <div className="pt-2 border-t border-gray-100 space-y-2">
                       <div className="flex items-baseline justify-between">

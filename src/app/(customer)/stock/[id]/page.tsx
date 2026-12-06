@@ -6,8 +6,6 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   Scissors,
   ArrowLeft,
-  ShieldCheck,
-  Truck,
   Sparkles,
   CheckCircle2,
   Package,
@@ -211,7 +209,7 @@ export default function ArticleDetailPage() {
             />
 
             {/* In-Stock / Badge */}
-            <div className="absolute top-4 left-4 flex items-center gap-2">
+            <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="bg-[#7E153A] text-white text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                 {categoryLabel}
               </span>
@@ -261,34 +259,17 @@ export default function ArticleDetailPage() {
 
         {/* Right Column: Article Details, Price, & Tailor CTA */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="bg-white rounded-3xl border border-gray-100 p-4 sm:p-8 shadow-xs space-y-6">
             {/* Header info */}
             <div className="space-y-2 border-b border-gray-100 pb-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[#7E153A] uppercase tracking-wider">
-                  {product.brand}
-                </span>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                  <CheckCircle2 size={12} />{' '}
-                  {isAvailable ? `${qty} in stock` : 'Out of Stock'}
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                <CheckCircle2 size={12} />{' '}
+                {isAvailable ? `${qty} in stock` : 'Out of Stock'}
+              </span>
 
               <h1 className="text-xl sm:text-2xl font-black text-gray-900 leading-tight">
                 {product.name}
               </h1>
-
-              <div className="flex items-center gap-3 pt-1">
-                <span className="text-xs font-extrabold bg-[#FAF0F2] text-[#7E153A] px-2.5 py-1 rounded-lg border border-[#7E153A]/20">
-                  {categoryLabel}
-                </span>
-                {meta.sku && (
-                  <p className="text-[11px] font-mono text-gray-400">
-                    SKU:{' '}
-                    <span className="font-bold text-gray-700">{meta.sku}</span>
-                  </p>
-                )}
-              </div>
             </div>
 
             {/* Real-Time Bespoke Stitching & Price Calculator */}
@@ -309,7 +290,7 @@ export default function ArticleDetailPage() {
 
               {/* Stitching Tiers Selector */}
               <div className="space-y-2 pt-2 border-t border-[#7E153A]/15">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <span className="font-extrabold text-gray-800 flex items-center gap-1.5">
                     <Scissors size={14} className="text-[#7E153A]" /> Bespoke
                     Tailoring Add-On:
@@ -319,7 +300,7 @@ export default function ArticleDetailPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {stitchingTiers.map((tier) => {
                     const isTierSelected = tier.key === selectedTier;
                     return (
@@ -327,7 +308,7 @@ export default function ArticleDetailPage() {
                         key={tier.key}
                         type="button"
                         onClick={() => setSelectedTier(tier.key)}
-                        className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        className={`p-2 sm:p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                           isTierSelected
                             ? 'bg-[#7E153A] text-white border-[#7E153A] shadow-md shadow-[#7E153A]/20'
                             : 'bg-white border-gray-200 text-gray-800 hover:border-gray-300'
@@ -365,7 +346,7 @@ export default function ArticleDetailPage() {
               </div>
 
               {/* Total Calculation Display */}
-              <div className="pt-2 border-t border-[#7E153A]/15 flex items-baseline justify-between">
+              <div className="pt-2 border-t border-[#7E153A]/15 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-gray-500 block tracking-wider">
                     Total (Fabric + {activeTierInfo.name})
@@ -381,7 +362,7 @@ export default function ArticleDetailPage() {
             </div>
 
             {/* Primary Order Action Button */}
-            <div className="space-y-3 pt-2">
+            <div className="pt-1">
               <Link
                 href={`/new-order?productId=${product.id}&stitchingTier=${selectedTier}`}
                 className="w-full block"
@@ -391,162 +372,89 @@ export default function ArticleDetailPage() {
                   Tailor This Garment ({formatPKR(totalPrice)})
                 </Button>
               </Link>
-
-              <div className="flex items-center justify-center gap-6 text-[11px] text-gray-500 font-medium">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck size={14} className="text-[#7E153A]" /> 100% Fit
-                  Guarantee
-                </span>
-                <span className="flex items-center gap-1">
-                  <Truck size={14} className="text-[#7E153A]" /> Express
-                  Delivery
-                </span>
-              </div>
-            </div>
-
-            {/* Available Customization Options Preview */}
-            <div className="bg-stone-50/80 p-4 rounded-2xl border border-stone-200 text-xs space-y-2">
-              <span className="font-extrabold text-gray-900 block uppercase tracking-wider text-[10px]">
-                Customization Options in Order Wizard:
-              </span>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-gray-700">
-                {garmentKey === 'frock_maxi' && (
-                  <>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Styles: A-Line, Anarkali, Flared, Tiered
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Necklines: Round, V-Neck, Square, Boat
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Damans: Straight, Curved, Scalloped
-                    </span>
-                  </>
-                )}
-                {garmentKey === 'waistcoat' && (
-                  <>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Collars: Classic V-Neck, Band Collar, Sherwani
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Sleeves: Sleeveless, Plain Straight, Button Cuff
-                    </span>
-                  </>
-                )}
-                {garmentKey === 'pant_coat' && (
-                  <>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Styles: Single / Double Breasted
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Lapels: Notch, Peak, Shawl Lapel
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Vents: Center Vent, Double Vent, No Vent
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Trousers: Straight, Slim, Tapered, Pleated
-                    </span>
-                  </>
-                )}
-                {(garmentKey === 'full_suit' ||
-                  garmentKey === 'kameez_only') && (
-                  <>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Collars: Band Collar, Round Neck, V-Neck
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Cuffs: Straight Sleeve, Regular Cuff, Bell
-                    </span>
-                    <span className="bg-white px-2 py-0.5 rounded-md border border-gray-200 font-semibold">
-                      Trousers: Straight Trouser, Cigarette, Classic Shalwar
-                    </span>
-                  </>
-                )}
-              </div>
             </div>
 
             {/* Fabric Specifications Section */}
-            <div className="space-y-3 border-t border-gray-100 pt-5 text-xs">
+            <div className="space-y-2.5 border-t border-gray-100 pt-5 text-xs">
               <h3 className="font-extrabold text-gray-900 uppercase tracking-wider text-[11px]">
-                Fabric Cut & Specifications
+                Fabric Specifications
               </h3>
 
-              <div className="space-y-2 divide-y divide-gray-100 text-gray-700">
+              <div className="rounded-2xl bg-gray-50/70 border border-gray-100 px-3.5 sm:px-4 divide-y divide-gray-200/60 text-gray-700">
                 {meta.specifications?.shirtFabric && (
-                  <div className="flex items-center justify-between py-1.5">
-                    <span className="text-gray-500">
+                  <div className="flex items-start justify-between gap-4 py-2.5">
+                    <span className="text-gray-500 font-medium shrink-0">
                       {garmentKey === 'frock_maxi'
-                        ? 'Frock / Flare Cut'
+                        ? 'Frock Cut'
                         : garmentKey === 'waistcoat'
-                          ? 'Outer Waistcoat Cut'
+                          ? 'Waistcoat Cut'
                           : garmentKey === 'pant_coat'
-                            ? 'Coat & Suit Fabric Cut'
-                            : garmentKey === 'kameez_only'
-                              ? 'Shirt / Kurti Cut'
-                              : 'Shirt / Kameez Cut'}
+                            ? 'Suit Fabric'
+                            : 'Shirt Cut'}
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold text-gray-900 text-right leading-snug">
                       {meta.specifications.shirtFabric}
                     </span>
                   </div>
                 )}
                 {meta.specifications?.dupattaFabric && (
-                  <div className="flex items-center justify-between py-1.5">
-                    <span className="text-gray-500">
+                  <div className="flex items-start justify-between gap-4 py-2.5">
+                    <span className="text-gray-500 font-medium shrink-0">
                       {garmentKey === 'waistcoat' || garmentKey === 'pant_coat'
-                        ? 'Inner Lining Fabric'
-                        : 'Dupatta / Sadri Cut'}
+                        ? 'Inner Lining'
+                        : 'Dupatta Cut'}
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold text-gray-900 text-right leading-snug">
                       {meta.specifications.dupattaFabric}
                     </span>
                   </div>
                 )}
                 {meta.specifications?.trouserFabric && (
-                  <div className="flex items-center justify-between py-1.5">
-                    <span className="text-gray-500">
+                  <div className="flex items-start justify-between gap-4 py-2.5">
+                    <span className="text-gray-500 font-medium shrink-0">
                       {garmentKey === 'pant_coat'
                         ? 'Trouser Details'
-                        : 'Trouser / Bottom Cut'}
+                        : 'Trouser Cut'}
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold text-gray-900 text-right leading-snug">
                       {meta.specifications.trouserFabric}
                     </span>
                   </div>
                 )}
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="text-gray-500">Weave Type</span>
-                  <span className="font-bold capitalize">
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <span className="text-gray-500 font-medium shrink-0">
+                    Weave Type
+                  </span>
+                  <span className="font-bold text-gray-900 capitalize text-right">
                     {product.fabricType}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="text-gray-500">Garment Category</span>
-                  <span className="font-bold text-[#7E153A]">
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <span className="text-gray-500 font-medium shrink-0">
+                    Category
+                  </span>
+                  <span className="font-bold text-[#7E153A] text-right">
                     {categoryLabel}
                   </span>
                 </div>
-              </div>
-
-              {/* Color Tags */}
-              {product.colorTags && product.colorTags.length > 0 && (
-                <div className="pt-2">
-                  <span className="text-gray-500 text-[11px] block mb-1.5 font-semibold">
-                    Color Palette:
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {product.colorTags.map((color) => (
-                      <span
-                        key={color}
-                        className="bg-red-50 text-[#7E153A] border border-red-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                      >
-                        {color}
-                      </span>
-                    ))}
+                {product.colorTags && product.colorTags.length > 0 && (
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-gray-500 font-medium shrink-0">
+                      Color
+                    </span>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      {product.colorTags.map((color) => (
+                        <span
+                          key={color}
+                          className="bg-white text-[#7E153A] border border-[#7E153A]/20 text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs"
+                        >
+                          {color}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Description Text */}

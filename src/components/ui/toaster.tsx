@@ -29,18 +29,30 @@ export function Toaster() {
 
 function ToastCard({ toast }: { toast: ToastItem }) {
   const isDestructive = toast.variant === 'destructive';
-  const isSuccess = toast.variant === 'success';
   const isWarning = toast.variant === 'warning';
+  const isInfo = toast.variant === 'info';
+  const isSuccess =
+    toast.variant === 'success' ||
+    !toast.variant ||
+    toast.variant === 'default';
+
+  const borderAccent = isDestructive
+    ? 'border-l-red-600'
+    : isWarning
+      ? 'border-l-amber-500'
+      : isInfo
+        ? 'border-l-sky-600'
+        : 'border-l-emerald-600';
 
   return (
     <div
       role="alert"
-      className={`pointer-events-auto relative flex items-start gap-3.5 p-4 rounded-2xl bg-white/98 backdrop-blur-md shadow-xl shadow-gray-300/40 border border-gray-200/90 border-l-4 border-l-[#7E153A] transition-all duration-300 transform translate-y-0 animate-in fade-in slide-in-from-top-4`}
+      className={`pointer-events-auto relative flex items-start gap-3.5 p-4 rounded-2xl bg-white/98 backdrop-blur-md shadow-xl shadow-gray-300/40 border border-gray-200/90 border-l-4 ${borderAccent} transition-all duration-300 animate-in-toast`}
     >
       {/* Left Icon Badge */}
       <div className="shrink-0 pt-0.5">
         {isDestructive && (
-          <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-[#7E153A]">
+          <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600">
             <AlertCircle size={18} strokeWidth={2.5} />
           </div>
         )}
@@ -50,12 +62,12 @@ function ToastCard({ toast }: { toast: ToastItem }) {
           </div>
         )}
         {isWarning && (
-          <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-700">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
             <AlertTriangle size={18} strokeWidth={2.5} />
           </div>
         )}
-        {!isDestructive && !isSuccess && !isWarning && (
-          <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-[#7E153A]">
+        {isInfo && (
+          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
             <Info size={18} strokeWidth={2.5} />
           </div>
         )}
@@ -67,9 +79,9 @@ function ToastCard({ toast }: { toast: ToastItem }) {
           <h4
             className={`text-xs font-extrabold tracking-tight ${
               isDestructive
-                ? 'text-[#7E153A]'
+                ? 'text-red-800'
                 : isSuccess
-                  ? 'text-emerald-900'
+                  ? 'text-emerald-950'
                   : isWarning
                     ? 'text-amber-900'
                     : 'text-gray-900'

@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  AlertCircle,
   ArrowRight,
   Shield,
 } from 'lucide-react';
@@ -30,16 +29,20 @@ function AdminLoginForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
 
   const redirectUrl = searchParams.get('redirect') || '/admin/dashboard';
   const errorParam = searchParams.get('error');
 
-  const displayedError =
-    errorMessage ||
-    (errorParam === 'forbidden'
-      ? 'Access Denied: The logged-in account does not possess administrator privileges.'
-      : '');
+  useEffect(() => {
+    if (errorParam === 'forbidden') {
+      toast({
+        title: 'Access Denied',
+        description:
+          'The logged-in account does not possess administrator privileges.',
+        variant: 'destructive',
+      });
+    }
+  }, [errorParam, toast]);
 
   // If already logged in as admin, auto-redirect to dashboard (unless redirected here with an error)
   useEffect(() => {
@@ -67,10 +70,13 @@ function AdminLoginForm() {
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage('');
 
     if (!email.trim() || !password) {
-      setErrorMessage('Please enter both admin email and password.');
+      toast({
+        title: 'Missing Fields',
+        description: 'Please enter both admin email and password.',
+        variant: 'destructive',
+      });
       return;
     }
 
@@ -107,9 +113,6 @@ function AdminLoginForm() {
       if (userRole !== 'admin' && userRole !== 'super_admin') {
         // Not authorized: Log them out immediately
         await supabase.auth.signOut();
-        setErrorMessage(
-          'Access Denied: This account is registered as a customer and does not have administrator clearance.'
-        );
         toast({
           title: 'Access Restricted',
           description:
@@ -124,13 +127,13 @@ function AdminLoginForm() {
       toast({
         title: 'Authentication Successful',
         description: 'Welcome to the Sui Dhagaa Admin Command Center.',
+        variant: 'success',
       });
 
       window.location.assign(redirectUrl);
     } catch (err: any) {
       const msg =
         err.message || 'Invalid administrator email address or password.';
-      setErrorMessage(msg);
       toast({
         title: 'Login Failed',
         description: msg,
@@ -188,14 +191,6 @@ function AdminLoginForm() {
               Authorized personnel only. Enter your administrator credentials.
             </p>
           </div>
-
-          {/* Error Alert */}
-          {displayedError && (
-            <div className="p-4 rounded-xl bg-red-950/50 border border-red-800/60 text-red-200 text-xs flex items-start gap-3">
-              <AlertCircle size={16} className="shrink-0 text-red-400 mt-0.5" />
-              <p className="leading-relaxed">{displayedError}</p>
-            </div>
-          )}
 
           {/* Form */}
           <form onSubmit={handleAdminLogin} className="space-y-4">
