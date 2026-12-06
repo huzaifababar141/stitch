@@ -5,9 +5,7 @@ import Link from 'next/link';
 import {
   Ruler,
   Plus,
-  Check,
   Star,
-  Sparkles,
   Edit2,
   Trash2,
   Copy,
@@ -33,7 +31,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { BodyDiagram } from '@/components/measurement-studio/BodyDiagram';
 import { HowToMeasureModal } from '@/components/measurement-studio/HowToMeasureModal';
 import { SizeChartModal } from '@/components/measurement-studio/SizeChartModal';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -290,17 +287,14 @@ const WOMEN_GARMENTS_STUDIO = [
   {
     key: 'full_suit',
     label: 'Shalwar Kameez / Pajama',
-    image: '/images/tailor/garment_w_shalwarkameez_v2.png',
   },
   {
     key: 'kameez_only',
     label: 'Only Shirt',
-    image: '/images/tailor/garment_w_onlyshirt_v2.png',
   },
   {
     key: 'frock_maxi',
     label: 'Frock / Maxi',
-    image: '/images/tailor/garment_w_frockmaxi_v2.png',
   },
 ];
 
@@ -308,17 +302,14 @@ const MEN_GARMENTS_STUDIO = [
   {
     key: 'full_suit',
     label: 'Shalwar Kameez',
-    image: '/images/tailor/garment_m_shalwarkameez_v2.png',
   },
   {
     key: 'waistcoat',
     label: 'Waist Coat',
-    image: '/images/tailor/garment_m_waistcoat_v2.png',
   },
   {
     key: 'pant_coat',
     label: 'Pent Coat',
-    image: '/images/tailor/garment_m_pentcoat_v2.png',
   },
 ];
 
@@ -1094,50 +1085,62 @@ export default function MeasurementsStudioPage() {
             { key: '46', label: '46"' },
           ];
 
+  const renderUnitToggle = (visibilityClass: string) => (
+    <div
+      className={`${visibilityClass} items-center bg-gray-100 p-1 rounded-xl border border-gray-200/60 shrink-0`}
+    >
+      <button
+        type="button"
+        onClick={() => handleToggleUnit('inches')}
+        className={`h-full px-2.5 sm:px-3.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center ${
+          unit === 'inches'
+            ? 'bg-white text-[#7E153A] shadow-xs'
+            : 'text-gray-500 hover:text-gray-900'
+        }`}
+      >
+        <span className="sm:hidden">in</span>
+        <span className="hidden sm:inline">Inches (&quot;)</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => handleToggleUnit('cm')}
+        className={`h-full px-2.5 sm:px-3.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center ${
+          unit === 'cm'
+            ? 'bg-white text-[#7E153A] shadow-xs'
+            : 'text-gray-500 hover:text-gray-900'
+        }`}
+      >
+        cm
+      </button>
+    </div>
+  );
+
   return (
     <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2 font-sans min-w-0 w-full">
       {/* ── Top Header Banner ── */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-4 sm:p-5 lg:p-6 shadow-xs flex flex-wrap items-center justify-between gap-3.5 sm:gap-4 min-w-0 w-full">
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center font-bold shrink-0">
-            <Ruler size={18} className="sm:w-5 sm:h-5" />
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-4 sm:p-5 lg:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4 min-w-0 w-full">
+        <div className="flex items-center justify-between gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center font-bold shrink-0">
+              <Ruler size={18} className="sm:w-5 sm:h-5" />
+            </div>
+            <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight truncate">
+              Measurement Studio
+            </h1>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-            Measurement Studio
-          </h1>
+
+          {renderUnitToggle('flex lg:hidden h-9')}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* Unit Toggle */}
-          <div className="h-9 sm:h-10 flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200/60 justify-center shrink-0">
-            <button
-              onClick={() => handleToggleUnit('inches')}
-              className={`h-full px-3 sm:px-3.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center ${
-                unit === 'inches'
-                  ? 'bg-white text-[#7E153A] shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              Inches (&quot;)
-            </button>
-            <button
-              onClick={() => handleToggleUnit('cm')}
-              className={`h-full px-3 sm:px-3.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center ${
-                unit === 'cm'
-                  ? 'bg-white text-[#7E153A] shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              cm
-            </button>
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 shrink-0">
+          {renderUnitToggle('hidden lg:flex h-10')}
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
             {/* Guide Buttons */}
             <Button
               onClick={() => setShowHowToMeasure(true)}
               variant="outline"
-              className="h-9 sm:h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap"
+              className="w-full sm:w-auto h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap justify-center"
             >
               <BookOpen size={14} className="mr-1.5 text-[#7E153A] shrink-0" />{' '}
               How to Measure
@@ -1146,7 +1149,7 @@ export default function MeasurementsStudioPage() {
             <Button
               onClick={() => setShowSizeChart(true)}
               variant="outline"
-              className="h-9 sm:h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap"
+              className="w-full sm:w-auto h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap justify-center"
             >
               <Sliders size={14} className="mr-1.5 text-[#7E153A] shrink-0" />{' '}
               Size Chart
@@ -1156,9 +1159,11 @@ export default function MeasurementsStudioPage() {
           {/* New Profile CTA */}
           <Button
             onClick={() => handleOpenCreate('women_suit')}
-            className="h-9 sm:h-10 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white px-3.5 sm:px-4.5 rounded-xl shadow-md shadow-[#7E153A]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+            className="w-full sm:w-auto sm:ml-auto lg:ml-0 h-10.5 sm:h-10 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white px-4 sm:px-4.5 rounded-xl shadow-md shadow-[#7E153A]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <Plus size={16} /> New Profile
+            <Plus size={16} />
+            <span className="sm:hidden">New Measurement Profile</span>
+            <span className="hidden sm:inline">New Profile</span>
           </Button>
         </div>
       </div>
@@ -1244,7 +1249,6 @@ export default function MeasurementsStudioPage() {
                     </div>
                     <div className="h-3 w-28 bg-gray-100 rounded" />
                   </div>
-                  <div className="h-5 w-24 bg-emerald-50 rounded-full" />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   {[1, 2, 3, 4].map((j) => (
@@ -1301,7 +1305,6 @@ export default function MeasurementsStudioPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 min-w-0 w-full">
           {filteredProfiles.map((profile) => {
             const isDefault = profile.isDefault;
-            const score = profile.aiValidationScore || 96;
             const garmentType = getProfileGarmentType(profile);
 
             // Badge styling per category
@@ -1385,14 +1388,6 @@ export default function MeasurementsStudioPage() {
                             )
                           : 'Recently'}
                       </p>
-                    </div>
-
-                    {/* AI Score Badge */}
-                    <div className="flex items-center sm:flex-col sm:items-end shrink-0">
-                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 sm:py-1 rounded-full flex items-center gap-1">
-                        <Sparkles size={11} className="text-emerald-600" /> AI
-                        Verified {score}%
-                      </span>
                     </div>
                   </div>
 
@@ -1721,29 +1716,41 @@ export default function MeasurementsStudioPage() {
           onClick={() => setIsModalOpen(false)}
         />
 
-        {/* Sliding Panel from Right to Middle of Screen */}
-        <div className="fixed inset-y-0 right-0 flex max-w-full pl-4 sm:pl-10 pointer-events-none">
+        {/* Mobile: Bottom Sheet (opens bottom -> top); Desktop (sm+): Right Drawer */}
+        <div className="fixed inset-0 sm:inset-y-0 sm:left-auto sm:right-0 flex items-end sm:items-stretch justify-center sm:justify-end sm:max-w-full sm:pl-10 pointer-events-none">
           <div
-            className={`w-screen max-w-xl md:max-w-2xl lg:max-w-3xl bg-white shadow-2xl flex flex-col justify-between overflow-hidden border-l border-gray-100 pointer-events-auto transform transition-transform duration-300 ease-in-out ${
-              isModalOpen ? 'translate-x-0' : 'translate-x-full'
+            className={`w-full sm:w-screen max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[92dvh] sm:max-h-none sm:h-full bg-white shadow-2xl flex flex-col justify-between overflow-hidden rounded-t-3xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-gray-100 pointer-events-auto transform transition-transform duration-300 ease-out ${
+              isModalOpen
+                ? 'translate-y-0 sm:translate-x-0'
+                : 'translate-y-full sm:translate-y-0 sm:translate-x-full'
             }`}
           >
+            {/* Mobile Bottom-Sheet Drag Handle */}
+            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
+
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-6 shrink-0 bg-white">
-              <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                <div className="w-9 h-9 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
-                  <Ruler size={17} />
+            <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-6 shrink-0 bg-white gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                  <Ruler size={16} className="sm:w-[17px] sm:h-[17px]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base sm:text-lg font-extrabold text-gray-900 truncate">
-                    {editingProfile
-                      ? `Edit "${editingProfile.label}"`
-                      : 'Add Measurement Profile'}
+                  <h3 className="text-sm sm:text-lg font-extrabold text-gray-900 truncate">
+                    {editingProfile ? (
+                      `Edit "${editingProfile.label}"`
+                    ) : (
+                      <>
+                        <span className="sm:hidden">Add Profile</span>
+                        <span className="hidden sm:inline">
+                          Add Measurement Profile
+                        </span>
+                      </>
+                    )}
                   </h3>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {/* Modal Unit Switcher */}
                 <div className="flex bg-gray-100 p-0.5 rounded-xl border border-gray-200">
                   <button
@@ -1755,7 +1762,8 @@ export default function MeasurementsStudioPage() {
                         : 'text-gray-500 hover:text-gray-900'
                     }`}
                   >
-                    Inches (&quot;)
+                    <span className="sm:hidden">in</span>
+                    <span className="hidden sm:inline">Inches (&quot;)</span>
                   </button>
                   <button
                     type="button"
@@ -1773,9 +1781,9 @@ export default function MeasurementsStudioPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
                 >
-                  <X size={17} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
@@ -1784,130 +1792,75 @@ export default function MeasurementsStudioPage() {
             <form
               id="profileForm"
               onSubmit={handleSaveProfile}
-              className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5"
+              className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5"
             >
               {/* 1. Gender Selection (Choice between Men & Women) */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-900 block">
                   Select Tailoring Category
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Women's Card */}
+                <div className="grid grid-cols-2 bg-gray-100 p-1 rounded-xl border border-gray-200/70 gap-1">
                   <button
                     type="button"
                     onClick={() => handleGenderSelect('female')}
-                    className={`p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-2.5 text-left ${
+                    className={`py-2 sm:py-2.5 px-2.5 rounded-lg text-xs transition-all cursor-pointer text-center whitespace-nowrap ${
                       formGender === 'female'
-                        ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20 shadow-xs'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'bg-white text-[#7E153A] font-extrabold shadow-xs ring-1 ring-[#7E153A]/15'
+                        : 'text-gray-600 font-semibold hover:text-gray-900'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-12 rounded-xl bg-[#EDE4DB] border border-[#E2D6CB] shrink-0 overflow-hidden relative shadow-xs">
-                        <img
-                          src="/images/tailor/gender_women_v2.png"
-                          alt="Women"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <span className="text-xs font-extrabold text-gray-900 leading-tight">
-                        Women&apos;s Tailoring
-                      </span>
-                    </div>
-                    <div
-                      className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                        formGender === 'female'
-                          ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                          : 'border-gray-300 bg-white'
-                      }`}
-                    >
-                      {formGender === 'female' && (
-                        <Check size={10} strokeWidth={3} />
-                      )}
-                    </div>
+                    Women&apos;s Tailoring
                   </button>
 
-                  {/* Men's Card */}
                   <button
                     type="button"
                     onClick={() => handleGenderSelect('male')}
-                    className={`p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-2.5 text-left ${
+                    className={`py-2 sm:py-2.5 px-2.5 rounded-lg text-xs transition-all cursor-pointer text-center whitespace-nowrap ${
                       formGender === 'male'
-                        ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20 shadow-xs'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'bg-white text-[#7E153A] font-extrabold shadow-xs ring-1 ring-[#7E153A]/15'
+                        : 'text-gray-600 font-semibold hover:text-gray-900'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-12 rounded-xl bg-[#EDE4DB] border border-[#E2D6CB] shrink-0 overflow-hidden relative shadow-xs">
-                        <img
-                          src="/images/tailor/gender_men_v2.png"
-                          alt="Men"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <span className="text-xs font-extrabold text-gray-900 leading-tight">
-                        Men&apos;s Tailoring
-                      </span>
-                    </div>
-                    <div
-                      className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
-                        formGender === 'male'
-                          ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                          : 'border-gray-300 bg-white'
-                      }`}
-                    >
-                      {formGender === 'male' && (
-                        <Check size={10} strokeWidth={3} />
-                      )}
-                    </div>
+                    Men&apos;s Tailoring
                   </button>
                 </div>
               </div>
 
               {/* 2. Related Garment Types */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-900 block">
                   Choose Garment Type (
                   {formGender === 'female' ? 'Women' : 'Men'})
                 </label>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 bg-gray-100 p-1 rounded-xl border border-gray-200/70 gap-1">
                   {(formGender === 'female'
                     ? WOMEN_GARMENTS_STUDIO
                     : MEN_GARMENTS_STUDIO
                   ).map((g) => {
                     const isSelected = formGarmentKey === g.key;
+                    const isLongWomenLabel =
+                      g.label === 'Shalwar Kameez / Pajama';
                     return (
                       <button
                         key={g.key}
                         type="button"
                         onClick={() => handleGarmentKeySelect(g.key)}
-                        className={`p-2.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-between text-center relative ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 rounded-lg text-[10.5px] sm:text-xs transition-all cursor-pointer text-center whitespace-nowrap truncate ${
                           isSelected
-                            ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20 shadow-xs'
-                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                            ? 'bg-white text-[#7E153A] font-extrabold shadow-xs ring-1 ring-[#7E153A]/15'
+                            : 'text-gray-600 font-semibold hover:text-gray-900'
                         }`}
                       >
-                        <div className="w-14 h-16 rounded-xl bg-[#F0E7DE] flex items-center justify-center p-0.5 mb-1.5 overflow-hidden border border-[#E5DACF]">
-                          <img
-                            src={g.image}
-                            alt={g.label}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <span className="text-[11px] sm:text-xs font-extrabold text-gray-900 leading-tight">
-                          {g.label}
-                        </span>
-                        <div
-                          className={`w-3.5 h-3.5 rounded-full flex items-center justify-center absolute top-2 right-2 border ${
-                            isSelected
-                              ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                              : 'border-gray-300 bg-white'
-                          }`}
-                        >
-                          {isSelected && <Check size={8} strokeWidth={3} />}
-                        </div>
+                        {isLongWomenLabel ? (
+                          <>
+                            <span className="sm:hidden">Shalwar Kameez</span>
+                            <span className="hidden sm:inline">{g.label}</span>
+                          </>
+                        ) : (
+                          g.label
+                        )}
                       </button>
                     );
                   })}
@@ -2009,115 +1962,101 @@ export default function MeasurementsStudioPage() {
                 </div>
               </div>
 
-              {/* 6. Inputs + Silhouette Visual */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-                <div className="lg:col-span-2 space-y-3 sm:space-y-4">
-                  {/* Upper Fields */}
-                  {formCategory === 'upper' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
-                      {upperFields.map((field) => (
-                        <div
-                          key={field.key}
-                          className={`p-3 rounded-xl border transition-all ${
-                            activeField === field.key
-                              ? 'bg-red-50/50 border-[#7E153A] border-2 shadow-xs shadow-[#7E153A]/10'
-                              : 'bg-white border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <label className="text-[11px] font-bold text-gray-700 block mb-1">
-                            {field.label} ({unit === 'inches' ? 'in' : 'cm'})
-                          </label>
-                          <Input
-                            type="number"
-                            step="0.1"
-                            placeholder={field.defaultVal}
-                            value={formData[field.key] || ''}
-                            onFocus={() => setActiveField(field.key)}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                [field.key]: e.target.value,
-                              })
-                            }
-                            className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+              {/* 6. Measurement Inputs */}
+              <div className="space-y-3 sm:space-y-4">
+                {/* Upper Fields */}
+                {formCategory === 'upper' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
+                    {upperFields.map((field) => (
+                      <div
+                        key={field.key}
+                        className={`p-3 rounded-xl border transition-all ${
+                          activeField === field.key
+                            ? 'bg-red-50/50 border-[#7E153A] border-2 shadow-xs shadow-[#7E153A]/10'
+                            : 'bg-white border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <label className="text-[11px] font-bold text-gray-700 block mb-1">
+                          {field.label} ({unit === 'inches' ? 'in' : 'cm'})
+                        </label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          placeholder={field.defaultVal}
+                          value={formData[field.key] || ''}
+                          onFocus={() => setActiveField(field.key)}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              [field.key]: e.target.value,
+                            })
+                          }
+                          className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-                  {/* Lower Fields */}
-                  {formCategory === 'lower' && hasLower && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
-                      {lowerFields.map((field) => (
-                        <div
-                          key={field.key}
-                          className={`p-3 rounded-xl border transition-all ${
-                            activeField === field.key
-                              ? 'bg-red-50/50 border-[#7E153A] border-2 shadow-xs shadow-[#7E153A]/10'
-                              : 'bg-white border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <label className="text-[11px] font-bold text-gray-700 block mb-1">
-                            {field.label} ({unit === 'inches' ? 'in' : 'cm'})
-                          </label>
-                          <Input
-                            type="number"
-                            step="0.1"
-                            placeholder={field.defaultVal}
-                            value={formData[field.key] || ''}
-                            onFocus={() => setActiveField(field.key)}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                [field.key]: e.target.value,
-                              })
-                            }
-                            className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                {/* Lower Fields */}
+                {formCategory === 'lower' && hasLower && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
+                    {lowerFields.map((field) => (
+                      <div
+                        key={field.key}
+                        className={`p-3 rounded-xl border transition-all ${
+                          activeField === field.key
+                            ? 'bg-red-50/50 border-[#7E153A] border-2 shadow-xs shadow-[#7E153A]/10'
+                            : 'bg-white border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <label className="text-[11px] font-bold text-gray-700 block mb-1">
+                          {field.label} ({unit === 'inches' ? 'in' : 'cm'})
+                        </label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          placeholder={field.defaultVal}
+                          value={formData[field.key] || ''}
+                          onFocus={() => setActiveField(field.key)}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              [field.key]: e.target.value,
+                            })
+                          }
+                          className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-                  {/* Notes Tab */}
-                  {formCategory === 'notes' && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-gray-700 block">
-                        Tailoring / Fit Notes for Master Tailor
-                      </label>
-                      <textarea
-                        rows={4}
-                        placeholder="e.g. Keep collar soft, 2 inches extra fabric inside side seams, or straight hem."
-                        value={formNotes}
-                        onChange={(e) => setFormNotes(e.target.value)}
-                        className="w-full text-xs p-3 rounded-2xl border border-gray-200 focus:border-[#7E153A] text-gray-900"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Body Diagram Visual Locator */}
-                <div className="flex flex-col items-center justify-center p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <BodyDiagram
-                    activeField={activeField}
-                    gender={formGender}
-                    garmentType={formGarmentKey}
-                    category={selectedGarmentType}
-                    onSelectField={(field) => setActiveField(field)}
-                    onOpenGuideModal={() => setShowHowToMeasure(true)}
-                  />
-                </div>
+                {/* Notes Tab */}
+                {formCategory === 'notes' && (
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-gray-700 block">
+                      Tailoring / Fit Notes for Master Tailor
+                    </label>
+                    <textarea
+                      rows={4}
+                      placeholder="e.g. Keep collar soft, 2 inches extra fabric inside side seams, or straight hem."
+                      value={formNotes}
+                      onChange={(e) => setFormNotes(e.target.value)}
+                      className="w-full text-xs p-3 rounded-2xl border border-gray-200 focus:border-[#7E153A] text-gray-900"
+                    />
+                  </div>
+                )}
               </div>
             </form>
 
             {/* Drawer Footer Controls */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-gray-100 p-4 sm:p-6 shrink-0 bg-white">
+            <div className="flex items-center justify-between gap-2.5 sm:gap-3 border-t border-gray-100 p-3.5 sm:p-6 shrink-0 bg-white">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsModalOpen(false)}
-                className="w-full sm:w-auto h-10 sm:h-11 px-6 rounded-xl text-xs font-semibold cursor-pointer"
+                className="flex-1 sm:flex-none h-10 sm:h-11 px-4 sm:px-6 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </Button>
@@ -2126,15 +2065,21 @@ export default function MeasurementsStudioPage() {
                 type="submit"
                 form="profileForm"
                 disabled={saving}
-                className="w-full sm:w-auto h-10 sm:h-11 px-8 rounded-xl text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white shadow-md shadow-[#7E153A]/20 cursor-pointer"
+                className="flex-[2] sm:flex-none h-10 sm:h-11 px-4 sm:px-8 rounded-xl text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white shadow-md shadow-[#7E153A]/20 cursor-pointer whitespace-nowrap"
               >
                 {saving ? (
                   <>
-                    <Loader2 size={16} className="animate-spin mr-2" />
-                    Saving Profile...
+                    <Loader2 size={15} className="animate-spin mr-1.5" />
+                    <span className="sm:hidden">Saving...</span>
+                    <span className="hidden sm:inline">Saving Profile...</span>
                   </>
                 ) : (
-                  'Save Measurement Profile'
+                  <>
+                    <span className="sm:hidden">Save Profile</span>
+                    <span className="hidden sm:inline">
+                      Save Measurement Profile
+                    </span>
+                  </>
                 )}
               </Button>
             </div>

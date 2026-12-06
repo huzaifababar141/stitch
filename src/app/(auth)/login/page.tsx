@@ -4,20 +4,16 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [emailError, setEmailError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [serverError, setServerError] = useState('');
 
   const router = useRouter();
   const { toast } = useToast();
@@ -25,24 +21,16 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEmailError('');
-    setPasswordError('');
-    setServerError('');
 
-    let hasError = false;
-    if (!email.trim()) {
-      setEmailError('Please enter your email address');
-      hasError = true;
-    }
-    if (!password) {
-      setPasswordError('Please enter your password');
-      hasError = true;
-    }
-
-    if (hasError) {
+    if (!email.trim() || !password) {
       toast({
         title: 'Missing Fields',
-        description: 'Please enter both your email address and password.',
+        description:
+          !email.trim() && !password
+            ? 'Please enter both your email address and password.'
+            : !email.trim()
+              ? 'Please enter your email address.'
+              : 'Please enter your password.',
         variant: 'destructive',
       });
       return;
@@ -68,6 +56,7 @@ export default function LoginPage() {
       toast({
         title: 'Welcome Back',
         description: 'Login successful. Redirecting to your dashboard...',
+        variant: 'success',
       });
 
       const role = profile?.role || 'customer';
@@ -80,16 +69,13 @@ export default function LoginPage() {
     } catch (err: any) {
       const errMsg = err.message || 'Invalid email address or password.';
       if (errMsg.toLowerCase().includes('email not confirmed')) {
-        const notConfirmedMsg =
-          'Please check your email inbox for the verification link, or disable "Confirm email" in your Supabase Auth settings to log in immediately.';
-        setServerError(notConfirmedMsg);
         toast({
           title: 'Email Not Confirmed',
-          description: notConfirmedMsg,
+          description:
+            'Please check your email inbox for the verification link, or disable "Confirm email" in your Supabase Auth settings to log in immediately.',
           variant: 'destructive',
         });
       } else {
-        setServerError(errMsg);
         toast({
           title: 'Login Error',
           description: errMsg,
@@ -139,14 +125,6 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Server Error Alert */}
-            {serverError && (
-              <div className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                <span className="leading-relaxed">{serverError}</span>
-              </div>
-            )}
-
             {/* ── LOGIN FORM ── */}
             <form
               onSubmit={handleLogin}
@@ -166,22 +144,12 @@ export default function LoginPage() {
                     type="email"
                     autoComplete="email"
                     value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (emailError) setEmailError('');
-                      if (serverError) setServerError('');
-                    }}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={loading}
                     className="h-11 sm:h-12 w-full rounded-xl border border-gray-200 bg-white px-3.5 sm:px-4 text-[16px] sm:text-sm text-gray-900 placeholder:text-sm placeholder:text-gray-400 transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
-                {emailError && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{emailError}</span>
-                  </p>
-                )}
               </div>
 
               {/* Password */}
@@ -201,6 +169,7 @@ export default function LoginPage() {
                         title: 'Password Reset',
                         description:
                           'Please check your email inbox for password recovery instructions or contact support.',
+                        variant: 'info',
                       });
                     }}
                     className="text-xs font-semibold text-[#7E153A] transition-colors hover:underline"
@@ -214,11 +183,7 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (passwordError) setPasswordError('');
-                      if (serverError) setServerError('');
-                    }}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder={
                       showPassword ? 'Enter your password' : '••••••••'
                     }
@@ -257,12 +222,6 @@ export default function LoginPage() {
                     )}
                   </button>
                 </div>
-                {passwordError && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{passwordError}</span>
-                  </p>
-                )}
               </div>
 
               {/* Sign In Button */}

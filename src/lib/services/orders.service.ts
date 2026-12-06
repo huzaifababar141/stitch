@@ -6,6 +6,11 @@ import { logger } from '@/lib/utils/logger';
 import crypto from 'crypto';
 
 import { calculateStitchingFee } from '@/lib/constants/pricing';
+import {
+  extractOwnedDesignReferenceKey,
+  deleteDesignReferencesForUser,
+  MAX_DESIGN_PHOTO_COUNT,
+} from '@/lib/storage/r2';
 
 function genOrderNum() {
   return 'ORD-' + crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -217,6 +222,40 @@ export async function createOrder(customerId: string, data: any) {
   if (!style) {
     const prefs = data.stylePreferences || {};
     const isSameAsImage = (prefs as any).stitchMode === 'same_as_image';
+    const rawReferenceImages = Array.isArray((prefs as any).referenceImages)
+      ? (prefs as any).referenceImages
+      : [];
+
+    const verifiedReferenceImages: string[] = [];
+    if (isSameAsImage) {
+      if (rawReferenceImages.length > MAX_DESIGN_PHOTO_COUNT) {
+        throw AppError.badRequest(
+          `A maximum of ${MAX_DESIGN_PHOTO_COUNT} design reference photos can be attached.`
+        );
+      }
+      for (const url of rawReferenceImages) {
+        if (
+          typeof url !== 'string' ||
+          !extractOwnedDesignReferenceKey(customerId, url)
+        ) {
+          throw AppError.badRequest(
+            'One or more design reference photos are invalid or do not belong to your session.'
+          );
+        }
+        verifiedReferenceImages.push(url);
+      }
+    } else if (rawReferenceImages.length > 0) {
+      // If mode switched away from same_as_image, purge any unused reference images
+      const extraUrls = rawReferenceImages.filter(
+        (u: unknown): u is string => typeof u === 'string' && u.length > 0
+      );
+      if (extraUrls.length > 0) {
+        await deleteDesignReferencesForUser(customerId, extraUrls).catch(
+          () => {}
+        );
+      }
+    }
+
     style = await prisma.styleConfiguration.create({
       data: {
         userId: customerId,
@@ -241,6 +280,7 @@ export async function createOrder(customerId: string, data: any) {
         kameezHemStyle: isSameAsImage ? null : prefs.damanStyle || null,
         pocketPreference: isSameAsImage ? null : prefs.pocketStyle || null,
         specialInstructions: prefs.specialInstructions,
+        referenceImages: verifiedReferenceImages,
       },
     });
   }
@@ -269,6 +309,9 @@ export async function createOrder(customerId: string, data: any) {
     stitchingTier,
     garmentSubtype,
     stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
+    referenceImages: Array.isArray(style.referenceImages)
+      ? style.referenceImages
+      : [],
     collarStyle: data.stylePreferences?.collarStyle,
     pocketStyle: data.stylePreferences?.pocketStyle,
     damanStyle: data.stylePreferences?.damanStyle,
@@ -296,6 +339,8 @@ export async function createOrder(customerId: string, data: any) {
         id: product.id,
         name: product.name,
         brand: product.brand,
+        images: product.images,
+        source_url: product.sourceUrl,
         fabricType: product.fabricType,
         priceOriginal: product.priceOriginal
           ? Number(product.priceOriginal)

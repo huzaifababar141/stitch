@@ -400,7 +400,6 @@ export default function CustomerStockCatalogPage() {
             >
               <div className="aspect-3/4 bg-gray-100" />
               <div className="p-3 sm:p-5 space-y-2 sm:space-y-3">
-                <div className="h-3 w-16 bg-gray-200 rounded" />
                 <div className="space-y-1">
                   <div className="h-3.5 w-full bg-gray-300 rounded" />
                   <div className="h-3.5 w-3/4 bg-gray-200 rounded" />
@@ -503,16 +502,11 @@ export default function CustomerStockCatalogPage() {
 
                 {/* Article Info */}
                 <div className="p-3 sm:p-5 space-y-2 sm:space-y-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] sm:text-[11px] font-extrabold text-gray-400 uppercase tracking-wider block truncate">
-                      {item.brand}
-                    </span>
-                    <Link href={`/stock/${item.id}`}>
-                      <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 group-hover:text-[#7E153A] transition-colors line-clamp-1 sm:line-clamp-2 mt-0.5 sm:mt-1 leading-snug">
-                        {item.name}
-                      </h3>
-                    </Link>
-                  </div>
+                  <Link href={`/stock/${item.id}`}>
+                    <h3 className="font-extrabold text-xs sm:text-sm text-gray-900 group-hover:text-[#7E153A] transition-colors line-clamp-2 leading-snug">
+                      {item.name}
+                    </h3>
+                  </Link>
 
                   {/* Price & Tailor Now CTA */}
                   <div className="pt-2 sm:pt-3 border-t border-gray-100 space-y-2 sm:space-y-3">

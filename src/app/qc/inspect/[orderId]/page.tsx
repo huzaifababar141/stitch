@@ -269,10 +269,38 @@ export default function QCInspectPage() {
                   Fit
                 </span>
                 <span className="font-bold text-gray-900 mt-0.5 block">
-                  {style.fit || 'Regular'}
+                  {style.fitType || style.fit || 'Regular'}
                 </span>
               </div>
             </div>
+
+            {Array.isArray(style.referenceImages) &&
+              style.referenceImages.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wider block">
+                    Customer Design Reference Photos
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {style.referenceImages.map(
+                      (imgUrl: string, idx: number) => (
+                        <a
+                          key={`${imgUrl}-${idx}`}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-200 hover:border-purple-600 bg-gray-50 block transition-colors"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Design reference ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
           </div>
         </div>
 

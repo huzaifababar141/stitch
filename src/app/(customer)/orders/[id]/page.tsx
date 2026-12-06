@@ -623,7 +623,11 @@ export default function OrderTrackingPage() {
             <div className="flex flex-col sm:flex-row gap-3.5 sm:gap-4 items-start">
               <div className="w-20 h-28 sm:w-24 sm:h-32 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100 relative">
                 <img
-                  src={productSnapshot.images?.[0] || '/login_bg.jpg'}
+                  src={
+                    productSnapshot.images?.[0] ||
+                    styleSnapshot?.referenceImages?.[0] ||
+                    '/login_bg.jpg'
+                  }
                   alt={productSnapshot.name || 'Suit'}
                   className="object-cover w-full h-full"
                   onError={(e: any) => {
@@ -646,10 +650,39 @@ export default function OrderTrackingPage() {
                 </p>
 
                 {styleSnapshot?.stitchMode === 'same_as_image' ? (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
-                      Style: Same as Product Image
-                    </span>
+                  <div className="mt-2 space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
+                        Style: Same as Product Image
+                      </span>
+                    </div>
+                    {Array.isArray(styleSnapshot?.referenceImages) &&
+                      styleSnapshot.referenceImages.length > 0 && (
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                            Uploaded Design Photos
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {styleSnapshot.referenceImages.map(
+                              (imgUrl: string, idx: number) => (
+                                <a
+                                  key={`${imgUrl}-${idx}`}
+                                  href={imgUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="w-14 h-16 rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block shrink-0 transition-colors"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`Design reference ${idx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </a>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      )}
                   </div>
                 ) : (
                   styleSnapshot?.galaStyle && (
@@ -688,7 +721,7 @@ export default function OrderTrackingPage() {
           {/* Measurements Snapshot Card */}
           <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 sm:mb-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-extrabold text-sm text-gray-900">
                   Measurement Snapshot (
                   {snapshotUnit === 'inches' ? 'Inches' : 'Centimeters'})
