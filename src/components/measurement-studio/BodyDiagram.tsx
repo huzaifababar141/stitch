@@ -1,10 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Ruler, MoveHorizontal, MoveVertical } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import {
+  Ruler,
+  RotateCcw,
+  MoveHorizontal,
+  MoveVertical,
+  Loader2,
+  BookOpen,
+} from 'lucide-react';
 import { MeasurementGarmentType } from '@/hooks/useMeasurementStudio';
+import {
+  MEASUREMENT_ZONES,
+  MeasurementZoneKey,
+  normalizeMeasurementZone,
+} from './measurementGuideData';
 
-interface BodyDiagramProps {
+const Mannequin3DCanvas = dynamic(() => import('./Mannequin3DCanvas'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-400">
+      <Loader2 size={22} className="animate-spin text-[#7E153A]" />
+      <span className="text-[11px] font-semibold text-gray-500">
+        Loading 3D Form...
+      </span>
+    </div>
+  ),
+});
+
+export interface BodyDiagramProps {
   activeField?: string;
   gender?: 'female' | 'male';
   garmentType?: string;
@@ -13,165 +38,18 @@ interface BodyDiagramProps {
   onOpenGuideModal?: () => void;
 }
 
-interface MeasurementGuideInfo {
-  key: string;
-  title: string;
-  urduTitle: string;
-  instruction: string;
-  proTip: string;
-  direction: 'horizontal' | 'vertical' | 'circumference';
-  tapeCoords: {
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-    labelX: number;
-    labelY: number;
-  };
+function detectWebGLSupport(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl2') || canvas.getContext('webgl'))
+    );
+  } catch {
+    return false;
+  }
 }
-
-const MEASUREMENT_DETAILS: Record<string, MeasurementGuideInfo> = {
-  neck: {
-    key: 'neck',
-    title: 'Collar / Ban Size',
-    urduTitle: 'بین / گلا ناپ',
-    instruction:
-      'Wrap the measuring tape around the base of the neck where the shirt collar / sherwani ban will sit.',
-    proTip:
-      'Keep one index finger under the measuring tape for a comfortable, non-suffocating collar fit.',
-    direction: 'circumference',
-    tapeCoords: { x1: 78, y1: 62, x2: 122, y2: 62, labelX: 100, labelY: 52 },
-  },
-  shoulder: {
-    key: 'shoulder',
-    title: 'Shoulder Width (Teera)',
-    urduTitle: 'تیرا',
-    instruction:
-      'Measure across the back from the outer bone edge of one shoulder to the outer bone edge of the opposite shoulder.',
-    proTip:
-      'Stand naturally with relaxed shoulders. Do not hunch or push shoulder blades back.',
-    direction: 'horizontal',
-    tapeCoords: { x1: 44, y1: 82, x2: 156, y2: 82, labelX: 100, labelY: 92 },
-  },
-  chest: {
-    key: 'chest',
-    title: 'Chest / Bust Width',
-    urduTitle: 'چھاتی / چیسٹ',
-    instruction:
-      'Wrap the tape around the fullest part of the chest / bust, keeping the measuring tape level and parallel to the floor.',
-    proTip:
-      'Breathe normally and keep arms relaxed down at your sides while measuring.',
-    direction: 'circumference',
-    tapeCoords: { x1: 48, y1: 122, x2: 152, y2: 122, labelX: 100, labelY: 132 },
-  },
-  bust: {
-    key: 'bust',
-    title: 'Bust Width',
-    urduTitle: 'بسٹ چوڑائی',
-    instruction:
-      'Wrap tape around the fullest part of the bust over your regular undergarments.',
-    proTip:
-      'Ensure the tape is straight across your back and does not dip downwards.',
-    direction: 'circumference',
-    tapeCoords: { x1: 52, y1: 122, x2: 148, y2: 122, labelX: 100, labelY: 132 },
-  },
-  waist: {
-    key: 'waist',
-    title: 'Natural Waist',
-    urduTitle: 'کمر ناپ',
-    instruction:
-      'Measure around the natural waistline (the narrowest point of the torso, typically 1 inch above the navel).',
-    proTip:
-      'Do not suck in your stomach; maintain your natural standing posture.',
-    direction: 'circumference',
-    tapeCoords: { x1: 52, y1: 165, x2: 148, y2: 165, labelX: 100, labelY: 175 },
-  },
-  hip: {
-    key: 'hip',
-    title: 'Hips / Seat Width',
-    urduTitle: 'ہپ / گھیرا',
-    instruction:
-      'Stand with feet together and measure around the fullest part of the hips / buttocks.',
-    proTip: 'Crucial for kameez side chaak (slits) and straight trouser fit.',
-    direction: 'circumference',
-    tapeCoords: { x1: 50, y1: 210, x2: 150, y2: 210, labelX: 100, labelY: 220 },
-  },
-  seat: {
-    key: 'seat',
-    title: 'Seat / Shalwar Ghera',
-    urduTitle: 'شلوار گھیرا / سیٹ',
-    instruction:
-      'Measure across the widest part of the seat/pelvis for comfortable shalwar pleating and sitting ease.',
-    proTip:
-      'For traditional Pakistani shalwars, a generous seat allows seamless movement.',
-    direction: 'circumference',
-    tapeCoords: { x1: 50, y1: 210, x2: 150, y2: 210, labelX: 100, labelY: 220 },
-  },
-  length: {
-    key: 'length',
-    title: 'Kurta / Kameez Length',
-    urduTitle: 'قمیض لمبائی',
-    instruction:
-      'Measure straight down from the highest point of the shoulder (near neck seam) over the chest to your desired hemline.',
-    proTip: 'Standard formal kurta length falls just below the knee (40"-44").',
-    direction: 'vertical',
-    tapeCoords: { x1: 100, y1: 80, x2: 100, y2: 280, labelX: 115, labelY: 180 },
-  },
-  sleeve: {
-    key: 'sleeve',
-    title: 'Sleeve Length',
-    urduTitle: 'آستین لمبائی',
-    instruction:
-      'Measure from the tip of the shoulder bone, down along the slightly bent arm, to the wrist bone.',
-    proTip:
-      'For formal cuff shirts/kurtas, allow 0.5" extra so cuffs rest properly on the wrist.',
-    direction: 'vertical',
-    tapeCoords: { x1: 44, y1: 82, x2: 28, y2: 200, labelX: 20, labelY: 140 },
-  },
-  armhole: {
-    key: 'armhole',
-    title: 'Armhole / Bicep (Mudha)',
-    urduTitle: 'موڈھا / آرم ہول',
-    instruction:
-      'Measure around the armpit and over the top of the shoulder bone where the sleeve attaches to the body.',
-    proTip: 'Ensure the tape is not pulled too tight so arms can move freely.',
-    direction: 'circumference',
-    tapeCoords: { x1: 46, y1: 95, x2: 46, y2: 125, labelX: 25, labelY: 110 },
-  },
-  trouser: {
-    key: 'trouser',
-    title: 'Shalwar / Trouser Length',
-    urduTitle: 'شلوار / ٹراؤزر لمبائی',
-    instruction:
-      'Measure from the waistband point down the outer side of the leg straight to the ankle bone or desired hem.',
-    proTip:
-      'Measure with footwear you intend to wear (e.g. Peshawari chappal or heels).',
-    direction: 'vertical',
-    tapeCoords: { x1: 65, y1: 220, x2: 65, y2: 365, labelX: 45, labelY: 290 },
-  },
-  paicha: {
-    key: 'paicha',
-    title: 'Bottom Opening (Paicha / Ankle)',
-    urduTitle: 'پائینچہ',
-    instruction:
-      'Measure around the ankle opening / trouser cuff opening where foot slips through.',
-    proTip:
-      'Standard Men shalwar paicha is 15"-17"; Cigarette pants are 13"-15".',
-    direction: 'horizontal',
-    tapeCoords: { x1: 58, y1: 365, x2: 142, y2: 365, labelX: 100, labelY: 380 },
-  },
-  gala: {
-    key: 'gala',
-    title: 'Neckline Depth (Gala)',
-    urduTitle: 'گلا گہرائی',
-    instruction:
-      'Measure diagonally from top shoulder seam down to the center bottom of your desired neckline opening.',
-    proTip:
-      'Standard modest neck depth is 6.0"-6.5"; deeper cuts are 7.0"-7.5".',
-    direction: 'vertical',
-    tapeCoords: { x1: 90, y1: 75, x2: 100, y2: 105, labelX: 115, labelY: 90 },
-  },
-};
 
 export function BodyDiagram({
   activeField = 'chest',
@@ -181,471 +59,327 @@ export function BodyDiagram({
   onSelectField,
   onOpenGuideModal,
 }: BodyDiagramProps) {
-  const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
-
-  // Normalize active field to our guide map
-  const getNormalizedKey = (field: string) => {
-    const f = field.toLowerCase();
-    if (f.includes('neck') || f.includes('collar') || f.includes('ban'))
-      return 'neck';
-    if (f.includes('shoulder') || f.includes('teera')) return 'shoulder';
-    if (f.includes('chest')) return 'chest';
-    if (f.includes('bust')) return 'bust';
-    if (f.includes('waist') && !f.includes('trouser')) return 'waist';
-    if (f.includes('hip') || f.includes('chaak')) return 'hip';
-    if (f.includes('seat') || f.includes('ghera')) return 'seat';
-    if (
-      f.includes('kameez') ||
-      f.includes('shirt') ||
-      f.includes('kurta') ||
-      (f.includes('length') && !f.includes('trouser') && !f.includes('sleeve'))
-    )
-      return 'length';
-    if (f.includes('sleeve') || f.includes('wrist') || f.includes('cuff'))
-      return 'sleeve';
-    if (f.includes('armhole') || f.includes('mudha') || f.includes('bicep'))
-      return 'armhole';
-    if (
-      f.includes('trouser') ||
-      f.includes('shalwar') ||
-      f.includes('pant') ||
-      f.includes('inseam') ||
-      f.includes('asan')
-    )
-      return 'trouser';
-    if (f.includes('paicha') || f.includes('ankle') || f.includes('bottom'))
-      return 'paicha';
-    if (f.includes('gala')) return 'gala';
-    return 'chest';
-  };
-
-  const activeKey = getNormalizedKey(activeField);
-  const guide = MEASUREMENT_DETAILS[activeKey] || MEASUREMENT_DETAILS.chest;
-
   const isMale =
     category === 'men_suit' || category === 'coat' || gender === 'male';
 
-  const isFieldActive = (...fields: string[]) => {
-    return fields.some(
-      (f) =>
-        activeField.toLowerCase().includes(f.toLowerCase()) ||
-        hoveredRegion === f.toLowerCase()
-    );
-  };
+  const activeZone = useMemo(
+    () => normalizeMeasurementZone(activeField, isMale),
+    [activeField, isMale]
+  );
+  const zoneSpec = MEASUREMENT_ZONES[activeZone];
 
-  const handleRegionClick = (fieldKey: string) => {
-    if (onSelectField) {
-      onSelectField(fieldKey);
+  const [webglAvailable, setWebglAvailable] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [cameraPreset, setCameraPreset] = useState<'front' | 'back' | null>(
+    null
+  );
+  const [replayNonce, setReplayNonce] = useState(0);
+  const [hasOrbited, setHasOrbited] = useState(false);
+
+  useEffect(() => {
+    setWebglAvailable(detectWebGLSupport());
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setReducedMotion(mq.matches);
+      const handler = (ev: MediaQueryListEvent) => setReducedMotion(ev.matches);
+      mq.addEventListener?.('change', handler);
+      return () => mq.removeEventListener?.('change', handler);
     }
+  }, []);
+
+  // Whenever activeField changes from an input focus, release manual front/back lock so camera frames the active zone
+  useEffect(() => {
+    setCameraPreset(null);
+  }, [activeZone, isMale]);
+
+  const quickZoneKeys = useMemo<MeasurementZoneKey[]>(() => {
+    if (garmentType === 'waistcoat') {
+      return ['neck', 'shoulder', 'chest', 'waist', 'armhole', 'length'];
+    }
+    if (garmentType === 'kameez_only') {
+      return isMale
+        ? ['neck', 'shoulder', 'chest', 'waist', 'sleeve', 'cuff', 'length']
+        : ['gala', 'shoulder', 'bust', 'waist', 'hip', 'sleeve', 'length'];
+    }
+    if (garmentType === 'pant_coat') {
+      return [
+        'neck',
+        'shoulder',
+        'chest',
+        'waist',
+        'sleeve',
+        'length',
+        'waist_bottom',
+        'thigh',
+        'trouser',
+        'paicha',
+      ];
+    }
+    return isMale
+      ? [
+          'neck',
+          'shoulder',
+          'chest',
+          'waist',
+          'sleeve',
+          'cuff',
+          'length',
+          'trouser',
+          'paicha',
+        ]
+      : [
+          'gala',
+          'shoulder',
+          'bust',
+          'waist',
+          'hip',
+          'sleeve',
+          'length',
+          'trouser',
+          'paicha',
+        ];
+  }, [garmentType, isMale]);
+
+  const handleZonePick = (zoneKey: MeasurementZoneKey) => {
+    setCameraPreset(null);
+    setReplayNonce((n) => n + 1);
+    onSelectField?.(MEASUREMENT_ZONES[zoneKey].emitField);
   };
 
   return (
-    <div className="w-full max-w-xs flex flex-col items-center gap-3 font-sans select-none">
-      {/* ── Interactive Visual Canvas ── */}
-      <div className="relative w-full aspect-[1/1.85] bg-gradient-to-b from-gray-50 via-white to-red-50/20 rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center border border-gray-200/90 shadow-xs overflow-hidden">
-        {/* Animated Tape Measurement Grid Overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-40 pointer-events-none" />
+    <div className="w-full max-w-[340px] flex flex-col gap-2.5 font-sans select-none">
+      {/* ── 3D Atelier Mannequin Viewport ── */}
+      <div className="relative w-full aspect-[1/1.38] sm:aspect-[1/1.48] rounded-2xl bg-gradient-to-b from-[#FAF7F2] via-[#F5EFE8] to-[#EDE3D7] border border-stone-200/90 shadow-xs overflow-hidden">
+        {/* Subtle studio radial spotlight */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(255,255,255,0.85),transparent_72%)] pointer-events-none" />
 
-        {/* Top Badges: Model silhouette & Active Zone Indicator */}
-        <div className="absolute top-2.5 inset-x-3 flex items-center justify-between z-10">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-gray-700 border border-gray-200 shadow-2xs flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            {garmentType === 'pant_coat'
-              ? 'Pent Coat Silhouette'
-              : garmentType === 'waistcoat'
-                ? 'Waistcoat Silhouette'
-                : garmentType === 'frock_maxi'
-                  ? 'Frock Silhouette'
-                  : isMale
-                    ? "Men's Silhouette"
-                    : "Women's Silhouette"}
+        {/* Top Bar: Form Identity + Camera Presets */}
+        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5 z-10 pointer-events-none">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full text-stone-700 border border-stone-200/80 shadow-2xs flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            {isMale ? "Men's 3D Form" : "Women's 3D Form"}
           </span>
 
-          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-red-50/95 text-[#7E153A] backdrop-blur-md px-2.5 py-1 rounded-full border border-red-100 shadow-2xs">
-            Interactive Guide
-          </span>
+          {webglAvailable && (
+            <div className="flex items-center gap-1 bg-white/90 backdrop-blur-md p-0.5 rounded-full border border-stone-200/80 shadow-2xs pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setCameraPreset(null);
+                  setReplayNonce((n) => n + 1);
+                }}
+                title="Focus active measurement & replay tape"
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1 ${
+                  cameraPreset === null
+                    ? 'bg-[#7E153A] text-white'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <RotateCcw size={10} />
+                Focus
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setCameraPreset((p) => (p === 'front' ? 'back' : 'front'))
+                }
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                  cameraPreset !== null
+                    ? 'bg-[#7E153A] text-white'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {cameraPreset === 'front' ? 'Back' : 'Full'}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* ── SVG Anatomy with Animated Tailor Measuring Tape ── */}
-        <svg
-          viewBox="0 0 200 400"
-          className="w-full h-full drop-shadow-sm transition-all duration-300 relative z-0 mt-3"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            {/* Measuring Tape Yellow Pattern with Real Inch Ticks */}
-            <pattern
-              id="measuringTapePattern"
-              width="10"
-              height="8"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="10" height="8" fill="#FBBF24" />
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="4"
-                stroke="#78350F"
-                strokeWidth="1"
-              />
-              <line
-                x1="5"
-                y1="0"
-                x2="5"
-                y2="2.5"
-                stroke="#92400E"
-                strokeWidth="0.8"
-              />
-            </pattern>
-
-            {/* Glowing filter for active measurement points */}
-            <filter
-              id="activeGlow"
-              x="-20%"
-              y="-20%"
-              width="140%"
-              height="140%"
-            >
-              <feGaussianBlur stdDeviation="3" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-
-          {/* 1. Head & Neck Landmark */}
-          <ellipse
-            cx="100"
-            cy="36"
-            rx="20"
-            ry="24"
-            className="fill-gray-100 stroke-gray-300 stroke-2"
-          />
-
-          {/* 2. Collar / Ban Box (Interactive Hotspot) */}
-          <rect
-            x="88"
-            y="58"
-            width="24"
-            height="18"
-            rx="4"
-            onClick={() => handleRegionClick('neckCircumference')}
-            onMouseEnter={() => setHoveredRegion('neck')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('neck', 'collar', 'ban')
-                ? 'fill-amber-400/80 stroke-[#7E153A] stroke-2 shadow-md'
-                : 'fill-gray-200 stroke-gray-300 stroke-2 hover:fill-red-100'
-            }`}
-          />
-
-          {/* 3. Shoulder Line (Teera) */}
-          <path
-            d={isMale ? 'M 42 78 Q 100 73 158 78' : 'M 48 80 Q 100 76 152 80'}
-            onClick={() => handleRegionClick('shoulderWidth')}
-            onMouseEnter={() => setHoveredRegion('shoulder')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('shoulder', 'teera')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-4 hover:stroke-red-300'
-            }`}
-            strokeLinecap="round"
-          />
-
-          {/* 4. Torso Body Silhouette */}
-          {isMale ? (
-            /* Male Straight Cut Silhouette */
-            <path
-              d="M 42 78 
-                 L 46 140
-                 L 50 230
-                 C 60 235, 140 235, 150 230
-                 L 154 140
-                 L 158 78 Z"
-              className="fill-gray-100/90 stroke-gray-300 stroke-2"
+        {/* Interactive 3D Canvas or Graceful 2D Fallback */}
+        {webglAvailable ? (
+          <div className="w-full h-full">
+            <Mannequin3DCanvas
+              activeZone={activeZone}
+              isMale={isMale}
+              garmentType={garmentType}
+              cameraPresetOverride={cameraPreset}
+              replayNonce={replayNonce}
+              reducedMotion={reducedMotion}
+              onSelectField={(field) => {
+                setCameraPreset(null);
+                onSelectField?.(field);
+              }}
+              onUserOrbit={() => setHasOrbited(true)}
+              onWebGLError={() => setWebglAvailable(false)}
             />
-          ) : (
-            /* Female Curved Tailoring Silhouette */
-            <path
-              d="M 48 80 
-                 C 44 110, 40 130, 58 145
-                 C 50 180, 56 210, 60 230
-                 C 70 235, 130 235, 140 230
-                 C 144 210, 150 180, 142 145
-                 C 160 130, 156 110, 152 80 Z"
-              className="fill-gray-100/90 stroke-gray-300 stroke-2"
-            />
-          )}
-
-          {/* 5. Chest / Bust Line (Interactive Hotspot) */}
-          <line
-            x1={isMale ? '46' : '58'}
-            y1="120"
-            x2={isMale ? '154' : '142'}
-            y2="120"
-            onClick={() => handleRegionClick(isMale ? 'chest' : 'bust')}
-            onMouseEnter={() => setHoveredRegion('chest')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('bust', 'chest')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-2 hover:stroke-red-300'
-            }`}
-            strokeDasharray={isFieldActive('bust', 'chest') ? 'none' : '4 4'}
+          </div>
+        ) : (
+          <FallbackSilhouetteSVG
+            activeZone={activeZone}
+            isMale={isMale}
+            onSelectZone={handleZonePick}
           />
+        )}
 
-          {/* 6. Waist Line (Interactive Hotspot) */}
-          <line
-            x1={isMale ? '48' : '62'}
-            y1="165"
-            x2={isMale ? '152' : '138'}
-            y2="165"
-            onClick={() => handleRegionClick('waist')}
-            onMouseEnter={() => setHoveredRegion('waist')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('waist')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-2 hover:stroke-red-300'
-            }`}
-            strokeDasharray={isFieldActive('waist') ? 'none' : '4 4'}
-          />
-
-          {/* 7. Hip / Chaak / Seat Line (Interactive Hotspot) */}
-          <line
-            x1={isMale ? '50' : '60'}
-            y1="210"
-            x2={isMale ? '150' : '140'}
-            y2="210"
-            onClick={() => handleRegionClick(isMale ? 'seat' : 'hips')}
-            onMouseEnter={() => setHoveredRegion('hip')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('hip', 'ghera', 'seat')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-2 hover:stroke-red-300'
-            }`}
-            strokeDasharray={
-              isFieldActive('hip', 'ghera', 'seat') ? 'none' : '4 4'
-            }
-          />
-
-          {/* 8. Arms & Sleeves (Left & Right) */}
-          <path
-            d={isMale ? 'M 42 78 Q 26 140 24 200' : 'M 48 80 Q 32 140 30 200'}
-            onClick={() => handleRegionClick('sleeveLength')}
-            onMouseEnter={() => setHoveredRegion('sleeve')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('sleeve', 'wrist', 'cuff')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-3 hover:stroke-red-300'
-            }`}
-            strokeLinecap="round"
-          />
-          <path
-            d={
-              isMale
-                ? 'M 158 78 Q 174 140 176 200'
-                : 'M 152 80 Q 168 140 170 200'
-            }
-            onClick={() => handleRegionClick('sleeveLength')}
-            onMouseEnter={() => setHoveredRegion('sleeve')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('sleeve', 'wrist', 'cuff')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-3 hover:stroke-red-300'
-            }`}
-            strokeLinecap="round"
-          />
-
-          {/* 9. Kurta / Kameez Length Vertical Guide Line */}
-          <line
-            x1="100"
-            y1="76"
-            x2="100"
-            y2="280"
-            onClick={() => handleRegionClick('kameezLength')}
-            onMouseEnter={() => setHoveredRegion('length')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('length', 'kameez', 'shirt', 'kurta')
-                ? 'stroke-[#7E153A] stroke-[5px]'
-                : 'stroke-gray-300 stroke-2 stroke-dashed hover:stroke-red-300'
-            }`}
-            strokeDasharray={
-              isFieldActive('length', 'kameez', 'shirt', 'kurta')
-                ? 'none'
-                : '3 3'
-            }
-          />
-
-          {/* 10. Lower Legs: Shalwar / Trouser */}
-          <path
-            d={
-              isMale
-                ? 'M 62 230 L 66 365 M 138 230 L 134 365'
-                : 'M 68 230 L 70 360 M 132 230 L 130 360'
-            }
-            onClick={() => handleRegionClick('trouserLength')}
-            onMouseEnter={() => setHoveredRegion('trouser')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('trouser', 'shalwar', 'bottom', 'inseam', 'asan')
-                ? 'stroke-[#7E153A] stroke-[5px]'
-                : 'stroke-gray-300 stroke-2 hover:stroke-red-300'
-            }`}
-          />
-
-          {/* 11. Bottom Opening (Paicha) Line */}
-          <line
-            x1="56"
-            y1="365"
-            x2="144"
-            y2="365"
-            onClick={() => handleRegionClick('ankle')}
-            onMouseEnter={() => setHoveredRegion('paicha')}
-            onMouseLeave={() => setHoveredRegion(null)}
-            className={`transition-all duration-300 cursor-pointer ${
-              isFieldActive('paicha', 'ankle', 'bottom')
-                ? 'stroke-[#7E153A] stroke-[6px]'
-                : 'stroke-gray-300 stroke-2 hover:stroke-red-300'
-            }`}
-            strokeLinecap="round"
-          />
-
-          {/* ── REALISTIC ANIMATED MEASURING TAPE OVERLAY ── */}
-          {/* Active Yellow Tailor Measuring Tape Ribbon */}
-          {guide.direction === 'horizontal' && (
-            <g className="animate-in fade-in zoom-in-95 duration-200">
-              <rect
-                x={guide.tapeCoords.x1}
-                y={guide.tapeCoords.y1 - 4}
-                width={Math.max(10, guide.tapeCoords.x2 - guide.tapeCoords.x1)}
-                height="8"
-                rx="2"
-                fill="url(#measuringTapePattern)"
-                stroke="#B45309"
-                strokeWidth="1"
-                className="drop-shadow-md"
-              />
-              {/* Magnetic Start & End Pins with Concentric Pulsing Radar */}
-              <circle
-                cx={guide.tapeCoords.x1}
-                cy={guide.tapeCoords.y1}
-                r="4"
-                className="fill-[#7E153A] stroke-white stroke-2"
-              />
-              <circle
-                cx={guide.tapeCoords.x2}
-                cy={guide.tapeCoords.y2}
-                r="4"
-                className="fill-[#7E153A] stroke-white stroke-2"
-              />
-              <circle
-                cx={guide.tapeCoords.x2}
-                cy={guide.tapeCoords.y2}
-                r="9"
-                className="stroke-[#7E153A] fill-none animate-ping opacity-75"
-              />
-            </g>
-          )}
-
-          {guide.direction === 'vertical' && (
-            <g className="animate-in fade-in zoom-in-95 duration-200">
-              <rect
-                x={guide.tapeCoords.x1 - 4}
-                y={guide.tapeCoords.y1}
-                width="8"
-                height={Math.max(10, guide.tapeCoords.y2 - guide.tapeCoords.y1)}
-                rx="2"
-                fill="url(#measuringTapePattern)"
-                stroke="#B45309"
-                strokeWidth="1"
-                className="drop-shadow-md"
-              />
-              {/* Start & End Anchor Pins */}
-              <circle
-                cx={guide.tapeCoords.x1}
-                cy={guide.tapeCoords.y1}
-                r="4"
-                className="fill-[#7E153A] stroke-white stroke-2"
-              />
-              <circle
-                cx={guide.tapeCoords.x2}
-                cy={guide.tapeCoords.y2}
-                r="4"
-                className="fill-[#7E153A] stroke-white stroke-2"
-              />
-              <circle
-                cx={guide.tapeCoords.x2}
-                cy={guide.tapeCoords.y2}
-                r="9"
-                className="stroke-[#7E153A] fill-none animate-ping opacity-75"
-              />
-            </g>
-          )}
-
-          {guide.direction === 'circumference' && (
-            <g className="animate-in fade-in zoom-in-95 duration-200">
-              {/* Wrapping Circumferential Tape Ribbon */}
-              <ellipse
-                cx={guide.tapeCoords.labelX}
-                cy={guide.tapeCoords.y1}
-                rx={Math.max(
-                  20,
-                  (guide.tapeCoords.x2 - guide.tapeCoords.x1) / 2
-                )}
-                ry="8"
-                fill="none"
-                stroke="url(#measuringTapePattern)"
-                strokeWidth="6"
-                strokeDasharray="4 2"
-                className="drop-shadow-md animate-pulse"
-              />
-              <circle
-                cx={guide.tapeCoords.labelX}
-                cy={guide.tapeCoords.y1}
-                r="5"
-                className="fill-[#7E153A] stroke-white stroke-2"
-              />
-              <circle
-                cx={guide.tapeCoords.labelX}
-                cy={guide.tapeCoords.y1}
-                r="10"
-                className="stroke-[#7E153A] fill-none animate-ping opacity-75"
-              />
-            </g>
-          )}
-        </svg>
-
-        {/* ── Active Floating Zone Chip ── */}
-        <div className="absolute bottom-3 inset-x-3 bg-white/95 backdrop-blur-md rounded-2xl p-2.5 border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 z-10">
-          <div className="min-w-0">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400 block truncate">
-              Active Measurement Zone
+        {/* Subtle 360° Orbit Hint (auto-hides once user drags) */}
+        {webglAvailable && !hasOrbited && (
+          <div className="absolute bottom-2.5 inset-x-0 flex justify-center pointer-events-none z-10">
+            <span className="text-[9.5px] font-semibold text-stone-600 bg-white/80 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-stone-200/70">
+              Drag to rotate 360° · Tap zone to inspect
             </span>
-            <span className="text-xs font-extrabold text-[#7E153A] truncate block">
-              {guide.title}{' '}
-              <span className="text-[10px] text-gray-500 font-normal">
-                ({guide.urduTitle})
-              </span>
+          </div>
+        )}
+      </div>
+
+      {/* ── Quick-Jump Body Zone Selector Chips ── */}
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+        {quickZoneKeys.map((zKey) => {
+          const item = MEASUREMENT_ZONES[zKey];
+          const isCurrent = activeZone === zKey;
+          return (
+            <button
+              key={zKey}
+              type="button"
+              onClick={() => handleZonePick(zKey)}
+              className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 border ${
+                isCurrent
+                  ? 'bg-[#7E153A] text-white border-[#7E153A] shadow-2xs'
+                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-300 hover:text-gray-900'
+              }`}
+            >
+              {item.shortLabel}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Active Measurement Instruction Card ── */}
+      <div className="bg-white rounded-xl p-3 border border-gray-200/90 shadow-2xs space-y-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="text-xs font-extrabold text-[#7E153A] leading-snug">
+              {zoneSpec.title}
+            </span>
+            <span className="text-[11px] text-gray-500 font-medium">
+              ({zoneSpec.urduTitle})
             </span>
           </div>
 
           <div className="w-6 h-6 rounded-full bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
-            {guide.direction === 'horizontal' ? (
-              <MoveHorizontal size={13} />
-            ) : guide.direction === 'vertical' ? (
-              <MoveVertical size={13} />
+            {zoneSpec.direction === 'horizontal' ? (
+              <MoveHorizontal size={12} />
+            ) : zoneSpec.direction === 'vertical' ? (
+              <MoveVertical size={12} />
             ) : (
-              <Ruler size={13} />
+              <Ruler size={12} />
             )}
           </div>
         </div>
+
+        <p className="text-[11px] text-gray-600 leading-relaxed">
+          {zoneSpec.instruction}
+        </p>
+
+        {onOpenGuideModal && (
+          <button
+            type="button"
+            onClick={onOpenGuideModal}
+            className="pt-0.5 text-[11px] font-bold text-[#7E153A] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          >
+            <BookOpen size={11} /> Full Measuring Guide
+          </button>
+        )}
       </div>
     </div>
+  );
+}
+
+function FallbackSilhouetteSVG({
+  activeZone,
+  isMale,
+  onSelectZone,
+}: {
+  activeZone: MeasurementZoneKey;
+  isMale: boolean;
+  onSelectZone: (z: MeasurementZoneKey) => void;
+}) {
+  const tapeY: Record<MeasurementZoneKey, number> = {
+    neck: 62,
+    gala: 82,
+    shoulder: 78,
+    chest: 112,
+    bust: 112,
+    armhole: 102,
+    waist: 150,
+    waist_bottom: 168,
+    hip: 186,
+    seat: 186,
+    sleeve: 135,
+    cuff: 188,
+    length: 165,
+    thigh: 225,
+    knee: 278,
+    trouser: 265,
+    paicha: 338,
+  };
+  const y = tapeY[activeZone] || 112;
+
+  return (
+    <svg
+      viewBox="0 0 200 370"
+      className="w-full h-full p-4"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Dress form silhouette fallback when WebGL is disabled */}
+      <rect x="94" y="42" width="12" height="16" rx="3" fill="#4A2E1E" />
+      <path
+        d={
+          isMale
+            ? 'M58 76 Q100 66 142 76 L136 150 L138 196 Q100 204 62 196 L64 150 Z'
+            : 'M66 78 Q100 68 134 78 Q138 114 126 150 Q142 186 136 200 Q100 208 64 200 Q58 186 74 150 Q62 114 66 78 Z'
+        }
+        fill="#EFE7DB"
+        stroke="#B8AA96"
+        strokeWidth="2"
+        onClick={() => onSelectZone(isMale ? 'chest' : 'bust')}
+        className="cursor-pointer"
+      />
+      <line
+        x1="78"
+        y1="202"
+        x2="78"
+        y2="342"
+        stroke="#D4C9BA"
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <line
+        x1="122"
+        y1="202"
+        x2="122"
+        y2="342"
+        stroke="#D4C9BA"
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <line
+        x1="56"
+        y1={y}
+        x2="144"
+        y2={y}
+        stroke="#FACC15"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="100"
+        cy={y}
+        r="5"
+        fill="#7E153A"
+        stroke="#FFFFFF"
+        strokeWidth="2"
+      />
+    </svg>
   );
 }

@@ -5240,7 +5240,10 @@ function NewOrderContent() {
                   <div className="flex bg-gray-200/70 p-1 rounded-xl w-full sm:w-auto">
                     <button
                       type="button"
-                      onClick={() => setActiveTab('shirt')}
+                      onClick={() => {
+                        setActiveTab('shirt');
+                        setActiveField('bust');
+                      }}
                       className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
                         activeTab === 'shirt'
                           ? 'bg-white text-[#7E153A] shadow-xs'
@@ -5262,7 +5265,10 @@ function NewOrderContent() {
                     {hasTrouser && (
                       <button
                         type="button"
-                        onClick={() => setActiveTab('trouser')}
+                        onClick={() => {
+                          setActiveTab('trouser');
+                          setActiveField('trouser_length');
+                        }}
                         className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
                           activeTab === 'trouser'
                             ? 'bg-white text-[#7E153A] shadow-xs'
@@ -5768,7 +5774,7 @@ function NewOrderContent() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-2 bg-white rounded-xl border border-gray-100 sticky top-20">
+                  <div className="flex flex-col items-center justify-center p-2.5 bg-white rounded-2xl border border-gray-100 sticky top-20">
                     <BodyDiagram
                       activeField={activeField}
                       gender={gender}
@@ -5782,7 +5788,23 @@ function NewOrderContent() {
                               ? 'men_suit'
                               : 'women_suit'
                       }
-                      onSelectField={(f) => setActiveField(f)}
+                      onSelectField={(f) => {
+                        setActiveField(f);
+                        const lowerFields = new Set([
+                          'trouser_length',
+                          'waist_bottom',
+                          'hip_bottom',
+                          'thigh',
+                          'knee',
+                          'bottom_opening',
+                        ]);
+                        if (hasTrouser && lowerFields.has(f)) {
+                          setActiveTab('trouser');
+                        } else {
+                          setActiveTab('shirt');
+                        }
+                      }}
+                      onOpenGuideModal={() => setShowHowToMeasure(true)}
                     />
                   </div>
                 </div>
