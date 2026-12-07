@@ -17,10 +17,12 @@ import {
   User,
   ShieldCheck,
   Printer,
+  Download,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { downloadOrderPdf } from '@/lib/utils/order-pdf';
 
 export default function TailorOrderDetailPage() {
   const params = useParams();
@@ -175,7 +177,14 @@ export default function TailorOrderDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            onClick={() => downloadOrderPdf(order, { role: 'tailor' })}
+            variant="outline"
+            className="h-10 text-xs font-bold border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl cursor-pointer"
+          >
+            <Download size={15} className="mr-1.5" /> Download PDF
+          </Button>
           <Button
             onClick={() => window.print()}
             variant="outline"
@@ -358,6 +367,7 @@ export default function TailorOrderDetailPage() {
                 { label: 'Shoulder Width', val: measurements.shoulderWidth },
                 { label: 'Sleeve Length', val: measurements.sleeveLength },
                 { label: 'Armhole', val: measurements.armhole },
+                { label: 'Wrist / Cuff', val: measurements.wrist },
                 {
                   label: 'Neck Circumference',
                   val: measurements.neckCircumference,
@@ -365,24 +375,27 @@ export default function TailorOrderDetailPage() {
                 { label: 'Gala Depth', val: measurements.galaDepth },
                 { label: 'Trouser Length', val: measurements.trouserLength },
                 { label: 'Trouser Waist', val: measurements.trouserWaist },
+                { label: 'Seat / Ghera', val: measurements.seat },
                 { label: 'Thigh', val: measurements.thigh },
                 { label: 'Knee', val: measurements.knee },
                 { label: 'Ankle (Paicha)', val: measurements.ankle },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="bg-gray-50 hover:bg-red-50/40 p-3 rounded-2xl border border-gray-100 transition-colors flex flex-col justify-between"
-                >
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                    {item.label}
-                  </span>
-                  <span className="text-base font-black text-gray-900 font-mono mt-1">
-                    {item.val !== undefined && item.val !== null
-                      ? `${item.val}"`
-                      : '—'}
-                  </span>
-                </div>
-              ))}
+              ]
+                .filter((item) => item.val !== undefined && item.val !== null)
+                .map((item) => (
+                  <div
+                    key={item.label}
+                    className="bg-gray-50 hover:bg-red-50/40 p-3 rounded-2xl border border-gray-100 transition-colors flex flex-col justify-between"
+                  >
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      {item.label}
+                    </span>
+                    <span className="text-base font-black text-gray-900 font-mono mt-1">
+                      {item.val !== undefined && item.val !== null
+                        ? `${item.val}"`
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
         </div>

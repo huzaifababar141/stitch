@@ -181,8 +181,11 @@ export default function OrderTrackingPage() {
   const handleCancelOrder = async () => {
     const ok = await confirmDialog({
       title: 'Cancel this order?',
+      message: 'This action cannot be undone once your order is cancelled.',
       confirmText: 'Cancel Order',
+      cancelText: 'Keep Order',
       variant: 'destructive',
+      icon: 'alert',
     });
     if (!ok) return;
 
@@ -776,7 +779,6 @@ export default function OrderTrackingPage() {
                         'unit',
                       ].includes(key)
                   )
-                  .slice(0, 12)
                   .map(([key, val]) => {
                     const num = Number(val);
                     const formatted =

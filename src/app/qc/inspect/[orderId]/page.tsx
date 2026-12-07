@@ -221,24 +221,32 @@ export default function QCInspectPage() {
                 { label: 'Shoulder Width', val: measurements.shoulderWidth },
                 { label: 'Sleeve Length', val: measurements.sleeveLength },
                 { label: 'Armhole', val: measurements.armhole },
+                { label: 'Wrist / Cuff', val: measurements.wrist },
+                { label: 'Neck / Collar', val: measurements.neckCircumference },
                 { label: 'Gala Depth', val: measurements.galaDepth },
                 { label: 'Trouser Length', val: measurements.trouserLength },
+                { label: 'Trouser Waist', val: measurements.trouserWaist },
+                { label: 'Seat / Ghera', val: measurements.seat },
+                { label: 'Thigh', val: measurements.thigh },
+                { label: 'Knee', val: measurements.knee },
                 { label: 'Ankle (Paicha)', val: measurements.ankle },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="bg-gray-50 p-3 rounded-2xl border border-gray-100 flex flex-col justify-between"
-                >
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                    {item.label}
-                  </span>
-                  <span className="text-sm font-black text-gray-900 font-mono mt-1">
-                    {item.val !== undefined && item.val !== null
-                      ? `${item.val}"`
-                      : '—'}
-                  </span>
-                </div>
-              ))}
+              ]
+                .filter((item) => item.val !== undefined && item.val !== null)
+                .map((item) => (
+                  <div
+                    key={item.label}
+                    className="bg-gray-50 p-3 rounded-2xl border border-gray-100 flex flex-col justify-between"
+                  >
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      {item.label}
+                    </span>
+                    <span className="text-sm font-black text-gray-900 font-mono mt-1">
+                      {item.val !== undefined && item.val !== null
+                        ? `${item.val}"`
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
 

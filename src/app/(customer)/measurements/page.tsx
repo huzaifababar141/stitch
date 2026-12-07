@@ -728,7 +728,7 @@ export default function MeasurementsStudioPage() {
 
     try {
       // Build clean payload with numbers in inches
-      const categoryTag = `[Category:${selectedGarmentType}]`;
+      const categoryTag = `[Category:${selectedGarmentType}] [Garment:${formGarmentKey}]`;
       const finalNotes = formNotes.trim()
         ? `${categoryTag} ${formNotes.trim()}`
         : categoryTag;
@@ -767,10 +767,12 @@ export default function MeasurementsStudioPage() {
         delete payload.frontLength;
       } else if (selectedGarmentType === 'coat') {
         delete payload.galaDepth;
-        delete payload.trouserLength;
-        delete payload.knee;
-        delete payload.calf;
-        delete payload.trouserWaist;
+        if (formGarmentKey !== 'pant_coat') {
+          delete payload.trouserLength;
+          delete payload.knee;
+          delete payload.calf;
+          delete payload.trouserWaist;
+        }
       } else if (selectedGarmentType === 'men_suit') {
         delete payload.galaDepth;
         delete payload.hips;
@@ -1000,6 +1002,11 @@ export default function MeasurementsStudioPage() {
               },
               { key: 'sleeveLength', label: 'Sleeve Length', defaultVal: '25' },
               { key: 'armhole', label: 'Armhole Depth', defaultVal: '10' },
+              {
+                key: 'neckCircumference',
+                label: 'Collar / Neck Size',
+                defaultVal: '15.5',
+              },
               { key: 'wrist', label: 'Cuff Opening', defaultVal: '11.5' },
             ]
           : [
@@ -1638,6 +1645,7 @@ export default function MeasurementsStudioPage() {
                       &ldquo;
                       {profile.notes
                         .replace(/\[Category:[a-z_]+\]/g, '')
+                        .replace(/\[Garment:[a-z_]+\]/g, '')
                         .replace(/\[(Men|Women|Pant|Coat|Shalwar|Other)\]/g, '')
                         .trim()}
                       &rdquo;

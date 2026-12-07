@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   User,
   type Session,
@@ -109,9 +110,21 @@ export function useAuth() {
   const supabase = createClient();
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    updateState(null, false);
-    window.location.href = '/login';
+    await confirmDialog({
+      title: 'Sign out of Sui Dhagaa?',
+      message: 'You will need to sign in again to manage orders and profiles.',
+      confirmText: 'Logout',
+      cancelText: 'Cancel',
+      variant: 'destructive',
+      icon: 'logout',
+      loadingText: 'Logging out...',
+      loadingDescription: 'Closing your session securely...',
+      onConfirm: async () => {
+        await supabase.auth.signOut();
+        updateState(null, false);
+        window.location.href = '/login';
+      },
+    });
   };
 
   return {
