@@ -41,6 +41,15 @@ import { HowToMeasureModal } from '@/components/measurement-studio/HowToMeasureM
 import { SizeChartModal } from '@/components/measurement-studio/SizeChartModal';
 import { ValidationFeedback } from '@/components/measurement-studio/ValidationFeedback';
 import { FetchingDetailsModal } from '@/components/common/FetchingDetailsModal';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import {
   useMeasurementStudio,
   getProfileGarmentType,
@@ -104,6 +113,10 @@ function NewOrderContent() {
   const [parsing, setParsing] = useState(false);
   const [isFetchingModalOpen, setIsFetchingModalOpen] = useState(false);
   const [fetchSuccess, setFetchSuccess] = useState(false);
+  const [fetchErrorDialog, setFetchErrorDialog] = useState<{
+    open: boolean;
+    message: string;
+  }>({ open: false, message: '' });
   const [parsedProduct, setParsedProduct] = useState<any | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [manualTitle, setManualTitle] = useState('');
@@ -328,12 +341,6 @@ function NewOrderContent() {
       setBottomType('shalwar');
       setTrouserStyle('Classic Shalwar');
       setFitType('Regular Fit');
-      if (!manualTitle || manualTitle === 'Mahay Lawn 3-Piece') {
-        setManualTitle("Men's Traditional Shalwar Kameez");
-      }
-      if (!manualBrand || manualBrand === 'Sana Safinaz') {
-        setManualBrand('J. (Junaid Jamshed)');
-      }
     } else {
       setGarmentType('full_suit');
       setCollarStyle('Band Collar');
@@ -348,12 +355,6 @@ function NewOrderContent() {
       setBottomType('trouser');
       setTrouserStyle('Straight Trouser');
       setFitType('Regular Fit');
-      if (!manualTitle || manualTitle === "Men's Traditional Shalwar Kameez") {
-        setManualTitle('Mahay Lawn 3-Piece');
-      }
-      if (!manualBrand || manualBrand === 'J. (Junaid Jamshed)') {
-        setManualBrand('Sana Safinaz');
-      }
     }
   };
 
@@ -752,27 +753,11 @@ function NewOrderContent() {
       });
       return false;
     }
-    if (!manualTitle || manualTitle.trim().length < 2) {
+    if (!parsedProduct && (!manualTitle || manualTitle.trim().length < 2)) {
       toast({
-        title: 'Suit Title Required',
-        description: 'Please specify the name or title of the suit/dress.',
-        variant: 'destructive',
-      });
-      return false;
-    }
-    if (!manualBrand || manualBrand.trim().length < 2) {
-      toast({
-        title: 'Brand Required',
+        title: 'Product Details Required',
         description:
-          'Please specify the brand or store of the unstitched fabric.',
-        variant: 'destructive',
-      });
-      return false;
-    }
-    if (!manualPrice || manualPrice <= 0 || isNaN(manualPrice)) {
-      toast({
-        title: 'Valid Retail Price Required',
-        description: 'Please provide a valid numeric fabric retail price.',
+          'Please paste an online store link to fetch details, or select a fabric from our stock.',
         variant: 'destructive',
       });
       return false;
@@ -988,8 +973,12 @@ function NewOrderContent() {
   };
 
   // Handle URL Link Parsing
-  const handleParseUrl = async () => {
-    if (!productUrl.trim()) {
+  const handleParseUrl = async (overrideUrl?: string) => {
+    const targetUrl = (
+      typeof overrideUrl === 'string' ? overrideUrl : productUrl
+    ).trim();
+
+    if (!targetUrl) {
       toast({
         title: 'URL Required',
         description: 'Please paste a link to an unstitched Pakistani suit.',
@@ -1014,7 +1003,7 @@ function NewOrderContent() {
       const res = await fetch('/api/products/parse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: productUrl.trim() }),
+        body: JSON.stringify({ url: targetUrl }),
       });
 
       if (res.ok) {
@@ -1063,7 +1052,7 @@ function NewOrderContent() {
           }
         }
 
-        // 3. Set Manual Title, Brand, Price, Fabric, and Images
+        // 3. Set Title, Brand, Price, Fabric, and Images
         setParsedProduct(prod);
         setSelectedImageIndex(0);
         setManualTitle(prod.name || prod.title || 'Unstitched Suit');
@@ -1092,26 +1081,227 @@ function NewOrderContent() {
         });
       } else {
         setIsFetchingModalOpen(false);
-        const errorJson = await res.json().catch(() => null);
-        const errMsg =
-          errorJson?.message ||
-          errorJson?.error?.message ||
-          'Link attached to order. You can fine-tune fabric details.';
-        toast({
-          title: 'Direct Link Saved',
-          description: errMsg,
+        setFetchErrorDialog({
+          open: true,
+          message:
+            'This website does not allow automatic link fetching or the product details could not be loaded. Please choose a fabric from our in-house stock instead.',
         });
       }
-    } catch (err) {
+    } catch {
       setIsFetchingModalOpen(false);
-      toast({
-        title: 'Direct Link Saved',
-        description: 'Link attached to order.',
+      setFetchErrorDialog({
+        open: true,
+        message:
+          'Unable to fetch details due to an internet connection issue or store restriction. You can select a fabric from our in-house stock instead.',
       });
     } finally {
       setParsing(false);
       setIsFetchingModalOpen(false);
     }
+  };
+
+  const getActiveCustomFields = () => {
+    const upper =
+      gender === 'male'
+        ? garmentType === 'pant_coat'
+          ? [
+              {
+                id: 'shirt_length',
+                name: 'Coat / Jacket Length',
+                defaultVal: '30',
+              },
+              {
+                id: 'bust',
+                name: 'Chest Width (Over Shirt)',
+                defaultVal: '40',
+              },
+              { id: 'waist', name: 'Coat Waist', defaultVal: '36' },
+              {
+                id: 'shoulder',
+                name: 'Shoulder (Teera)',
+                defaultVal: '18.5',
+              },
+              {
+                id: 'sleeve_length',
+                name: 'Coat Sleeve Length',
+                defaultVal: '25',
+              },
+              { id: 'armhole', name: 'Armhole / Bicep', defaultVal: '9.5' },
+              { id: 'neck', name: 'Collar / Neck Size', defaultVal: '16' },
+              { id: 'cuff', name: 'Sleeve Cuff Opening', defaultVal: '5.5' },
+            ]
+          : [
+              {
+                id: 'shirt_length',
+                name:
+                  garmentType === 'waistcoat'
+                    ? 'Waist Coat Length'
+                    : 'Kurta / Kameez Length',
+                defaultVal: garmentType === 'waistcoat' ? '28' : '42',
+              },
+              { id: 'bust', name: 'Chest Width', defaultVal: '40' },
+              { id: 'waist', name: 'Waist', defaultVal: '36' },
+              { id: 'neck', name: 'Collar / Neck Size', defaultVal: '15' },
+              { id: 'shoulder', name: 'Shoulder (Teera)', defaultVal: '18' },
+              ...(hasSleeves
+                ? [
+                    {
+                      id: 'sleeve_length',
+                      name: 'Sleeve Length',
+                      defaultVal: '24',
+                    },
+                    {
+                      id: 'armhole',
+                      name: 'Bicep / Armhole',
+                      defaultVal: '9',
+                    },
+                    {
+                      id: 'cuff',
+                      name: 'Wrist / Cuff Opening',
+                      defaultVal: '9.5',
+                    },
+                  ]
+                : [
+                    {
+                      id: 'armhole',
+                      name: 'Armhole Opening',
+                      defaultVal: '9.5',
+                    },
+                  ]),
+            ]
+        : [
+            {
+              id: 'shirt_length',
+              name:
+                garmentType === 'frock_maxi'
+                  ? 'Frock Length'
+                  : garmentType === 'kameez_only'
+                    ? 'Shirt Length'
+                    : 'Kameez Length',
+              defaultVal: garmentType === 'frock_maxi' ? '48' : '42',
+            },
+            { id: 'bust', name: 'Chest / Bust', defaultVal: '38' },
+            { id: 'waist', name: 'Waist', defaultVal: '32' },
+            { id: 'hip', name: 'Hips', defaultVal: '40' },
+            { id: 'shoulder', name: 'Shoulder Width', defaultVal: '14.5' },
+            ...(hasSleeves
+              ? [
+                  {
+                    id: 'sleeve_length',
+                    name: 'Sleeve Length',
+                    defaultVal:
+                      womenSleeveLength === 'Half sleeve'
+                        ? '11'
+                        : womenSleeveLength === 'Three Quarter'
+                          ? '17'
+                          : '22',
+                  },
+                ]
+              : []),
+            { id: 'armhole', name: 'Armhole', defaultVal: '8.5' },
+            { id: 'gala_depth', name: 'Neck Depth (Gala)', defaultVal: '6.5' },
+          ];
+
+    const lower = !hasTrouser
+      ? []
+      : gender === 'male'
+        ? garmentType === 'pant_coat'
+          ? [
+              { id: 'trouser_length', name: 'Pant Length', defaultVal: '40' },
+              { id: 'waist_bottom', name: 'Pant Waist', defaultVal: '34' },
+              {
+                id: 'bottom_opening',
+                name: 'Bottom Opening (Hem)',
+                defaultVal: '15.5',
+              },
+              { id: 'hip_bottom', name: 'Hips / Seat', defaultVal: '40' },
+              { id: 'thigh', name: 'Thigh Width', defaultVal: '24' },
+              { id: 'knee', name: 'Knee Width', defaultVal: '18' },
+            ]
+          : bottomType === 'shalwar'
+            ? [
+                {
+                  id: 'trouser_length',
+                  name: 'Shalwar Length',
+                  defaultVal: '40',
+                },
+                {
+                  id: 'waist_bottom',
+                  name: 'Shalwar Waist / Belt',
+                  defaultVal: '34',
+                },
+                {
+                  id: 'bottom_opening',
+                  name: 'Paicha (Bottom Opening)',
+                  defaultVal: '16',
+                },
+                {
+                  id: 'hip_bottom',
+                  name: 'Ghera / Seat Width',
+                  defaultVal: '24',
+                },
+                { id: 'thigh', name: 'Inseam / Asan Depth', defaultVal: '34' },
+              ]
+            : [
+                {
+                  id: 'trouser_length',
+                  name: 'Trouser Length',
+                  defaultVal: '40',
+                },
+                {
+                  id: 'waist_bottom',
+                  name: 'Trouser Waist',
+                  defaultVal: '34',
+                },
+                {
+                  id: 'bottom_opening',
+                  name: 'Paicha (Bottom Opening)',
+                  defaultVal: '16',
+                },
+                { id: 'hip_bottom', name: 'Hips / Seat', defaultVal: '40' },
+                { id: 'thigh', name: 'Thigh Width', defaultVal: '24' },
+              ]
+        : bottomType === 'shalwar'
+          ? [
+              {
+                id: 'trouser_length',
+                name: 'Shalwar Length',
+                defaultVal: '39',
+              },
+              {
+                id: 'waist_bottom',
+                name: 'Inseam / Asan Depth',
+                defaultVal: '32',
+              },
+              {
+                id: 'bottom_opening',
+                name: 'Paicha (Bottom Opening)',
+                defaultVal: '15',
+              },
+              {
+                id: 'hip_bottom',
+                name: 'Ghera / Seat Width',
+                defaultVal: '26',
+              },
+            ]
+          : [
+              {
+                id: 'trouser_length',
+                name: 'Trouser Length',
+                defaultVal: '39',
+              },
+              { id: 'waist_bottom', name: 'Trouser Waist', defaultVal: '30' },
+              {
+                id: 'bottom_opening',
+                name: 'Ankle Opening (Paicha)',
+                defaultVal: '14',
+              },
+              { id: 'hip_bottom', name: 'Hips / Seat', defaultVal: '42' },
+              { id: 'thigh', name: 'Thigh', defaultVal: '23' },
+              { id: 'knee', name: 'Knee', defaultVal: '16' },
+            ];
+
+    return { upper, lower };
   };
 
   // Relevant saved measurement profiles for current order garment
@@ -1212,6 +1402,15 @@ function NewOrderContent() {
       setCurrentStep(5);
       return;
     }
+
+    const confirmed = await confirmDialog({
+      title: 'Confirm & Place Order?',
+      message: `Total payable: PKR ${grandTotal.toLocaleString()}. Your order will be sent to our workshop for master tailor allocation.`,
+      confirmText: 'Place Order',
+      cancelText: 'Review Again',
+      icon: 'help',
+    });
+    if (!confirmed) return;
 
     setSubmittingOrder(true);
     const uploadedDesignUrls: string[] = [];
@@ -1410,10 +1609,20 @@ function NewOrderContent() {
       ) {
         payload.measurementProfileId = selectedProfileId;
       } else {
-        payload.customMeasurements = {
-          ...measurements,
-          unit,
-        };
+        const { upper, lower } = getActiveCustomFields();
+        const filteredCustom: Record<string, string> = { unit };
+        [...upper, ...lower].forEach((field) => {
+          const val = measurements[field.id];
+          if (val !== undefined && val !== '') {
+            filteredCustom[field.id] = val;
+          } else {
+            filteredCustom[field.id] =
+              unit === 'cm'
+                ? (parseFloat(field.defaultVal) * 2.54).toFixed(1)
+                : field.defaultVal;
+          }
+        });
+        payload.customMeasurements = filteredCustom;
       }
 
       // 4. Delivery Address
@@ -1732,13 +1941,6 @@ function NewOrderContent() {
                               }
                             } else if (g.key === 'pant_coat') {
                               setBottomType('trouser');
-                              if (
-                                !manualTitle ||
-                                manualTitle ===
-                                  "Men's Traditional Shalwar Kameez"
-                              ) {
-                                setManualTitle("Men's Formal Pent Coat");
-                              }
                             }
                           }}
                           className={`relative rounded-xl sm:rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between overflow-hidden group ${
@@ -1838,7 +2040,8 @@ function NewOrderContent() {
               {/* URL Input Box */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-gray-700 block">
-                  Or Paste Online Store Link (Optional)
+                  Paste Online Store Link{' '}
+                  <span className="text-[#7E153A]">*</span>
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1 min-w-0">
@@ -1851,6 +2054,20 @@ function NewOrderContent() {
                       }
                       value={productUrl}
                       onChange={(e) => setProductUrl(e.target.value)}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData.getData('text').trim();
+                        if (/^https?:\/\/\S+/i.test(pasted)) {
+                          e.preventDefault();
+                          setProductUrl(pasted);
+                          void handleParseUrl(pasted);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleParseUrl();
+                        }
+                      }}
                       className="h-11 text-xs bg-gray-50/60 rounded-xl pr-10 border-gray-200"
                     />
                     <Link2
@@ -1859,7 +2076,8 @@ function NewOrderContent() {
                     />
                   </div>
                   <Button
-                    onClick={handleParseUrl}
+                    type="button"
+                    onClick={() => void handleParseUrl()}
                     disabled={parsing}
                     className="h-11 px-5 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0 w-full sm:w-auto"
                   >
@@ -1872,7 +2090,7 @@ function NewOrderContent() {
                 </div>
               </div>
 
-              {/* Manual / Overwrite Details */}
+              {/* Fetched / Locked Product Details */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-gray-700">
@@ -1880,11 +2098,12 @@ function NewOrderContent() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="e.g. Mahay Lawn 3-Piece"
+                    placeholder="Auto-filled after fetching link"
                     value={manualTitle}
-                    onChange={(e) => setManualTitle(e.target.value)}
-                    className="h-10 text-xs rounded-xl border-gray-200"
-                    required
+                    readOnly
+                    tabIndex={-1}
+                    aria-readonly="true"
+                    className="h-10 text-xs rounded-xl border-gray-200 bg-gray-100/80 text-gray-700 cursor-not-allowed pointer-events-none"
                   />
                 </div>
 
@@ -1894,11 +2113,12 @@ function NewOrderContent() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="e.g. Sana Safinaz"
+                    placeholder="Auto-filled after fetching link"
                     value={manualBrand}
-                    onChange={(e) => setManualBrand(e.target.value)}
-                    className="h-10 text-xs rounded-xl border-gray-200"
-                    required
+                    readOnly
+                    tabIndex={-1}
+                    aria-readonly="true"
+                    className="h-10 text-xs rounded-xl border-gray-200 bg-gray-100/80 text-gray-700 cursor-not-allowed pointer-events-none"
                   />
                 </div>
 
@@ -1908,16 +2128,13 @@ function NewOrderContent() {
                     <span className="text-[#7E153A]">*</span>
                   </label>
                   <Input
-                    type="number"
-                    placeholder="4850"
-                    value={manualPrice === '' ? '' : manualPrice}
-                    onChange={(e) =>
-                      setManualPrice(
-                        e.target.value === '' ? '' : Number(e.target.value)
-                      )
-                    }
-                    className="h-10 text-xs rounded-xl border-gray-200 font-mono"
-                    required
+                    type="text"
+                    placeholder="Auto-filled after fetching link"
+                    value={manualPrice === '' ? '' : String(manualPrice)}
+                    readOnly
+                    tabIndex={-1}
+                    aria-readonly="true"
+                    className="h-10 text-xs rounded-xl border-gray-200 font-mono bg-gray-100/80 text-gray-700 cursor-not-allowed pointer-events-none"
                   />
                 </div>
 
@@ -1927,10 +2144,12 @@ function NewOrderContent() {
                   </label>
                   <Input
                     type="text"
-                    placeholder="e.g. Lawn / Cotton / Chiffon"
+                    placeholder="Auto-filled after fetching link"
                     value={manualFabric}
-                    onChange={(e) => setManualFabric(e.target.value)}
-                    className="h-10 text-xs rounded-xl border-gray-200"
+                    readOnly
+                    tabIndex={-1}
+                    aria-readonly="true"
+                    className="h-10 text-xs rounded-xl border-gray-200 bg-gray-100/80 text-gray-700 cursor-not-allowed pointer-events-none"
                   />
                 </div>
               </div>
@@ -5328,160 +5547,7 @@ function NewOrderContent() {
                     <div className="grid grid-cols-2 gap-x-3 sm:gap-x-8 gap-y-3.5 sm:gap-y-6 w-full">
                       {activeTab === 'shirt' && (
                         <>
-                          {(gender === 'male'
-                            ? garmentType === 'pant_coat'
-                              ? [
-                                  {
-                                    id: 'shirt_length',
-                                    name: 'Coat / Jacket Length',
-                                    defaultVal: '30',
-                                  },
-                                  {
-                                    id: 'bust',
-                                    name: 'Chest Width (Over Shirt)',
-                                    defaultVal: '40',
-                                  },
-                                  {
-                                    id: 'waist',
-                                    name: 'Coat Waist',
-                                    defaultVal: '36',
-                                  },
-                                  {
-                                    id: 'shoulder',
-                                    name: 'Shoulder (Teera)',
-                                    defaultVal: '18.5',
-                                  },
-                                  {
-                                    id: 'sleeve_length',
-                                    name: 'Coat Sleeve Length',
-                                    defaultVal: '25',
-                                  },
-                                  {
-                                    id: 'armhole',
-                                    name: 'Armhole / Bicep',
-                                    defaultVal: '9.5',
-                                  },
-                                  {
-                                    id: 'neck',
-                                    name: 'Collar / Neck Size',
-                                    defaultVal: '16',
-                                  },
-                                  {
-                                    id: 'cuff',
-                                    name: 'Sleeve Cuff Opening',
-                                    defaultVal: '5.5',
-                                  },
-                                ]
-                              : [
-                                  {
-                                    id: 'shirt_length',
-                                    name:
-                                      garmentType === 'waistcoat'
-                                        ? 'Waist Coat Length'
-                                        : 'Kurta / Kameez Length',
-                                    defaultVal:
-                                      garmentType === 'waistcoat' ? '28' : '42',
-                                  },
-                                  {
-                                    id: 'bust',
-                                    name: 'Chest Width',
-                                    defaultVal: '40',
-                                  },
-                                  {
-                                    id: 'waist',
-                                    name: 'Waist',
-                                    defaultVal: '36',
-                                  },
-                                  {
-                                    id: 'neck',
-                                    name: 'Collar / Neck Size',
-                                    defaultVal: '15',
-                                  },
-                                  {
-                                    id: 'shoulder',
-                                    name: 'Shoulder (Teera)',
-                                    defaultVal: '18',
-                                  },
-                                  ...(hasSleeves
-                                    ? [
-                                        {
-                                          id: 'sleeve_length',
-                                          name: 'Sleeve Length',
-                                          defaultVal: '24',
-                                        },
-                                        {
-                                          id: 'armhole',
-                                          name: 'Bicep / Armhole',
-                                          defaultVal: '9',
-                                        },
-                                        {
-                                          id: 'cuff',
-                                          name: 'Wrist / Cuff Opening',
-                                          defaultVal: '9.5',
-                                        },
-                                      ]
-                                    : [
-                                        {
-                                          id: 'armhole',
-                                          name: 'Armhole Opening',
-                                          defaultVal: '9.5',
-                                        },
-                                      ]),
-                                ]
-                            : [
-                                {
-                                  id: 'shirt_length',
-                                  name:
-                                    garmentType === 'frock_maxi'
-                                      ? 'Frock Length'
-                                      : garmentType === 'kameez_only'
-                                        ? 'Shirt Length'
-                                        : 'Kameez Length',
-                                  defaultVal:
-                                    garmentType === 'frock_maxi' ? '48' : '42',
-                                },
-                                {
-                                  id: 'bust',
-                                  name: 'Chest / Bust',
-                                  defaultVal: '38',
-                                },
-                                {
-                                  id: 'waist',
-                                  name: 'Waist',
-                                  defaultVal: '32',
-                                },
-                                { id: 'hip', name: 'Hips', defaultVal: '40' },
-                                {
-                                  id: 'shoulder',
-                                  name: 'Shoulder Width',
-                                  defaultVal: '14.5',
-                                },
-                                ...(hasSleeves
-                                  ? [
-                                      {
-                                        id: 'sleeve_length',
-                                        name: 'Sleeve Length',
-                                        defaultVal:
-                                          unit === 'inches'
-                                            ? womenSleeveLength ===
-                                              'Half sleeve'
-                                              ? '11'
-                                              : womenSleeveLength ===
-                                                  'Three Quarter'
-                                                ? '17'
-                                                : '22'
-                                            : womenSleeveLength ===
-                                                'Half sleeve'
-                                              ? '28'
-                                              : womenSleeveLength ===
-                                                  'Three Quarter'
-                                                ? '43'
-                                                : '56',
-                                      },
-                                    ]
-                                  : []),
-                              ]
-                          ).map((field) => (
+                          {getActiveCustomFields().upper.map((field) => (
                             <div
                               key={field.id}
                               className="space-y-1 sm:space-y-1.5"
@@ -5497,7 +5563,12 @@ function NewOrderContent() {
                                 type="number"
                                 step="0.5"
                                 value={
-                                  measurements[field.id] || field.defaultVal
+                                  measurements[field.id] ||
+                                  (unit === 'cm'
+                                    ? (
+                                        parseFloat(field.defaultVal) * 2.54
+                                      ).toFixed(1)
+                                    : field.defaultVal)
                                 }
                                 onFocus={() => setActiveField(field.id)}
                                 onChange={(e) =>
@@ -5587,136 +5658,7 @@ function NewOrderContent() {
 
                       {hasTrouser && activeTab === 'trouser' && (
                         <>
-                          {(gender === 'male'
-                            ? garmentType === 'pant_coat'
-                              ? [
-                                  {
-                                    id: 'trouser_length',
-                                    name: 'Pant Length',
-                                    defaultVal: '40',
-                                  },
-                                  {
-                                    id: 'waist_bottom',
-                                    name: 'Pant Waist',
-                                    defaultVal: '34',
-                                  },
-                                  {
-                                    id: 'bottom_opening',
-                                    name: 'Bottom Opening (Hem)',
-                                    defaultVal: '15.5',
-                                  },
-                                  {
-                                    id: 'hip_bottom',
-                                    name: 'Hips / Seat',
-                                    defaultVal: '40',
-                                  },
-                                  {
-                                    id: 'thigh',
-                                    name: 'Thigh Width',
-                                    defaultVal: '24',
-                                  },
-                                  {
-                                    id: 'knee',
-                                    name: 'Knee Width',
-                                    defaultVal: '18',
-                                  },
-                                ]
-                              : bottomType === 'shalwar'
-                                ? [
-                                    {
-                                      id: 'trouser_length',
-                                      name: 'Shalwar Length',
-                                      defaultVal: '40',
-                                    },
-                                    {
-                                      id: 'waist_bottom',
-                                      name: 'Inseam / Asan Depth',
-                                      defaultVal: '34',
-                                    },
-                                    {
-                                      id: 'bottom_opening',
-                                      name: 'Paicha (Bottom Opening)',
-                                      defaultVal: '16',
-                                    },
-                                    {
-                                      id: 'hip_bottom',
-                                      name: 'Ghera / Seat Width',
-                                      defaultVal: '24',
-                                    },
-                                  ]
-                                : [
-                                    {
-                                      id: 'trouser_length',
-                                      name: 'Trouser Length',
-                                      defaultVal: '40',
-                                    },
-                                    {
-                                      id: 'waist_bottom',
-                                      name: 'Trouser Waist',
-                                      defaultVal: '34',
-                                    },
-                                    {
-                                      id: 'bottom_opening',
-                                      name: 'Paicha (Bottom Opening)',
-                                      defaultVal: '16',
-                                    },
-                                    {
-                                      id: 'hip_bottom',
-                                      name: 'Hips / Seat',
-                                      defaultVal: '40',
-                                    },
-                                    {
-                                      id: 'thigh',
-                                      name: 'Thigh Width',
-                                      defaultVal: '24',
-                                    },
-                                  ]
-                            : bottomType === 'shalwar'
-                              ? [
-                                  {
-                                    id: 'trouser_length',
-                                    name: 'Shalwar Length',
-                                    defaultVal: '39',
-                                  },
-                                  {
-                                    id: 'waist_bottom',
-                                    name: 'Inseam / Asan Depth',
-                                    defaultVal: '32',
-                                  },
-                                  {
-                                    id: 'bottom_opening',
-                                    name: 'Paicha (Bottom Opening)',
-                                    defaultVal: '15',
-                                  },
-                                  {
-                                    id: 'hip_bottom',
-                                    name: 'Ghera / Seat Width',
-                                    defaultVal: '26',
-                                  },
-                                ]
-                              : [
-                                  {
-                                    id: 'trouser_length',
-                                    name: 'Trouser Length',
-                                    defaultVal: '39',
-                                  },
-                                  {
-                                    id: 'waist_bottom',
-                                    name: 'Trouser Waist',
-                                    defaultVal: '30',
-                                  },
-                                  {
-                                    id: 'bottom_opening',
-                                    name: 'Ankle Opening (Paicha)',
-                                    defaultVal: '14',
-                                  },
-                                  {
-                                    id: 'hip_bottom',
-                                    name: 'Hips / Seat',
-                                    defaultVal: '42',
-                                  },
-                                ]
-                          ).map((field) => (
+                          {getActiveCustomFields().lower.map((field) => (
                             <div
                               key={field.id}
                               className="space-y-1 sm:space-y-1.5"
@@ -5732,7 +5674,12 @@ function NewOrderContent() {
                                 type="number"
                                 step="0.5"
                                 value={
-                                  measurements[field.id] || field.defaultVal
+                                  measurements[field.id] ||
+                                  (unit === 'cm'
+                                    ? (
+                                        parseFloat(field.defaultVal) * 2.54
+                                      ).toFixed(1)
+                                    : field.defaultVal)
                                 }
                                 onFocus={() => setActiveField(field.id)}
                                 onChange={(e) =>
@@ -6415,6 +6362,50 @@ function NewOrderContent() {
         isOpen={showHowToMeasure}
         onClose={() => setShowHowToMeasure(false)}
       />
+
+      {/* Fallback Dialog when store link scraping fails or is blocked */}
+      <Dialog
+        open={fetchErrorDialog.open}
+        onOpenChange={(open) =>
+          setFetchErrorDialog((prev) => ({ ...prev, open }))
+        }
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader className="space-y-2">
+            <div className="w-10 h-10 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center">
+              <AlertCircle size={20} />
+            </div>
+            <DialogTitle className="text-base font-extrabold text-gray-900">
+              Could Not Fetch Product Details
+            </DialogTitle>
+            <DialogDescription className="text-xs text-gray-600 leading-relaxed">
+              {fetchErrorDialog.message}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setFetchErrorDialog((prev) => ({ ...prev, open: false }))
+              }
+              className="h-10 rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setFetchErrorDialog((prev) => ({ ...prev, open: false }));
+                router.push('/stock');
+              }}
+              className="h-10 rounded-xl text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <Boxes size={14} /> Select from Our Stock
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -12,8 +12,9 @@ import {
   MAX_DESIGN_PHOTO_COUNT,
 } from '@/lib/storage/r2';
 
-function genOrderNum() {
-  return 'ORD-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+export function genOrderNum(isInHouseStock: boolean = false): string {
+  const prefix = isInHouseStock ? 'STK' : 'ORD';
+  return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
 export async function calculateTotal(
@@ -153,54 +154,72 @@ export async function createOrder(customerId: string, data: any) {
 
   if (!measurement && data.customMeasurements) {
     const rawM = data.customMeasurements;
+    const isCm = rawM.unit === 'cm';
+    const parseIn = (...candidates: unknown[]): number | null => {
+      for (const c of candidates) {
+        if (c === null || c === undefined || c === '') continue;
+        const n = typeof c === 'number' ? c : parseFloat(String(c));
+        if (!isNaN(n) && n > 0) {
+          return isCm ? parseFloat((n / 2.54).toFixed(2)) : n;
+        }
+      }
+      return null;
+    };
+
+    const gType =
+      (data as any).garmentSubtype ||
+      (data.stylePreferences as any)?.garmentSubtype ||
+      data.garmentType ||
+      'full_suit';
+    const orderGender =
+      data.gender || data.stylePreferences?.gender || 'female';
+    const hasLower =
+      gType !== 'waistcoat' &&
+      gType !== 'kameez_only' &&
+      gType !== 'frock_maxi' &&
+      gType !== 'kurta_only';
+
+    const catTag =
+      gType === 'pant_coat' || gType === 'waistcoat'
+        ? '[Category:coat]'
+        : gType === 'trouser_only'
+          ? '[Category:pant_trouser]'
+          : orderGender === 'male'
+            ? '[Category:men_suit]'
+            : '[Category:women_suit]';
     const profileLabel =
-      (rawM.profileLabel && rawM.profileLabel.trim()) || 'Custom Fit Order';
+      (rawM.profileLabel && String(rawM.profileLabel).trim()) ||
+      'Custom Fit Order';
+
     measurement = await prisma.measurementProfile.create({
       data: {
         userId: customerId,
         label: profileLabel,
         isDefault: false,
-        chest: rawM.bust
-          ? parseFloat(rawM.bust)
-          : rawM.chest
-            ? parseFloat(rawM.chest)
+        notes: `${catTag} [Garment:${gType}]`,
+        chest: parseIn(rawM.bust, rawM.chest),
+        waist: parseIn(rawM.waist),
+        hips: parseIn(rawM.hip, rawM.hips),
+        shoulderWidth: parseIn(rawM.shoulder, rawM.shoulderWidth),
+        sleeveLength: parseIn(rawM.sleeve_length, rawM.sleeveLength),
+        kameezLength: parseIn(rawM.shirt_length, rawM.kameezLength),
+        armhole: parseIn(rawM.armhole),
+        neckCircumference: parseIn(rawM.neck, rawM.neckCircumference),
+        wrist: parseIn(rawM.cuff, rawM.wrist),
+        galaDepth:
+          orderGender === 'female'
+            ? parseIn(rawM.gala_depth, rawM.galaDepth)
             : null,
-        waist: rawM.waist ? parseFloat(rawM.waist) : null,
-        hips: rawM.hip
-          ? parseFloat(rawM.hip)
-          : rawM.hips
-            ? parseFloat(rawM.hips)
-            : null,
-        shoulderWidth: rawM.shoulder
-          ? parseFloat(rawM.shoulder)
-          : rawM.shoulderWidth
-            ? parseFloat(rawM.shoulderWidth)
-            : null,
-        sleeveLength: rawM.sleeve_length
-          ? parseFloat(rawM.sleeve_length)
-          : rawM.sleeveLength
-            ? parseFloat(rawM.sleeveLength)
-            : null,
-        kameezLength: rawM.shirt_length
-          ? parseFloat(rawM.shirt_length)
-          : rawM.kameezLength
-            ? parseFloat(rawM.kameezLength)
-            : null,
-        trouserLength: rawM.trouser_length
-          ? parseFloat(rawM.trouser_length)
-          : rawM.trouserLength
-            ? parseFloat(rawM.trouserLength)
-            : null,
-        trouserWaist: rawM.waist_bottom
-          ? parseFloat(rawM.waist_bottom)
-          : rawM.trouserWaist
-            ? parseFloat(rawM.trouserWaist)
-            : null,
-        ankle: rawM.bottom_opening
-          ? parseFloat(rawM.bottom_opening)
-          : rawM.ankle
-            ? parseFloat(rawM.ankle)
-            : null,
+        trouserLength: hasLower
+          ? parseIn(rawM.trouser_length, rawM.trouserLength)
+          : null,
+        trouserWaist: hasLower
+          ? parseIn(rawM.waist_bottom, rawM.trouserWaist)
+          : null,
+        ankle: hasLower ? parseIn(rawM.bottom_opening, rawM.ankle) : null,
+        seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
+        thigh: hasLower ? parseIn(rawM.thigh) : null,
+        knee: hasLower ? parseIn(rawM.knee) : null,
       },
     });
   }
@@ -301,7 +320,6 @@ export async function createOrder(customerId: string, data: any) {
     gender,
     garmentSubtype
   );
-  const orderNumber = genOrderNum();
 
   const fullStyleSnapshot = {
     ...style,
@@ -321,9 +339,10 @@ export async function createOrder(customerId: string, data: any) {
     fitType: data.stylePreferences?.fitType,
   };
 
-  // Resolve product ownership: if the ordered fabric belongs to a TailoringUnit,
-  // auto-route the order to that unit so its own darzi stitches it (while Super Admin still sees all orders).
+  // Resolve product ownership & fabric source before generating orderNumber:
+  // in-house stock fabric orders receive an STK- prefix and auto-route to the owning unit.
   let linkedUnitId: string | null = null;
+  let isInHouseStock = false;
   let productSnapshot: Record<string, unknown> = {};
   if (data.productId) {
     const product = await prisma.product.findUnique({
@@ -335,6 +354,7 @@ export async function createOrder(customerId: string, data: any) {
       },
     });
     if (product) {
+      isInHouseStock = product.parseSource === 'in_house';
       productSnapshot = {
         id: product.id,
         name: product.name,
@@ -347,12 +367,15 @@ export async function createOrder(customerId: string, data: any) {
           : null,
         unitId: product.unitId,
         unitName: product.unit?.name ?? null,
+        isInHouseStock,
       };
       if (product.unitId && product.unit?.isActive) {
         linkedUnitId = product.unitId;
       }
     }
   }
+
+  const orderNumber = genOrderNum(isInHouseStock);
 
   // Create Order
   const order = await prisma.order.create({
