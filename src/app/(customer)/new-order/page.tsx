@@ -31,8 +31,10 @@ import {
   Boxes,
   Upload,
   X,
+  Edit2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -80,6 +82,9 @@ import {
   PANT_COAT_STYLES,
   PANT_COAT_LAPELS,
   PANT_COAT_POCKETS,
+  MENS_CHEST_POCKETS,
+  MENS_SIDE_POCKETS,
+  MENS_BOTTOM_POCKETS,
   PANT_COAT_CUFFS,
   PANT_COAT_VENTS,
   PANT_COAT_TROUSER_DESIGNS,
@@ -151,7 +156,12 @@ function NewOrderContent() {
     'sleeveless' | 'full_sleeves'
   >('sleeveless');
   const [pocketStyle, setPocketStyle] = useState(
-    '1 Chest Pocket + 2 Side Pockets'
+    'Single Chest Pocket · Both Side Pockets (2) · Standard Side Pocket'
+  );
+  const [mensChestPocket, setMensChestPocket] = useState('Single Chest Pocket');
+  const [mensSidePocket, setMensSidePocket] = useState('Both Side Pockets (2)');
+  const [mensBottomPocket, setMensBottomPocket] = useState(
+    'Standard Side Pocket'
   );
   // Pant Coat Styles
   const [pantCoatActiveTab, setPantCoatActiveTab] = useState<
@@ -336,7 +346,12 @@ function NewOrderContent() {
       setCollarStyle('Plain Collar');
       setCuffStyle('Plain Sleeve');
       setSleeveStyle('Full Sleeve');
-      setPocketStyle('1 Chest Pocket + 2 Side Pockets');
+      setPocketStyle(
+        'Single Chest Pocket · Both Side Pockets (2) · Standard Side Pocket'
+      );
+      setMensChestPocket('Single Chest Pocket');
+      setMensSidePocket('Both Side Pockets (2)');
+      setMensBottomPocket('Standard Side Pocket');
       setDamanStyle('Straight');
       setBottomType('shalwar');
       setTrouserStyle('Classic Shalwar');
@@ -522,6 +537,9 @@ function NewOrderContent() {
     null
   );
   const [loadingAddresses, setLoadingAddresses] = useState(true);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [customLabel, setCustomLabel] = useState('Home');
   const [customFullName, setCustomFullName] = useState('');
   const [customPhone, setCustomPhone] = useState('');
   const [customAddressLine1, setCustomAddressLine1] = useState('');
@@ -724,6 +742,9 @@ function NewOrderContent() {
             if (style.collarStyle) setCollarStyle(style.collarStyle);
             if (style.sleeveStyle) setSleeveStyle(style.sleeveStyle);
             if (style.pocketStyle) setPocketStyle(style.pocketStyle);
+            if (style.chestPocket) setMensChestPocket(style.chestPocket);
+            if (style.sidePocket) setMensSidePocket(style.sidePocket);
+            if (style.shalwarPocket) setMensBottomPocket(style.shalwarPocket);
             if (style.damanStyle) setDamanStyle(style.damanStyle);
             if (style.trouserStyle) setTrouserStyle(style.trouserStyle);
             if (style.fitType) setFitType(style.fitType);
@@ -873,7 +894,96 @@ function NewOrderContent() {
     return true;
   };
 
+  const handleStartEditAddress = (addr: any) => {
+    setSelectedAddressId(addr.id);
+    setEditingAddressId(addr.id);
+    setCustomLabel(addr.label || 'Home');
+    setCustomFullName(addr.fullName || '');
+    setCustomPhone(addr.phone || '');
+    setCustomAddressLine1(addr.addressLine1 || '');
+    setCustomCity(addr.city || 'Lahore');
+    setCustomProvince(addr.province || 'Punjab');
+    setCustomLandmark(addr.landmark || '');
+  };
+
+  const handleSaveEditedAddress = async () => {
+    if (!editingAddressId) return;
+    if (!customFullName || customFullName.trim().length < 2) {
+      toast({
+        title: 'Recipient Name Required',
+        description: 'Please enter the recipient full name.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!customPhone || customPhone.trim().length < 10) {
+      toast({
+        title: 'Valid Phone Number Required',
+        description:
+          'Please provide a valid Pakistani contact number (e.g. 03001234567).',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!customAddressLine1 || customAddressLine1.trim().length < 5) {
+      toast({
+        title: 'Delivery Address Required',
+        description: 'Please enter your street address and house/flat number.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSavingAddress(true);
+    try {
+      const res = await fetch(`/api/users/addresses/${editingAddressId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          label: customLabel.trim() || 'Home',
+          fullName: customFullName.trim(),
+          phone: customPhone.trim(),
+          addressLine1: customAddressLine1.trim(),
+          city: customCity.trim(),
+          province: customProvince.trim(),
+          landmark: customLandmark.trim() || undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error?.message || 'Failed to update address');
+      }
+      const updated = json.data || json;
+      setSavedAddresses((prev) =>
+        prev.map((a) => (a.id === editingAddressId ? { ...a, ...updated } : a))
+      );
+      setEditingAddressId(null);
+      toast({
+        title: 'Address Updated',
+        description: 'Your saved delivery address has been updated.',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Update Failed',
+        description: err?.message || 'Could not update saved address.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
   const validateStep5 = (): boolean => {
+    if (editingAddressId) {
+      toast({
+        title: 'Unsaved Address Changes',
+        description:
+          'Please click "Save Address Changes" or "Cancel" before continuing.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
     if (selectedAddressId && selectedAddressId !== 'custom') {
       const exists = savedAddresses.some((a) => a.id === selectedAddressId);
       if (exists) return true;
@@ -1304,6 +1414,128 @@ function NewOrderContent() {
     return { upper, lower };
   };
 
+  const renderMensPocketPreferences = () => {
+    if (
+      gender !== 'male' ||
+      garmentType === 'pant_coat' ||
+      garmentType === 'waistcoat'
+    ) {
+      return null;
+    }
+
+    const groups = [
+      {
+        title: 'Chest Pocket',
+        urdu: 'سامنے کی جیب',
+        value: mensChestPocket,
+        onChange: setMensChestPocket,
+        options: MENS_CHEST_POCKETS,
+      },
+      {
+        title: 'Kameez Side Pockets',
+        urdu: 'قمیض کی سائیڈ جیبیں',
+        value: mensSidePocket,
+        onChange: setMensSidePocket,
+        options: MENS_SIDE_POCKETS,
+      },
+      ...(hasTrouser
+        ? [
+            {
+              title:
+                bottomType === 'shalwar' ? 'Shalwar Pocket' : 'Trouser Pocket',
+              urdu: bottomType === 'shalwar' ? 'شلوار کی جیب' : 'ٹراؤزر کی جیب',
+              value: mensBottomPocket,
+              onChange: setMensBottomPocket,
+              options: MENS_BOTTOM_POCKETS,
+            },
+          ]
+        : []),
+    ];
+
+    return (
+      <div className="space-y-4 border-t border-gray-100 pt-5 mt-5">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-gray-900">
+            <span>Pocket Preferences</span>
+            <span className="text-gray-300 font-normal">/</span>
+            <span
+              dir="rtl"
+              lang="ur"
+              className="font-urdu text-[13.5px] font-semibold text-[#7E153A]"
+            >
+              جیب کی تفصیلات
+            </span>
+          </div>
+          <p className="text-[11px] text-gray-500">
+            Confirm chest, kameez side, and{' '}
+            {bottomType === 'shalwar' ? 'shalwar' : 'trouser'} pocket choices
+            for your suit.
+          </p>
+        </div>
+
+        <div className="space-y-3.5">
+          {groups.map((group) => (
+            <div key={group.title} className="space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700">
+                <span>{group.title}</span>
+                <span className="text-gray-300 font-normal">/</span>
+                <span
+                  dir="rtl"
+                  lang="ur"
+                  className="font-urdu text-[12.5px] font-semibold text-[#7E153A]"
+                >
+                  {group.urdu}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {group.options.map((opt) => {
+                  const selected = group.value === opt.name;
+                  return (
+                    <button
+                      key={opt.name}
+                      type="button"
+                      onClick={() => group.onChange(opt.name)}
+                      className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start justify-between gap-2 ${
+                        selected
+                          ? 'border-[#7E153A] bg-red-50/30 ring-2 ring-[#7E153A]/15 shadow-xs'
+                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <span
+                          className={`text-xs font-bold block leading-snug ${
+                            selected ? 'text-[#7E153A]' : 'text-gray-900'
+                          }`}
+                        >
+                          {opt.name}
+                        </span>
+                        <span className="text-[10.5px] text-gray-500 block">
+                          {opt.subtitle}
+                        </span>
+                        <span
+                          dir="rtl"
+                          lang="ur"
+                          className="font-urdu text-[12px] font-semibold text-gray-600 block pt-0.5"
+                        >
+                          {opt.urdu}
+                        </span>
+                      </div>
+                      {selected && (
+                        <span className="w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shrink-0 mt-0.5">
+                          <Check size={11} strokeWidth={3.5} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   // Relevant saved measurement profiles for current order garment
   const relevantProfiles = savedProfiles.filter((p) =>
     isProfileMatchingOrder(p, gender, garmentType)
@@ -1502,6 +1734,11 @@ function NewOrderContent() {
       }
 
       // 2. Style Preferences
+      const isMensShalwarKameez =
+        gender === 'male' &&
+        garmentType !== 'pant_coat' &&
+        garmentType !== 'waistcoat';
+
       payload.stylePreferences = isSameAsImage
         ? {
             stitchMode: 'same_as_image',
@@ -1511,6 +1748,19 @@ function NewOrderContent() {
             collarStyle: 'Same as Product Image',
             sleeveStyle: 'Same as Product Image',
             trouserStyle: hasTrouser ? 'Same as Product Image' : undefined,
+            pocketStyle: isMensShalwarKameez
+              ? [
+                  mensChestPocket,
+                  mensSidePocket,
+                  hasTrouser ? mensBottomPocket : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined,
+            chestPocket: isMensShalwarKameez ? mensChestPocket : undefined,
+            sidePocket: isMensShalwarKameez ? mensSidePocket : undefined,
+            shalwarPocket:
+              isMensShalwarKameez && hasTrouser ? mensBottomPocket : undefined,
             fitType: 'Same as Product Image',
             specialInstructions,
             referenceImages:
@@ -1549,9 +1799,36 @@ function NewOrderContent() {
             pocketStyle:
               garmentType === 'pant_coat'
                 ? pantCoatPocket
-                : gender === 'male'
-                  ? pocketStyle
-                  : undefined,
+                : gender === 'male' && garmentType !== 'waistcoat'
+                  ? [
+                      mensChestPocket,
+                      mensSidePocket,
+                      hasTrouser ? mensBottomPocket : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : gender === 'male'
+                    ? pocketStyle
+                    : undefined,
+            chestPocket:
+              gender === 'male' &&
+              garmentType !== 'pant_coat' &&
+              garmentType !== 'waistcoat'
+                ? mensChestPocket
+                : undefined,
+            sidePocket:
+              gender === 'male' &&
+              garmentType !== 'pant_coat' &&
+              garmentType !== 'waistcoat'
+                ? mensSidePocket
+                : undefined,
+            shalwarPocket:
+              gender === 'male' &&
+              garmentType !== 'pant_coat' &&
+              garmentType !== 'waistcoat' &&
+              hasTrouser
+                ? mensBottomPocket
+                : undefined,
             sleeveStyle:
               garmentType === 'pant_coat'
                 ? pantCoatCuff
@@ -5552,12 +5829,19 @@ function NewOrderContent() {
                               key={field.id}
                               className="space-y-1 sm:space-y-1.5"
                             >
-                              <label className="text-[11px] sm:text-xs font-bold text-gray-700 block leading-snug line-clamp-2 h-[30px] sm:h-auto flex items-end pb-0.5">
-                                <span>
-                                  {field.name} (
-                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
-                                  <span className="text-[#7E153A]">*</span>
-                                </span>
+                              <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
+                                <MeasurementLabel
+                                  label={field.name}
+                                  fieldKey={field.id}
+                                  suffix={
+                                    <>
+                                      <span className="text-[11px] font-semibold text-gray-500">
+                                        ({unit === 'inches' ? 'in' : 'cm'})
+                                      </span>
+                                      <span className="text-[#7E153A]">*</span>
+                                    </>
+                                  }
+                                />
                               </label>
                               <Input
                                 type="number"
@@ -5663,12 +5947,19 @@ function NewOrderContent() {
                               key={field.id}
                               className="space-y-1 sm:space-y-1.5"
                             >
-                              <label className="text-[11px] sm:text-xs font-bold text-gray-700 block leading-snug line-clamp-2 h-[30px] sm:h-auto flex items-end pb-0.5">
-                                <span>
-                                  {field.name} (
-                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
-                                  <span className="text-[#7E153A]">*</span>
-                                </span>
+                              <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
+                                <MeasurementLabel
+                                  label={field.name}
+                                  fieldKey={field.id}
+                                  suffix={
+                                    <>
+                                      <span className="text-[11px] font-semibold text-gray-500">
+                                        ({unit === 'inches' ? 'in' : 'cm'})
+                                      </span>
+                                      <span className="text-[#7E153A]">*</span>
+                                    </>
+                                  }
+                                />
                               </label>
                               <Input
                                 type="number"
@@ -5693,6 +5984,8 @@ function NewOrderContent() {
                         </>
                       )}
                     </div>
+
+                    {renderMensPocketPreferences()}
 
                     {/* Navigation Controls (Aligned with bottom line of Body Diagram) */}
                     <div className="flex items-center justify-between mt-auto pt-5 sm:pt-6 pb-2 gap-2">
@@ -5760,28 +6053,32 @@ function NewOrderContent() {
 
             {/* Navigation Controls (when Saved Fit Profile is selected) */}
             {selectedProfileId !== 'custom' && (
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100 gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentStep(3)}
-                  className="h-10 sm:h-11 px-4 sm:px-6 text-xs font-semibold rounded-xl cursor-pointer shrink-0"
-                >
-                  <ArrowLeft size={14} className="mr-1.5" />
-                  <span className="sm:hidden">Back</span>
-                  <span className="hidden sm:inline">Back to Styling</span>
-                </Button>
+              <>
+                {renderMensPocketPreferences()}
 
-                <Button
-                  onClick={() => handleGoToStep(5)}
-                  className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
-                >
-                  <span className="sm:hidden">Continue</span>
-                  <span className="hidden sm:inline">
-                    Continue to Delivery Address
-                  </span>{' '}
-                  <ArrowRight size={14} className="ml-1.5" />
-                </Button>
-              </div>
+                <div className="flex items-center justify-between pt-4 border-t border-gray-100 gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentStep(3)}
+                    className="h-10 sm:h-11 px-4 sm:px-6 text-xs font-semibold rounded-xl cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft size={14} className="mr-1.5" />
+                    <span className="sm:hidden">Back</span>
+                    <span className="hidden sm:inline">Back to Styling</span>
+                  </Button>
+
+                  <Button
+                    onClick={() => handleGoToStep(5)}
+                    className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
+                  >
+                    <span className="sm:hidden">Continue</span>
+                    <span className="hidden sm:inline">
+                      Continue to Delivery Address
+                    </span>{' '}
+                    <ArrowRight size={14} className="ml-1.5" />
+                  </Button>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -5802,20 +6099,37 @@ function NewOrderContent() {
             {/* Saved Addresses List */}
             {savedAddresses.length > 0 && (
               <div className="space-y-3">
-                <label className="text-xs font-bold text-gray-700 block">
-                  Select Delivery Address{' '}
-                  <span className="text-[#7E153A]">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-gray-700">
+                    Saved Addresses ({savedAddresses.length}){' '}
+                    <span className="text-[#7E153A]">*</span>
+                  </label>
+                  <Link
+                    href="/address"
+                    className="text-[11px] font-bold text-[#7E153A] hover:underline"
+                  >
+                    Manage Address Book
+                  </Link>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {savedAddresses.map((addr) => {
                     const isSelected = selectedAddressId === addr.id;
+                    const isEditing = editingAddressId === addr.id;
                     const TypeIcon =
                       addr.label?.toLowerCase() === 'office' ? Briefcase : Home;
 
                     return (
                       <div
                         key={addr.id}
-                        onClick={() => setSelectedAddressId(addr.id)}
+                        onClick={() => {
+                          setSelectedAddressId(addr.id);
+                          if (
+                            editingAddressId &&
+                            editingAddressId !== addr.id
+                          ) {
+                            setEditingAddressId(null);
+                          }
+                        }}
                         className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
                           isSelected
                             ? 'border-[#7E153A] bg-red-50/40 ring-2 ring-[#7E153A]/10 shadow-xs'
@@ -5823,18 +6137,37 @@ function NewOrderContent() {
                         }`}
                       >
                         <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <TypeIcon size={16} className="text-[#7E153A]" />
-                              <h4 className="font-extrabold text-sm text-gray-900">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <TypeIcon
+                                size={16}
+                                className="text-[#7E153A] shrink-0"
+                              />
+                              <h4 className="font-extrabold text-sm text-gray-900 truncate">
                                 {addr.label || 'Home'}
                               </h4>
                             </div>
-                            {addr.isDefault && (
-                              <span className="bg-red-50 text-[#7E153A] text-[9px] font-extrabold px-2 py-0.5 rounded-full border border-red-100 uppercase">
-                                Default
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {addr.isDefault && (
+                                <span className="bg-red-50 text-[#7E153A] text-[9px] font-extrabold px-2 py-0.5 rounded-full border border-red-100 uppercase">
+                                  Default
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleStartEditAddress(addr);
+                                }}
+                                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
+                                  isEditing
+                                    ? 'bg-[#7E153A] text-white border-[#7E153A]'
+                                    : 'bg-white text-[#7E153A] border-red-200 hover:bg-red-50'
+                                }`}
+                              >
+                                <Edit2 size={10} /> Edit
+                              </button>
+                            </div>
                           </div>
                           <p className="text-xs font-semibold text-gray-800">
                             {addr.fullName} ({addr.phone})
@@ -5844,8 +6177,7 @@ function NewOrderContent() {
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-[11px] font-bold text-emerald-700">
-                          <span>Doorstep Delivery Eligible</span>
+                        <div className="flex items-center justify-end border-t border-gray-100 pt-3">
                           <div
                             className={`w-5 h-5 rounded-full flex items-center justify-center border ${
                               isSelected
@@ -5861,7 +6193,15 @@ function NewOrderContent() {
                   })}
 
                   <div
-                    onClick={() => setSelectedAddressId('custom')}
+                    onClick={() => {
+                      setSelectedAddressId('custom');
+                      setEditingAddressId(null);
+                      setCustomLabel('Home');
+                      setCustomFullName('');
+                      setCustomPhone('');
+                      setCustomAddressLine1('');
+                      setCustomLandmark('');
+                    }}
                     className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 ${
                       selectedAddressId === 'custom'
                         ? 'border-[#7E153A] bg-red-50/40 ring-2 ring-[#7E153A]/10'
@@ -5880,19 +6220,48 @@ function NewOrderContent() {
               </div>
             )}
 
-            {/* Inline Address Entry Form (when custom selected or no saved addresses) */}
+            {/* Inline Address Entry / Edit Form */}
             {(selectedAddressId === 'custom' ||
+              editingAddressId !== null ||
               savedAddresses.length === 0) && (
               <div className="border border-gray-100 rounded-2xl p-4 sm:p-6 bg-gray-50/50 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/60 pb-3">
                   <div className="flex items-center gap-2 text-xs font-bold text-gray-900 min-w-0">
                     <MapPin size={16} className="text-[#7E153A] shrink-0" />
-                    <span>Enter Delivery Address</span>
+                    <span>
+                      {editingAddressId
+                        ? 'Edit Saved Address'
+                        : 'Enter Delivery Address'}
+                    </span>
                   </div>
                   <span className="text-[10px] font-bold text-gray-400 uppercase shrink-0">
                     Doorstep Courier
                   </span>
                 </div>
+
+                {editingAddressId && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-gray-700 block">
+                      Address Label
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {['Home', 'Office', 'Other'].map((lbl) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() => setCustomLabel(lbl)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                            customLabel === lbl
+                              ? 'bg-[#7E153A] text-white border-[#7E153A]'
+                              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -6001,6 +6370,35 @@ function NewOrderContent() {
                     />
                   </div>
                 </div>
+
+                {editingAddressId && (
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-200/60">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEditingAddressId(null)}
+                      disabled={savingAddress}
+                      className="h-9 px-4 text-xs font-semibold rounded-xl cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleSaveEditedAddress}
+                      disabled={savingAddress}
+                      className="h-9 px-5 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl cursor-pointer"
+                    >
+                      {savingAddress ? (
+                        <>
+                          <Loader2 size={13} className="mr-1.5 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        'Save Address Changes'
+                      )}
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -6089,6 +6487,14 @@ function NewOrderContent() {
                         Replicate exact collar, sleeves &amp; cut from reference
                         photo
                       </p>
+                      {gender === 'male' &&
+                        garmentType !== 'pant_coat' &&
+                        garmentType !== 'waistcoat' && (
+                          <p className="text-gray-600 text-[11px] font-medium pt-0.5">
+                            Pockets: {mensChestPocket} · {mensSidePocket}
+                            {hasTrouser ? ` · ${mensBottomPocket}` : ''}
+                          </p>
+                        )}
                       {stagedDesignPhotos.length > 0 && (
                         <div className="pt-1.5 space-y-1">
                           <span className="text-[10px] font-bold text-[#7E153A] block">
@@ -6148,6 +6554,9 @@ function NewOrderContent() {
                               ? [
                                   hasSleeves ? cuffStyle : null,
                                   hasTrouser ? trouserStyle : null,
+                                  mensChestPocket,
+                                  mensSidePocket,
+                                  hasTrouser ? mensBottomPocket : null,
                                   fitType,
                                 ]
                                   .filter(Boolean)

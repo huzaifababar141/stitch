@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { downloadOrderPdf } from '@/lib/utils/order-pdf';
+import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 
 export default function TailorOrderDetailPage() {
   const params = useParams();
@@ -303,6 +304,57 @@ export default function TailorOrderDetailPage() {
               </div>
             </div>
 
+            {(style.chestPocket ||
+              style.sidePocket ||
+              style.shalwarPocket ||
+              style.pocketStyle) && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {style.chestPocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Chest Pocket
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.chestPocket}
+                    </span>
+                  </div>
+                )}
+                {style.sidePocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Side Pockets
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.sidePocket}
+                    </span>
+                  </div>
+                )}
+                {style.shalwarPocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Shalwar / Trouser Pocket
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.shalwarPocket}
+                    </span>
+                  </div>
+                )}
+                {!style.chestPocket &&
+                  !style.sidePocket &&
+                  !style.shalwarPocket &&
+                  style.pocketStyle && (
+                    <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 sm:col-span-3">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                        Pocket Style
+                      </span>
+                      <span className="font-bold text-gray-900 text-xs mt-1 block">
+                        {style.pocketStyle}
+                      </span>
+                    </div>
+                  )}
+              </div>
+            )}
+
             {Array.isArray(style.referenceImages) &&
               style.referenceImages.length > 0 && (
                 <div className="pt-2 space-y-2">
@@ -386,8 +438,8 @@ export default function TailorOrderDetailPage() {
                     key={item.label}
                     className="bg-gray-50 hover:bg-red-50/40 p-3 rounded-2xl border border-gray-100 transition-colors flex flex-col justify-between"
                   >
-                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                      {item.label}
+                    <span className="text-[11px] font-bold text-gray-600 tracking-wide">
+                      <MeasurementLabel label={item.label} />
                     </span>
                     <span className="text-base font-black text-gray-900 font-mono mt-1">
                       {item.val !== undefined && item.val !== null

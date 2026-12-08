@@ -41,6 +41,7 @@ import {
 import { StatusBadge } from '@/components/admin/status-badge';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useAdminActor } from '@/components/admin/AdminActorContext';
+import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 import {
   useOrder,
   useAssignUnit,
@@ -81,11 +82,7 @@ const PRIORITY_OPTIONS = [
 type ModalKind =
   'assign-unit' | 'assign' | 'priority' | 'note' | 'status' | 'cancel';
 
-const UNIT_WORKSHOP_STATUSES = [
-  'in_stitching',
-  'stitching_complete',
-  'qc_pending',
-] as const;
+const UNIT_WORKSHOP_STATUSES = ['in_stitching', 'stitching_complete'] as const;
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -270,6 +267,7 @@ export default function AdminOrderDetailPage() {
           <SnapshotCard
             title="Measurements"
             snapshot={order.measurementSnapshot}
+            isMeasurement
           />
           <SnapshotCard title="Style details" snapshot={order.styleSnapshot} />
           <SnapshotCard title="Product" snapshot={order.productSnapshot} />
@@ -686,9 +684,11 @@ function renderValue(v: unknown): string {
 function SnapshotEntries({
   snapshot,
   columns = 2,
+  isMeasurement = false,
 }: {
   snapshot: Record<string, unknown>;
   columns?: 1 | 2;
+  isMeasurement?: boolean;
 }) {
   const entries = flatten(snapshot).filter(
     ([, v]) =>
@@ -711,7 +711,13 @@ function SnapshotEntries({
           key={k}
           className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
         >
-          <span className="shrink-0 text-gray-500">{formatKey(k)}</span>
+          <span className="max-w-[65%] text-gray-600">
+            {isMeasurement ? (
+              <MeasurementLabel fromSnapshotKey fieldKey={k} />
+            ) : (
+              formatKey(k)
+            )}
+          </span>
           <span className="min-w-0 break-words text-right font-medium text-gray-800">
             {renderValue(v)}
           </span>
@@ -724,9 +730,11 @@ function SnapshotEntries({
 function SnapshotCard({
   title,
   snapshot,
+  isMeasurement = false,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
+  isMeasurement?: boolean;
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
 
@@ -746,7 +754,7 @@ function SnapshotCard({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <SnapshotEntries snapshot={snapshot} />
+        <SnapshotEntries snapshot={snapshot} isMeasurement={isMeasurement} />
         {galleryImages.length > 0 && (
           <div className="space-y-2 border-t border-gray-100 pt-3">
             <span className="text-xs font-semibold text-gray-500 block">

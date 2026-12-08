@@ -513,12 +513,6 @@ export default function AddressBookPage() {
                       {addr.postalCode ? `· ${addr.postalCode}` : ''}
                     </p>
                   </div>
-
-                  {/* Courier Eligibility */}
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50/80 border border-emerald-200/60 px-2.5 py-1.5 rounded-xl">
-                    <Truck size={13} className="shrink-0" />
-                    <span className="truncate">Direct Doorstep Coverage</span>
-                  </div>
                 </div>
 
                 {/* Card Action Controls */}

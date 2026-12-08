@@ -226,3 +226,63 @@ export const PANT_COAT_TROUSER_DESIGNS: DesignOption[] = [
     image: '/images/tailor/m_suit_trouser_pleated_v2.png',
   },
 ];
+
+export interface PocketChoiceOption {
+  name: string;
+  subtitle: string;
+  urdu: string;
+}
+
+export const MENS_CHEST_POCKETS: PocketChoiceOption[] = [
+  {
+    name: 'Single Chest Pocket',
+    subtitle: 'Classic front left pocket',
+    urdu: 'سامنے کی جیب',
+  },
+  {
+    name: 'Flap Chest Pocket',
+    subtitle: 'Buttoned flap style',
+    urdu: 'فلیپ جیب',
+  },
+  {
+    name: 'No Chest Pocket',
+    subtitle: 'Clean plain front',
+    urdu: 'بغیر جیب',
+  },
+];
+
+export const MENS_SIDE_POCKETS: PocketChoiceOption[] = [
+  {
+    name: 'Both Side Pockets (2)',
+    subtitle: 'Left & right side seams',
+    urdu: 'دونوں سائیڈ جیبیں',
+  },
+  {
+    name: 'Single Side Pocket (Right)',
+    subtitle: 'Right side only',
+    urdu: 'صرف دائیں سائیڈ',
+  },
+  {
+    name: 'No Side Pockets',
+    subtitle: 'Clean side seams',
+    urdu: 'بغیر سائیڈ جیب',
+  },
+];
+
+export const MENS_BOTTOM_POCKETS: PocketChoiceOption[] = [
+  {
+    name: 'Standard Side Pocket',
+    subtitle: 'Classic in-seam pocket',
+    urdu: 'سائیڈ جیب',
+  },
+  {
+    name: 'Zippered Side Pocket',
+    subtitle: 'Secure zip closure',
+    urdu: 'زپ والی جیب',
+  },
+  {
+    name: 'No Pocket',
+    subtitle: 'Plain shalwar / trouser',
+    urdu: 'بغیر جیب',
+  },
+];

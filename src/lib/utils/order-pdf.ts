@@ -1,5 +1,7 @@
 'use client';
 
+import { splitMeasurementSnapshotKey } from '@/lib/constants/measurement-labels';
+
 const SKIP_KEYS = new Set([
   'id',
   'userId',
@@ -40,7 +42,8 @@ function formatLabel(key: string): string {
 
 function normalizeEntries(
   obj: Record<string, unknown> | null | undefined,
-  suffix = ''
+  suffix = '',
+  isMeasurement = false
 ): { label: string; value: string }[] {
   if (!obj || typeof obj !== 'object') return [];
   const rows: { label: string; value: string }[] = [];
@@ -55,7 +58,9 @@ function normalizeEntries(
       continue;
     }
     if (typeof v === 'object' && !Array.isArray(v)) {
-      rows.push(...normalizeEntries(v as Record<string, unknown>, suffix));
+      rows.push(
+        ...normalizeEntries(v as Record<string, unknown>, suffix, isMeasurement)
+      );
       continue;
     }
     const valStr = Array.isArray(v)
@@ -65,7 +70,10 @@ function normalizeEntries(
           ? 'Yes'
           : 'No'
         : `${v}${suffix && !isNaN(Number(v)) ? suffix : ''}`;
-    rows.push({ label: formatLabel(k), value: valStr });
+    rows.push({
+      label: isMeasurement ? k : formatLabel(k),
+      value: valStr,
+    });
   }
   return rows;
 }
@@ -106,7 +114,7 @@ export function downloadOrderPdf(
     unknown
   >;
 
-  const measurementRows = normalizeEntries(measurement, '"');
+  const measurementRows = normalizeEntries(measurement, '"', true);
   const styleRows = normalizeEntries(style);
   const referenceImages = Array.isArray(style.referenceImages)
     ? style.referenceImages.filter(
@@ -138,14 +146,23 @@ export function downloadOrderPdf(
     (typeof order.internalNotes === 'string' && order.internalNotes) ||
     '';
 
-  const renderKvGrid = (rows: { label: string; value: string }[]) =>
+  const renderKvGrid = (
+    rows: { label: string; value: string }[],
+    isMeasurement = false
+  ) =>
     rows.length === 0
       ? '<p class="muted">No details recorded.</p>'
       : `<div class="kv-grid">${rows
-          .map(
-            (r) =>
-              `<div class="kv-cell"><span class="kv-label">${esc(r.label)}</span><span class="kv-val">${esc(r.value)}</span></div>`
-          )
+          .map((r) => {
+            if (!isMeasurement) {
+              return `<div class="kv-cell"><span class="kv-label">${esc(r.label)}</span><span class="kv-val">${esc(r.value)}</span></div>`;
+            }
+            const { english, urdu } = splitMeasurementSnapshotKey(r.label);
+            const labelHtml = urdu
+              ? `<span class="kv-label"><span class="kv-en">${esc(english)}</span><span class="kv-sep">/</span><span class="kv-urdu" dir="rtl" lang="ur">${esc(urdu)}</span></span>`
+              : `<span class="kv-label">${esc(english)}</span>`;
+            return `<div class="kv-cell">${labelHtml}<span class="kv-val">${esc(r.value)}</span></div>`;
+          })
           .join('')}</div>`;
 
   const billingHtml = includeCustomerAndBilling
@@ -180,6 +197,9 @@ export function downloadOrderPdf(
 <head>
   <meta charset="utf-8" />
   <title>Sui Dhagaa Order - ${esc(orderNumber)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; padding: 32px; max-width: 840px; margin: 0 auto; line-height: 1.45; }
@@ -199,7 +219,10 @@ export function downloadOrderPdf(
     .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #7E153A; border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; margin-bottom: 10px; }
     .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .kv-cell { border: 1px solid #E5E7EB; border-radius: 8px; padding: 7px 10px; background: #FFFFFF; }
-    .kv-label { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6B7280; }
+    .kv-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 10.5px; font-weight: 700; color: #4B5563; }
+    .kv-en { text-transform: uppercase; letter-spacing: 0.3px; }
+    .kv-sep { color: #D1D5DB; font-weight: 400; }
+    .kv-urdu { font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; font-size: 13px; font-weight: 600; color: #7E153A; text-transform: none; letter-spacing: 0; line-height: 1.75; }
     .kv-val { display: block; font-size: 13px; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-word; }
     .notes { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #78350F; }
     .photos { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -252,7 +275,7 @@ export function downloadOrderPdf(
 
   <div class="section">
     <div class="section-title">Body Measurements (Inches)</div>
-    ${renderKvGrid(measurementRows)}
+    ${renderKvGrid(measurementRows, true)}
   </div>
 
   <div class="section">
