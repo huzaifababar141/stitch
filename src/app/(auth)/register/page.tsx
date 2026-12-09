@@ -163,6 +163,9 @@ export default function RegisterPage() {
 
       if (userError) throw userError;
 
+      // Fire-and-forget branded welcome email (idempotent & authenticated)
+      fetch('/api/auth/welcome', { method: 'POST' }).catch(() => {});
+
       toast({
         title: 'Account Created',
         description: 'Welcome to Sui Dhagaa!',

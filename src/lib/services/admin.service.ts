@@ -1,6 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
 import { emitOrderEvent } from '@/lib/services/orders.service';
+import {
+  notifyOrderAssignedToUnit,
+  notifyOrderCancelled,
+  notifyOrderStatusChanged,
+} from '@/lib/email/dispatchers';
 import { OrderStatus, Prisma } from '@prisma/client';
 
 // ---------------------------------------------------------------------------
@@ -218,6 +223,7 @@ export async function assignOrderToUnit(
   });
 
   await emitOrderEvent(orderId, 'unit_assigned', { unitId: unit.id });
+  void notifyOrderAssignedToUnit(orderId, unit.id);
   return updatedOrder;
 }
 
@@ -291,6 +297,10 @@ export async function assignTailor(
   ]);
 
   await emitOrderEvent(orderId, 'assigned', { tailorId });
+
+  if (order.status !== 'in_stitching') {
+    void notifyOrderStatusChanged(orderId, 'in_stitching');
+  }
 
   // Trigger tailor notification via edge function (fire-and-forget)
   await fetch(
@@ -411,6 +421,9 @@ export async function overrideOrderStatus(
   ]);
 
   await emitOrderEvent(orderId, 'status_override', { status });
+  if (status !== existing.status) {
+    void notifyOrderStatusChanged(orderId, status);
+  }
   return updatedOrder;
 }
 
@@ -459,6 +472,7 @@ export async function cancelOrder(
   ]);
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
+  void notifyOrderCancelled(orderId, reason, 'admin');
   return updatedOrder;
 }
 

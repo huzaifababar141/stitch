@@ -37,6 +37,7 @@ export default function SettingsPage() {
   const [loadingProfile, setLoadingProfile] = useState(true);
 
   // Notification toggles
+  const [emailNotifications, setEmailNotifications] = useState(true);
   const [whatsappNotifications, setWhatsappNotifications] = useState(true);
   const [smsNotifications, setSmsNotifications] = useState(true);
   const [marketingNotifications, setMarketingNotifications] = useState(true);
@@ -63,6 +64,7 @@ export default function SettingsPage() {
 
           const meta = profile.metadata || {};
           if (meta.notifications) {
+            setEmailNotifications(meta.notifications.email !== false);
             setWhatsappNotifications(meta.notifications.whatsapp !== false);
             setSmsNotifications(meta.notifications.sms !== false);
             setMarketingNotifications(meta.notifications.marketing !== false);
@@ -116,6 +118,7 @@ export default function SettingsPage() {
                 : 'other',
           metadata: {
             notifications: {
+              email: emailNotifications,
               whatsapp: whatsappNotifications,
               sms: smsNotifications,
               marketing: marketingNotifications,
@@ -384,6 +387,32 @@ export default function SettingsPage() {
               </h2>
 
               <div className="space-y-3">
+                {/* Email Alerts */}
+                <div className="flex items-start sm:items-center justify-between p-3.5 sm:p-4 bg-gray-50/80 rounded-2xl border border-gray-100 gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                        <Mail size={13} />
+                      </span>
+                      <h4 className="text-xs font-bold text-gray-900 truncate">
+                        Email Order Milestone Alerts
+                      </h4>
+                    </div>
+                    <p className="text-[11px] text-gray-500 pl-8 leading-relaxed">
+                      Receive email updates when stitching starts, 14-point QC
+                      passes, courier dispatches, and delivery completes.
+                      (Receipts and security notices are always sent.)
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    aria-label="Email Order Milestone Alerts"
+                    checked={emailNotifications}
+                    onChange={(e) => setEmailNotifications(e.target.checked)}
+                    className="w-5 h-5 accent-[#7E153A] cursor-pointer shrink-0 mt-1 sm:mt-0"
+                  />
+                </div>
+
                 {/* WhatsApp Alerts */}
                 <div className="flex items-start sm:items-center justify-between p-3.5 sm:p-4 bg-gray-50/80 rounded-2xl border border-gray-100 gap-3">
                   <div className="space-y-0.5 min-w-0">

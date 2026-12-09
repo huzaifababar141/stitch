@@ -193,7 +193,7 @@ export default function PaymentsPage() {
 
           <div class="footer">
             <p>Thank you for choosing Sui Dhagaa — Pakistan's Leading Online Tailoring Network.</p>
-            <p>For questions or 7-day free alterations, contact support@suidhagaa.pk or WhatsApp 0300-1234567.</p>
+            <p>For questions or 7-day free alterations, contact support@suidhagaa.com or WhatsApp 0300-1234567.</p>
           </div>
 
           <script>window.onload = function() { window.print(); }</script>

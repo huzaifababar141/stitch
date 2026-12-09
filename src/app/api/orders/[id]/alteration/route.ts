@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
+import { notifyAlterationRequested } from '@/lib/email/dispatchers';
 
 export async function POST(
   request: NextRequest,
@@ -70,6 +71,8 @@ export async function POST(
         metadata: { alteration: alterationRecord },
       },
     });
+
+    void notifyAlterationRequested(order.id, notes.trim());
 
     return apiSuccess(
       {

@@ -1,146 +1,214 @@
 import { Resend } from 'resend';
+import { prisma } from '@/lib/prisma';
+import { logger } from '@/lib/utils/logger';
 
-const resendApiKey = process.env.RESEND_API_KEY;
-export const resend = resendApiKey ? new Resend(resendApiKey) : null;
+export function getSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || 'https://suidhagaa.com';
+  return raw.replace(/\/+$/, '');
+}
 
-export const SUPPORT_EMAIL =
-  process.env.SUPPORT_EMAIL || 'support@suidhagaa.com';
-export const SENDER_EMAIL =
-  process.env.SENDER_EMAIL || `SuiDhagaa <${SUPPORT_EMAIL}>`;
+export function getSupportEmail(): string {
+  return (process.env.SUPPORT_EMAIL || 'support@suidhagaa.com').trim();
+}
 
-interface SendEmailParams {
+export function getSenderEmail(): string {
+  return (
+    process.env.SENDER_EMAIL || `Sui Dhagaa <${getSupportEmail()}>`
+  ).trim();
+}
+
+export function getAdminAlertEmail(): string {
+  return (process.env.ADMIN_ALERT_EMAIL || getSupportEmail()).trim();
+}
+
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY?.trim());
+}
+
+export const SUPPORT_EMAIL = getSupportEmail();
+export const SENDER_EMAIL = getSenderEmail();
+
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatPkr(amount: number | string | null | undefined): string {
+  const num = Number(amount ?? 0);
+  if (!Number.isFinite(num)) return 'PKR 0';
+  return `PKR ${Math.round(num).toLocaleString('en-PK')}`;
+}
+
+export function canSendOptionalEmail(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object') return true;
+  const notifications = (metadata as Record<string, unknown>).notifications;
+  if (!notifications || typeof notifications !== 'object') return true;
+  return (notifications as Record<string, unknown>).email !== false;
+}
+
+export interface EmailAuditContext {
+  userId?: string | null;
+  orderId?: string | null;
+  templateKey: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface SendEmailParams {
   to: string | string[];
   subject: string;
   html: string;
+  text?: string;
   replyTo?: string;
+  audit?: EmailAuditContext;
+}
+
+export interface SendEmailResult {
+  success: boolean;
+  id?: string;
+  simulated?: boolean;
+  reason?: string;
+  error?: string;
+}
+
+async function recordEmailAudit(
+  params: SendEmailParams,
+  outcome: SendEmailResult
+) {
+  const userId = params.audit?.userId;
+  if (!userId) return;
+
+  try {
+    const status = outcome.success
+      ? 'sent'
+      : outcome.simulated
+        ? 'pending'
+        : 'failed';
+
+    await prisma.notification.create({
+      data: {
+        userId,
+        orderId: params.audit?.orderId ?? null,
+        channel: 'email',
+        status,
+        templateKey: params.audit?.templateKey ?? 'GENERIC_EMAIL',
+        subject: params.subject,
+        body: params.text || params.subject,
+        metadata: {
+          ...(params.audit?.metadata ?? {}),
+          to: params.to,
+          resendId: outcome.id ?? null,
+          simulated: Boolean(outcome.simulated),
+        },
+        sentAt: outcome.success ? new Date() : null,
+        failedAt: !outcome.success && !outcome.simulated ? new Date() : null,
+        failureReason: outcome.error || outcome.reason || null,
+      },
+    });
+  } catch (err) {
+    logger.warn('[Email Service] Audit log insert failed', {
+      templateKey: params.audit?.templateKey,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 /**
- * Universal email dispatcher
+ * Universal non-throwing transactional email dispatcher powered by Resend.
+ * Safely simulates when RESEND_API_KEY is unset and records delivery status
+ * in the notifications table whenever an audit userId is supplied.
  */
-export async function sendEmail({
-  to,
-  subject,
-  html,
-  replyTo = SUPPORT_EMAIL,
-}: SendEmailParams) {
-  if (!resend) {
-    console.warn(
-      `[Email Service] RESEND_API_KEY is not set. Simulated sending email to ${to} with subject: "${subject}"`
+export async function sendEmail(
+  params: SendEmailParams
+): Promise<SendEmailResult> {
+  const recipients = Array.isArray(params.to)
+    ? params.to.map((r) => r.trim()).filter(Boolean)
+    : [params.to.trim()].filter(Boolean);
+
+  if (recipients.length === 0) {
+    return { success: false, reason: 'NO_RECIPIENT' };
+  }
+
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const replyTo = params.replyTo || getSupportEmail();
+
+  if (!apiKey) {
+    logger.warn(
+      `[Email Service] RESEND_API_KEY not set — simulated "${params.subject}" to ${recipients.join(', ')}`
     );
-    return {
+    const simulatedResult: SendEmailResult = {
       success: false,
       simulated: true,
       reason: 'RESEND_API_KEY_MISSING',
     };
+    await recordEmailAudit(params, simulatedResult);
+    return simulatedResult;
   }
 
   try {
-    const result = await resend.emails.send({
-      from: SENDER_EMAIL,
-      to,
-      subject,
-      html,
+    const client = new Resend(apiKey);
+    const response = await client.emails.send({
+      from: getSenderEmail(),
+      to: recipients.length === 1 ? recipients[0] : recipients,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
       replyTo,
     });
 
-    return { success: true, id: result.data?.id };
-  } catch (error: any) {
-    console.error('[Email Service] Failed to send email:', error);
-    return { success: false, error: error.message };
+    if (response.error) {
+      logger.error('[Email Service] Resend API returned error', {
+        subject: params.subject,
+        to: recipients,
+        error: response.error.message,
+      });
+      const errResult: SendEmailResult = {
+        success: false,
+        error: response.error.message,
+      };
+      await recordEmailAudit(params, errResult);
+      return errResult;
+    }
+
+    const okResult: SendEmailResult = {
+      success: true,
+      id: response.data?.id,
+    };
+    await recordEmailAudit(params, okResult);
+    return okResult;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error('[Email Service] Exception sending email', {
+      subject: params.subject,
+      to: recipients,
+      error: message,
+    });
+    const failResult: SendEmailResult = {
+      success: false,
+      error: message,
+    };
+    await recordEmailAudit(params, failResult);
+    return failResult;
   }
 }
 
-/**
- * Customer Order Confirmation Email Template
- */
-export function generateOrderConfirmationHtml(order: {
-  orderNumber: string;
-  customerName: string;
-  items: Array<{ title: string; price: number; quantity?: number }>;
-  totalAmount: number;
-  deliveryAddress?: string;
-}) {
-  const itemsRows = order.items
-    .map(
-      (item) => `
-      <tr>
-        <td style="padding: 12px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #1e293b;">${item.title}</td>
-        <td style="padding: 12px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #1e293b; text-align: right; font-weight: bold;">
-          PKR ${Number(item.price).toLocaleString()}
-        </td>
-      </tr>
-    `
-    )
-    .join('');
-
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #faf8f5; margin: 0; padding: 0; }
-        .wrapper { max-width: 600px; margin: 30px auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #eae5df; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
-        .header { background: #7E153A; padding: 32px 24px; text-align: center; }
-        .header h1 { color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
-        .header p { color: #fecdd3; margin: 6px 0 0 0; font-size: 13px; }
-        .content { padding: 32px 28px; }
-        .greeting { font-size: 18px; font-weight: bold; color: #0f172a; margin-bottom: 12px; }
-        .lead { font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 24px; }
-        .card { background: #fdfaf7; border: 1px solid #f1eae2; border-radius: 12px; padding: 20px; margin-bottom: 24px; }
-        .table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        .footer { background: #f8fafc; padding: 24px; text-align: center; border-top: 1px solid #f1f5f9; font-size: 12px; color: #94a3b8; }
-        .footer a { color: #7E153A; text-decoration: none; font-weight: bold; }
-        .badge { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 700; background: #ecfdf5; color: #047857; }
-      </style>
-    </head>
-    <body>
-      <div class="wrapper">
-        <div class="header">
-          <h1>Sui Dhagaa</h1>
-          <p>Bespoke Tailoring & Digital Atelier</p>
-        </div>
-        <div class="content">
-          <div class="greeting">Assalam-o-Alaikum, ${order.customerName}!</div>
-          <p class="lead">Thank you for trusting Sui Dhagaa with your bespoke wardrobe. We have received your order <strong>#${order.orderNumber}</strong> and our master master-cutters are preparing your garment files.</p>
-          
-          <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-              <span style="font-size: 13px; font-weight: bold; color: #64748b; text-transform: uppercase;">Order Summary</span>
-              <span class="badge">Confirmed</span>
-            </div>
-            <table class="table">
-              ${itemsRows}
-              <tr>
-                <td style="padding: 12px; font-size: 15px; font-weight: bold; color: #0f172a;">Total Payable</td>
-                <td style="padding: 12px; font-size: 16px; font-weight: 900; color: #7E153A; text-align: right;">
-                  PKR ${Number(order.totalAmount).toLocaleString()}
-                </td>
-              </tr>
-            </table>
-          </div>
-
-          ${
-            order.deliveryAddress
-              ? `
-            <div style="font-size: 13px; color: #64748b; margin-bottom: 24px;">
-              <strong>Delivery Destination:</strong> ${order.deliveryAddress}
-            </div>
-          `
-              : ''
-          }
-
-          <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
-            Need adjustments or custom styling specifications? Simply reply directly to this email or reach us at <a href="mailto:${SUPPORT_EMAIL}" style="color: #7E153A; font-weight: bold;">${SUPPORT_EMAIL}</a>.
-          </p>
-        </div>
-        <div class="footer">
-          <p>© ${new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
-          <p>For support, email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
-}
+export {
+  welcomeCustomerEmail,
+  orderConfirmationEmail,
+  orderMilestoneEmail,
+  orderCancelledEmail,
+  alterationRequestedEmail,
+  referralRewardEmail,
+  hqNewOrderAlertEmail,
+  hqOrderExceptionAlertEmail,
+  hqStockSubmittedAlertEmail,
+  unitWelcomeEmail,
+  unitOrderAssignedEmail,
+  unitOrderCancelledEmail,
+  unitStockDecisionEmail,
+  accountStatusEmail,
+  adminTestEmail,
+} from './templates';

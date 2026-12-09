@@ -47,6 +47,7 @@ export async function middleware(request: NextRequest) {
     url.startsWith('/privacy') ||
     url.startsWith('/stock') ||
     url.startsWith('/help') ||
+    url.startsWith('/reset-password') ||
     url.startsWith('/api/products') ||
     url.startsWith('/api/webhooks') ||
     url.startsWith('/api/auth') ||

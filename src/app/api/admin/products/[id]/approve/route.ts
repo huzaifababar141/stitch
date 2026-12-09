@@ -3,6 +3,7 @@ import { requireSuperAdmin } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
+import { notifyStockReviewed } from '@/lib/email/dispatchers';
 
 export async function PATCH(
   request: NextRequest,
@@ -43,6 +44,14 @@ export async function PATCH(
         unit: { select: { id: true, name: true, location: true, city: true } },
       },
     });
+
+    if (updated.unitId) {
+      void notifyStockReviewed(
+        updated.id,
+        action === 'approve' ? 'approved' : 'rejected',
+        rejectionNote ? String(rejectionNote).trim() : null
+      );
+    }
 
     return apiSuccess(updated, 200, {
       message:

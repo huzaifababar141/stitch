@@ -140,10 +140,10 @@ export default function HelpSupportPage() {
             </div>
           </div>
           <a
-            href="mailto:support@suidhagaa.pk"
+            href="mailto:support@suidhagaa.com"
             className="text-xs font-bold text-blue-700 hover:text-blue-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>support@suidhagaa.pk</span>
+            <span>support@suidhagaa.com</span>
             <ExternalLink size={12} />
           </a>
         </div>

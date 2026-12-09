@@ -164,7 +164,7 @@ export default function PrivacyPolicyPage() {
             <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-400">
               Have privacy concerns? Email our Data Protection Officer at{' '}
               <span className="font-semibold text-gray-700">
-                privacy@suidhagaa.pk
+                privacy@suidhagaa.com
               </span>
               .
             </div>
@@ -397,7 +397,7 @@ export default function PrivacyPolicyPage() {
                   complete erasure of your account and personal records by
                   submitting a request to{' '}
                   <span className="font-semibold text-gray-900">
-                    privacy@suidhagaa.pk
+                    privacy@suidhagaa.com
                   </span>
                   .
                 </li>
@@ -436,10 +436,10 @@ export default function PrivacyPolicyPage() {
                   Compliance
                 </p>
                 <p>
-                  <strong>Email:</strong> privacy@suidhagaa.pk
+                  <strong>Email:</strong> privacy@suidhagaa.com
                 </p>
                 <p>
-                  <strong>Support Desk:</strong> support@suidhagaa.pk
+                  <strong>Support Desk:</strong> support@suidhagaa.com
                 </p>
                 <p>
                   <strong>Postal Address:</strong> Sui Dhagaa Digital Atelier,

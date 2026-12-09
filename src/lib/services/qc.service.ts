@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
 import { emitOrderEvent } from '@/lib/services/orders.service';
+import { notifyOrderStatusChanged } from '@/lib/email/dispatchers';
 import { QcResult, OrderStatus } from '@prisma/client';
 
 export async function getPendingInspections(inspectorId: string) {
@@ -109,6 +110,10 @@ export async function submitInspection(
 
   // Fire realtime event
   await emitOrderEvent(orderId, 'qc_completed', { result: data.result });
+
+  if (isApproved) {
+    void notifyOrderStatusChanged(orderId, 'qc_approved');
+  }
 
   // Fire notifications via edge function
   if (

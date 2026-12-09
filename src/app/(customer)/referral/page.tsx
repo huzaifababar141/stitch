@@ -81,7 +81,7 @@ export default function ReferralPage() {
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/?ref=${refCode}`
-      : `https://suidhagaa.pk/?ref=${refCode}`;
+      : `https://suidhagaa.com/?ref=${refCode}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl);
