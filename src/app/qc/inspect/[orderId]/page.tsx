@@ -221,24 +221,32 @@ export default function QCInspectPage() {
                 { label: 'Shoulder Width', val: measurements.shoulderWidth },
                 { label: 'Sleeve Length', val: measurements.sleeveLength },
                 { label: 'Armhole', val: measurements.armhole },
+                { label: 'Wrist / Cuff', val: measurements.wrist },
+                { label: 'Neck / Collar', val: measurements.neckCircumference },
                 { label: 'Gala Depth', val: measurements.galaDepth },
                 { label: 'Trouser Length', val: measurements.trouserLength },
+                { label: 'Trouser Waist', val: measurements.trouserWaist },
+                { label: 'Seat / Ghera', val: measurements.seat },
+                { label: 'Thigh', val: measurements.thigh },
+                { label: 'Knee', val: measurements.knee },
                 { label: 'Ankle (Paicha)', val: measurements.ankle },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="bg-gray-50 p-3 rounded-2xl border border-gray-100 flex flex-col justify-between"
-                >
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                    {item.label}
-                  </span>
-                  <span className="text-sm font-black text-gray-900 font-mono mt-1">
-                    {item.val !== undefined && item.val !== null
-                      ? `${item.val}"`
-                      : '—'}
-                  </span>
-                </div>
-              ))}
+              ]
+                .filter((item) => item.val !== undefined && item.val !== null)
+                .map((item) => (
+                  <div
+                    key={item.label}
+                    className="bg-gray-50 p-3 rounded-2xl border border-gray-100 flex flex-col justify-between"
+                  >
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                      {item.label}
+                    </span>
+                    <span className="text-sm font-black text-gray-900 font-mono mt-1">
+                      {item.val !== undefined && item.val !== null
+                        ? `${item.val}"`
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
 
@@ -269,10 +277,38 @@ export default function QCInspectPage() {
                   Fit
                 </span>
                 <span className="font-bold text-gray-900 mt-0.5 block">
-                  {style.fit || 'Regular'}
+                  {style.fitType || style.fit || 'Regular'}
                 </span>
               </div>
             </div>
+
+            {Array.isArray(style.referenceImages) &&
+              style.referenceImages.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wider block">
+                    Customer Design Reference Photos
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {style.referenceImages.map(
+                      (imgUrl: string, idx: number) => (
+                        <a
+                          key={`${imgUrl}-${idx}`}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-200 hover:border-purple-600 bg-gray-50 block transition-colors"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Design reference ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
           </div>
         </div>
 

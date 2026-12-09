@@ -1,22 +1,25 @@
-import { NextRequest } from 'next/server'
-import { requireAuth } from '@/lib/utils/auth'
-import { apiSuccess } from '@/lib/utils/response'
-import { handleApiError } from '@/lib/utils/errors'
-import { validateBody } from '@/lib/utils/validation'
-import { createOrderSchema } from '@/lib/validations/orders'
-import { createOrder, getCustomerOrders } from '@/lib/services/orders.service'
+import { NextRequest } from 'next/server';
+import { requireAuth } from '@/lib/utils/auth';
+import { apiSuccess } from '@/lib/utils/response';
+import { handleApiError, AppError } from '@/lib/utils/errors';
+import { createOrderSchema } from '@/lib/validations/orders';
+import { createOrder, getCustomerOrders } from '@/lib/services/orders.service';
+import { deleteDesignReferencesForUser } from '@/lib/storage/r2';
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireAuth()
-    
-    const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const status = searchParams.get('status')
-    
-    // Default: return customer's own orders. (Admin listing would be in a separate admin module)
-    const result = await getCustomerOrders(user.id, { status }, { page, limit })
+    const user = await requireAuth();
+
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
+    const status = searchParams.get('status');
+
+    const result = await getCustomerOrders(
+      user.id,
+      { status },
+      { page, limit }
+    );
 
     return apiSuccess({
       orders: result.orders,
@@ -24,23 +27,52 @@ export async function GET(request: NextRequest) {
         total: result.total,
         page,
         limit,
-        totalPages: Math.ceil(result.total / limit)
-      }
-    })
+        totalPages: Math.ceil(result.total / limit),
+      },
+    });
   } catch (error) {
-    return handleApiError(error)
+    return handleApiError(error);
   }
 }
 
 export async function POST(request: NextRequest) {
+  let userId: string | null = null;
+  let uploadedReferenceImages: unknown = undefined;
+
   try {
-    const user = await requireAuth()
-    const validatedData = await validateBody(request, createOrderSchema)
+    const user = await requireAuth();
+    userId = user.id;
 
-    const order = await createOrder(user.id, validatedData)
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      throw AppError.badRequest('Invalid JSON body');
+    }
 
-    return apiSuccess(order, 201, { message: 'Order created successfully' })
+    uploadedReferenceImages = (
+      rawBody as { stylePreferences?: { referenceImages?: unknown } }
+    )?.stylePreferences?.referenceImages;
+
+    const validatedData = createOrderSchema.parse(rawBody);
+    const order = await createOrder(user.id, validatedData);
+
+    return apiSuccess(order, 201, { message: 'Order created successfully' });
   } catch (error) {
-    return handleApiError(error)
+    // Atomic rollback: if order validation or creation fails, immediately delete
+    // any R2 design photos uploaded during this submission attempt.
+    if (
+      userId &&
+      Array.isArray(uploadedReferenceImages) &&
+      uploadedReferenceImages.length > 0
+    ) {
+      const safeUrls = uploadedReferenceImages.filter(
+        (u): u is string => typeof u === 'string' && u.length > 0
+      );
+      if (safeUrls.length > 0) {
+        await deleteDesignReferencesForUser(userId, safeUrls).catch(() => {});
+      }
+    }
+    return handleApiError(error);
   }
 }

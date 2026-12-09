@@ -2,7 +2,14 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Trash2, HelpCircle, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Trash2,
+  HelpCircle,
+  LogOut,
+  Loader2,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export interface ConfirmDialogOptions {
@@ -11,7 +18,10 @@ export interface ConfirmDialogOptions {
   confirmText?: string;
   cancelText?: string;
   variant?: 'destructive' | 'default' | 'warning';
-  icon?: 'trash' | 'alert' | 'help';
+  icon?: 'trash' | 'alert' | 'help' | 'logout';
+  loadingText?: string;
+  loadingDescription?: string;
+  onConfirm?: () => Promise<void> | void;
 }
 
 interface ActiveConfirm extends ConfirmDialogOptions {
@@ -58,24 +68,36 @@ export function useConfirm() {
 export function ConfirmDialogHost() {
   const [current, setCurrent] = useState<ActiveConfirm | null>(activeConfirm);
   const [mounted, setMounted] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleConfirm = useCallback(() => {
-    if (!current) return;
+  const handleConfirm = useCallback(async () => {
+    if (!current || busy) return;
+    if (current.onConfirm) {
+      setBusy(true);
+      try {
+        await current.onConfirm();
+      } catch (err) {
+        console.error('Confirm action failed:', err);
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+    }
     const resolve = current.resolve;
     activeConfirm = null;
     setCurrent(null);
     notify();
     resolve(true);
-  }, [current]);
+  }, [current, busy]);
 
   const handleCancel = useCallback(() => {
-    if (!current) return;
+    if (!current || busy) return;
     const resolve = current.resolve;
     activeConfirm = null;
     setCurrent(null);
     notify();
     resolve(false);
-  }, [current]);
+  }, [current, busy]);
 
   useEffect(() => {
     setMounted(true);
@@ -120,13 +142,15 @@ export function ConfirmDialogHost() {
       {/* Dialog Card */}
       <div className="relative z-10 w-full max-w-sm bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-100 animate-in zoom-in-95 fade-in duration-200 space-y-4 font-sans text-center">
         {/* Close Button */}
-        <button
-          onClick={handleCancel}
-          className="absolute right-3.5 top-3.5 p-1 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-          aria-label="Close"
-        >
-          <X size={15} />
-        </button>
+        {!busy && (
+          <button
+            onClick={handleCancel}
+            className="absolute right-3.5 top-3.5 p-1 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            aria-label="Close"
+          >
+            <X size={15} />
+          </button>
+        )}
 
         {/* Minimal Icon Badge */}
         <div
@@ -138,7 +162,11 @@ export function ConfirmDialogHost() {
                 : 'bg-red-50 text-[#7E153A] border-red-100'
           }`}
         >
-          {isDestructive ? (
+          {busy ? (
+            <Loader2 size={20} strokeWidth={2.2} className="animate-spin" />
+          ) : current.icon === 'logout' ? (
+            <LogOut size={20} strokeWidth={2.2} />
+          ) : isDestructive ? (
             <Trash2 size={20} strokeWidth={2.2} />
           ) : isWarning ? (
             <AlertTriangle size={20} strokeWidth={2.2} />
@@ -150,15 +178,24 @@ export function ConfirmDialogHost() {
         {/* Minimal Text Content */}
         <div className="space-y-1">
           <h3 className="text-base font-extrabold text-gray-900 tracking-tight">
-            {current.title || current.message}
+            {busy
+              ? current.loadingText || 'Please wait...'
+              : current.title || current.message}
           </h3>
-          {current.title &&
+          {!busy &&
+            current.title &&
             current.message &&
             current.title !== current.message && (
               <p className="text-xs text-gray-500 font-medium px-2 leading-relaxed">
                 {current.message}
               </p>
             )}
+          {busy && (
+            <p className="text-xs text-gray-500 font-medium px-2 leading-relaxed">
+              {current.loadingDescription ||
+                'Please wait while we complete your request...'}
+            </p>
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -166,16 +203,18 @@ export function ConfirmDialogHost() {
           <Button
             type="button"
             variant="outline"
+            disabled={busy}
             onClick={handleCancel}
-            className="flex-1 h-10 text-xs font-bold rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+            className="flex-1 h-10 text-xs font-bold rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
           >
             {current.cancelText || 'Cancel'}
           </Button>
 
           <Button
             type="button"
-            onClick={handleConfirm}
-            className={`flex-1 h-10 text-xs font-bold rounded-xl text-white shadow-xs cursor-pointer transition-all ${
+            disabled={busy}
+            onClick={() => void handleConfirm()}
+            className={`flex-1 h-10 text-xs font-bold rounded-xl text-white shadow-xs cursor-pointer transition-all flex items-center justify-center gap-1.5 disabled:opacity-80 ${
               isDestructive
                 ? 'bg-[#7E153A] hover:bg-[#630f2d]'
                 : isWarning
@@ -183,7 +222,14 @@ export function ConfirmDialogHost() {
                   : 'bg-[#7E153A] hover:bg-[#630f2d]'
             }`}
           >
-            {current.confirmText || (isDestructive ? 'Delete' : 'Confirm')}
+            {busy ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                <span>{current.loadingText || 'Processing...'}</span>
+              </>
+            ) : (
+              current.confirmText || (isDestructive ? 'Delete' : 'Confirm')
+            )}
           </Button>
         </div>
       </div>

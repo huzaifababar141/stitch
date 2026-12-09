@@ -17,10 +17,13 @@ import {
   User,
   ShieldCheck,
   Printer,
+  Download,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { downloadOrderPdf } from '@/lib/utils/order-pdf';
+import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 
 export default function TailorOrderDetailPage() {
   const params = useParams();
@@ -175,7 +178,14 @@ export default function TailorOrderDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            onClick={() => downloadOrderPdf(order, { role: 'tailor' })}
+            variant="outline"
+            className="h-10 text-xs font-bold border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl cursor-pointer"
+          >
+            <Download size={15} className="mr-1.5" /> Download PDF
+          </Button>
           <Button
             onClick={() => window.print()}
             variant="outline"
@@ -226,7 +236,11 @@ export default function TailorOrderDetailPage() {
 
           <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 relative">
             <img
-              src={product.images?.[0] || '/login_bg.jpg'}
+              src={
+                product.images?.[0] ||
+                style.referenceImages?.[0] ||
+                '/login_bg.jpg'
+              }
               alt="Suit Reference"
               className="object-cover w-full h-full"
               onError={(e: any) => {
@@ -265,7 +279,9 @@ export default function TailorOrderDetailPage() {
                   Neckline Cut
                 </span>
                 <span className="font-black text-gray-900 text-sm mt-1 block">
-                  {style.neckStyle || 'Round Neck (Standard)'}
+                  {style.neckStyle ||
+                    style.galaStyle ||
+                    'Round Neck (Standard)'}
                 </span>
               </div>
 
@@ -283,18 +299,100 @@ export default function TailorOrderDetailPage() {
                   Silhouette / Fit
                 </span>
                 <span className="font-black text-gray-900 text-sm mt-1 block">
-                  {style.fit || 'Regular Fit'}
+                  {style.fitType || style.fit || 'Regular Fit'}
                 </span>
               </div>
             </div>
 
-            {order.specialInstructions && (
+            {(style.chestPocket ||
+              style.sidePocket ||
+              style.shalwarPocket ||
+              style.pocketStyle) && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {style.chestPocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Chest Pocket
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.chestPocket}
+                    </span>
+                  </div>
+                )}
+                {style.sidePocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Side Pockets
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.sidePocket}
+                    </span>
+                  </div>
+                )}
+                {style.shalwarPocket && (
+                  <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                      Shalwar / Trouser Pocket
+                    </span>
+                    <span className="font-bold text-gray-900 text-xs mt-1 block">
+                      {style.shalwarPocket}
+                    </span>
+                  </div>
+                )}
+                {!style.chestPocket &&
+                  !style.sidePocket &&
+                  !style.shalwarPocket &&
+                  style.pocketStyle && (
+                    <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 sm:col-span-3">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                        Pocket Style
+                      </span>
+                      <span className="font-bold text-gray-900 text-xs mt-1 block">
+                        {style.pocketStyle}
+                      </span>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {Array.isArray(style.referenceImages) &&
+              style.referenceImages.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <span className="text-[10px] font-bold text-[#7E153A] uppercase tracking-wider block">
+                    Customer Design Reference Photos (
+                    {style.referenceImages.length})
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {style.referenceImages.map(
+                      (imgUrl: string, idx: number) => (
+                        <a
+                          key={`${imgUrl}-${idx}`}
+                          href={imgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="aspect-[3/4] rounded-2xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block transition-colors"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Customer design ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {(style.specialInstructions || order.specialInstructions) && (
               <div className="bg-amber-50/60 border border-amber-200/80 p-4 rounded-2xl">
                 <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block mb-1">
                   Customer Special Instruction
                 </span>
                 <p className="text-xs text-amber-900 font-medium italic leading-relaxed">
-                  &quot;{order.specialInstructions}&quot;
+                  &quot;
+                  {style.specialInstructions || order.specialInstructions}
+                  &quot;
                 </p>
               </div>
             )}
@@ -321,6 +419,7 @@ export default function TailorOrderDetailPage() {
                 { label: 'Shoulder Width', val: measurements.shoulderWidth },
                 { label: 'Sleeve Length', val: measurements.sleeveLength },
                 { label: 'Armhole', val: measurements.armhole },
+                { label: 'Wrist / Cuff', val: measurements.wrist },
                 {
                   label: 'Neck Circumference',
                   val: measurements.neckCircumference,
@@ -328,24 +427,27 @@ export default function TailorOrderDetailPage() {
                 { label: 'Gala Depth', val: measurements.galaDepth },
                 { label: 'Trouser Length', val: measurements.trouserLength },
                 { label: 'Trouser Waist', val: measurements.trouserWaist },
+                { label: 'Seat / Ghera', val: measurements.seat },
                 { label: 'Thigh', val: measurements.thigh },
                 { label: 'Knee', val: measurements.knee },
                 { label: 'Ankle (Paicha)', val: measurements.ankle },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="bg-gray-50 hover:bg-red-50/40 p-3 rounded-2xl border border-gray-100 transition-colors flex flex-col justify-between"
-                >
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                    {item.label}
-                  </span>
-                  <span className="text-base font-black text-gray-900 font-mono mt-1">
-                    {item.val !== undefined && item.val !== null
-                      ? `${item.val}"`
-                      : '—'}
-                  </span>
-                </div>
-              ))}
+              ]
+                .filter((item) => item.val !== undefined && item.val !== null)
+                .map((item) => (
+                  <div
+                    key={item.label}
+                    className="bg-gray-50 hover:bg-red-50/40 p-3 rounded-2xl border border-gray-100 transition-colors flex flex-col justify-between"
+                  >
+                    <span className="text-[11px] font-bold text-gray-600 tracking-wide">
+                      <MeasurementLabel label={item.label} />
+                    </span>
+                    <span className="text-base font-black text-gray-900 font-mono mt-1">
+                      {item.val !== undefined && item.val !== null
+                        ? `${item.val}"`
+                        : '—'}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
         </div>

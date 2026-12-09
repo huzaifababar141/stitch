@@ -1,0 +1,319 @@
+'use client';
+
+import { splitMeasurementSnapshotKey } from '@/lib/constants/measurement-labels';
+
+const SKIP_KEYS = new Set([
+  'id',
+  'userId',
+  'unitId',
+  'deletedAt',
+  'createdAt',
+  'updatedAt',
+  'previousVersionId',
+  'isDefault',
+  'aiFlags',
+  'aiValidationScore',
+  'aiValidatedAt',
+  'photoUrls',
+  'latitude',
+  'longitude',
+  'referenceImages',
+  'images',
+  'notes',
+  'unit',
+]);
+
+function esc(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatLabel(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_.-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}
+
+function normalizeEntries(
+  obj: Record<string, unknown> | null | undefined,
+  suffix = '',
+  isMeasurement = false
+): { label: string; value: string }[] {
+  if (!obj || typeof obj !== 'object') return [];
+  const rows: { label: string; value: string }[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (SKIP_KEYS.has(k)) continue;
+    if (
+      v === null ||
+      v === undefined ||
+      v === '' ||
+      (Array.isArray(v) && v.length === 0)
+    ) {
+      continue;
+    }
+    if (typeof v === 'object' && !Array.isArray(v)) {
+      rows.push(
+        ...normalizeEntries(v as Record<string, unknown>, suffix, isMeasurement)
+      );
+      continue;
+    }
+    const valStr = Array.isArray(v)
+      ? v.map((x) => String(x)).join(', ')
+      : typeof v === 'boolean'
+        ? v
+          ? 'Yes'
+          : 'No'
+        : `${v}${suffix && !isNaN(Number(v)) ? suffix : ''}`;
+    rows.push({
+      label: isMeasurement ? k : formatLabel(k),
+      value: valStr,
+    });
+  }
+  return rows;
+}
+
+export interface OrderPdfOptions {
+  role: 'admin' | 'super_admin' | 'tailor';
+}
+
+/**
+ * Opens a formatted Sui Dhagaa printable order job-sheet window and triggers
+ * browser Print / Save as PDF for Super Admin, Admin, and Tailor roles.
+ */
+export function downloadOrderPdf(
+  order: any,
+  options: OrderPdfOptions
+): boolean {
+  if (typeof window === 'undefined' || !order) return false;
+
+  const win = window.open('', '_blank');
+  if (!win) return false;
+
+  const orderNumber =
+    order.orderNumber || order.id?.substring(0, 12)?.toUpperCase() || 'ORDER';
+  const isInHouse =
+    Boolean(order.productSnapshot?.isInHouseStock) ||
+    String(orderNumber).startsWith('STK-');
+  const style = (order.styleSnapshot || {}) as Record<string, unknown>;
+  const product = (order.productSnapshot || order.product || {}) as Record<
+    string,
+    unknown
+  >;
+  const measurement = (order.measurementSnapshot || {}) as Record<
+    string,
+    unknown
+  >;
+  const address = (order.deliveryAddressSnapshot || {}) as Record<
+    string,
+    unknown
+  >;
+
+  const measurementRows = normalizeEntries(measurement, '"', true);
+  const styleRows = normalizeEntries(style);
+  const referenceImages = Array.isArray(style.referenceImages)
+    ? style.referenceImages.filter(
+        (u): u is string => typeof u === 'string' && u.length > 0
+      )
+    : [];
+  const productImages = Array.isArray(product.images)
+    ? product.images.filter(
+        (u): u is string => typeof u === 'string' && u.length > 0
+      )
+    : [];
+  const allPhotos =
+    referenceImages.length > 0 ? referenceImages : productImages.slice(0, 2);
+
+  const includeCustomerAndBilling = options.role !== 'tailor';
+  const customerName = order.customer
+    ? `${order.customer.firstName || ''} ${order.customer.lastName || ''}`.trim()
+    : String(address.fullName || 'Customer');
+
+  const tailorName = order.assignedTailor
+    ? `${order.assignedTailor.firstName || ''} ${order.assignedTailor.lastName || ''}`.trim()
+    : 'Unassigned';
+
+  const specialInstr =
+    (typeof style.specialInstructions === 'string' &&
+      style.specialInstructions) ||
+    (typeof order.specialInstructions === 'string' &&
+      order.specialInstructions) ||
+    (typeof order.internalNotes === 'string' && order.internalNotes) ||
+    '';
+
+  const renderKvGrid = (
+    rows: { label: string; value: string }[],
+    isMeasurement = false
+  ) =>
+    rows.length === 0
+      ? '<p class="muted">No details recorded.</p>'
+      : `<div class="kv-grid">${rows
+          .map((r) => {
+            if (!isMeasurement) {
+              return `<div class="kv-cell"><span class="kv-label">${esc(r.label)}</span><span class="kv-val">${esc(r.value)}</span></div>`;
+            }
+            const { english, urdu } = splitMeasurementSnapshotKey(r.label);
+            const labelHtml = urdu
+              ? `<span class="kv-label"><span class="kv-en">${esc(english)}</span><span class="kv-sep">/</span><span class="kv-urdu" dir="rtl" lang="ur">${esc(urdu)}</span></span>`
+              : `<span class="kv-label">${esc(english)}</span>`;
+            return `<div class="kv-cell">${labelHtml}<span class="kv-val">${esc(r.value)}</span></div>`;
+          })
+          .join('')}</div>`;
+
+  const billingHtml = includeCustomerAndBilling
+    ? `
+      <div class="section">
+        <div class="section-title">Pricing & Payment Summary</div>
+        <table class="price-table">
+          <tr><td>Custom Stitching Fee</td><td class="num">PKR ${Number(order.stitchingFee || 0).toLocaleString()}</td></tr>
+          <tr><td>Delivery Fee</td><td class="num">PKR ${Number(order.deliveryFee || 0).toLocaleString()}</td></tr>
+          ${
+            Number(order.discountAmount || 0) > 0
+              ? `<tr><td>Discount</td><td class="num">- PKR ${Number(order.discountAmount).toLocaleString()}</td></tr>`
+              : ''
+          }
+          <tr class="total-row"><td>Total Amount (${order.isCod ? 'Cash on Delivery' : 'Online'})</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
+        </table>
+      </div>
+    `
+    : '';
+
+  const addressLine = [
+    address.addressLine1,
+    address.addressLine2,
+    address.city,
+    address.province,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Sui Dhagaa Order - ${esc(orderNumber)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; padding: 32px; max-width: 840px; margin: 0 auto; line-height: 1.45; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #7E153A; padding-bottom: 16px; margin-bottom: 20px; }
+    .brand { font-size: 24px; font-weight: 900; color: #7E153A; letter-spacing: -0.4px; }
+    .sub { font-size: 12px; color: #6B7280; margin-top: 2px; }
+    .order-meta { text-align: right; }
+    .order-num { font-family: monospace; font-size: 18px; font-weight: 900; color: #111827; }
+    .badge { display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; background: #FDF2F4; color: #7E153A; border: 1px solid #F5C2CE; }
+    .stock-badge { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; margin-left: 4px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .box { border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 14px; background: #FAFAFA; }
+    .box-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280; margin-bottom: 4px; }
+    .box-val { font-size: 13px; font-weight: 700; color: #111827; }
+    .box-sub { font-size: 11px; color: #4B5563; margin-top: 2px; }
+    .section { margin-top: 18px; page-break-inside: avoid; }
+    .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #7E153A; border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; margin-bottom: 10px; }
+    .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kv-cell { border: 1px solid #E5E7EB; border-radius: 8px; padding: 7px 10px; background: #FFFFFF; }
+    .kv-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 10.5px; font-weight: 700; color: #4B5563; }
+    .kv-en { text-transform: uppercase; letter-spacing: 0.3px; }
+    .kv-sep { color: #D1D5DB; font-weight: 400; }
+    .kv-urdu { font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; font-size: 13px; font-weight: 600; color: #7E153A; text-transform: none; letter-spacing: 0; line-height: 1.75; }
+    .kv-val { display: block; font-size: 13px; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-word; }
+    .notes { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #78350F; }
+    .photos { display: flex; flex-wrap: wrap; gap: 10px; }
+    .photos img { width: 120px; height: 155px; object-fit: cover; border-radius: 8px; border: 1px solid #E5E7EB; }
+    .price-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .price-table td { padding: 7px 4px; border-bottom: 1px solid #F3F4F6; }
+    .price-table .num { text-align: right; font-family: monospace; font-weight: 700; }
+    .price-table .total-row td { border-top: 2px solid #E5E7EB; border-bottom: none; padding-top: 10px; font-size: 14px; font-weight: 900; color: #7E153A; }
+    .muted { font-size: 12px; color: #6B7280; }
+    .footer { margin-top: 28px; border-top: 1px dashed #D1D5DB; padding-top: 12px; font-size: 11px; color: #6B7280; display: flex; justify-content: space-between; }
+    @media print { body { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Sui Dhagaa</div>
+      <div class="sub">${options.role === 'tailor' ? 'Workshop Tailoring Blueprint & Spec Sheet' : 'Bespoke Tailoring Order Sheet'}</div>
+    </div>
+    <div class="order-meta">
+      <div class="order-num">${esc(orderNumber)}</div>
+      <div>
+        <span class="badge">${esc(String(order.status || '').replace(/_/g, ' '))}</span>
+        ${isInHouse ? '<span class="badge stock-badge">In-House Stock</span>' : ''}
+      </div>
+      <div class="sub">Placed: ${order.createdAt ? esc(new Date(order.createdAt).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })) : 'Recent'}</div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="box">
+      <div class="box-label">Garment & Fabric</div>
+      <div class="box-val">${esc(product.name || formatLabel(String(order.garmentType || 'Custom Suit')))}</div>
+      <div class="box-sub">
+        ${product.brand ? `${esc(product.brand)} · ` : ''}
+        ${esc(formatLabel(String(order.garmentType || 'full_suit')))}
+        ${style.stitchingTier ? ` · ${esc(String(style.stitchingTier).toUpperCase())} Tier` : ''}
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-label">${includeCustomerAndBilling ? 'Customer & Delivery' : 'Customer & Workshop'}</div>
+      <div class="box-val">${esc(customerName)}</div>
+      <div class="box-sub">
+        ${includeCustomerAndBilling && (order.customer?.phone || address.phone) ? `Phone: ${esc(order.customer?.phone || address.phone)}<br/>` : ''}
+        ${includeCustomerAndBilling && addressLine ? `${esc(addressLine)}<br/>` : ''}
+        ${order.assignedUnit?.name ? `Unit: ${esc(order.assignedUnit.name)} · ` : ''}Tailor: ${esc(tailorName)}
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Body Measurements (Inches)</div>
+    ${renderKvGrid(measurementRows, true)}
+  </div>
+
+  <div class="section">
+    <div class="section-title">Style & Stitching Directives</div>
+    ${renderKvGrid(styleRows)}
+  </div>
+
+  ${
+    specialInstr
+      ? `<div class="section"><div class="section-title">Special Instructions</div><div class="notes">${esc(specialInstr)}</div></div>`
+      : ''
+  }
+
+  ${
+    allPhotos.length > 0
+      ? `<div class="section"><div class="section-title">Reference Photos</div><div class="photos">${allPhotos
+          .map((u, i) => `<img src="${esc(u)}" alt="Reference ${i + 1}" />`)
+          .join('')}</div></div>`
+      : ''
+  }
+
+  ${billingHtml}
+
+  <div class="footer">
+    <span>Generated for ${esc(options.role.replace('_', ' ').toUpperCase())}</span>
+    <span>Sui Dhagaa Digital Atelier</span>
+  </div>
+
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () { window.print(); }, 250);
+    });
+  </script>
+</body>
+</html>`;
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  return true;
+}

@@ -20,6 +20,7 @@ import {
   MapPin,
   Boxes,
   CheckCircle2,
+  Download,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ import {
 import { StatusBadge } from '@/components/admin/status-badge';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useAdminActor } from '@/components/admin/AdminActorContext';
+import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 import {
   useOrder,
   useAssignUnit,
@@ -60,6 +62,7 @@ import {
   fullName,
   ORDER_STATUSES,
 } from '@/lib/admin/format';
+import { downloadOrderPdf } from '@/lib/utils/order-pdf';
 import type { OrderDetail } from '@/lib/admin/types';
 
 const CLOSED_STATUSES = new Set([
@@ -79,11 +82,7 @@ const PRIORITY_OPTIONS = [
 type ModalKind =
   'assign-unit' | 'assign' | 'priority' | 'note' | 'status' | 'cancel';
 
-const UNIT_WORKSHOP_STATUSES = [
-  'in_stitching',
-  'stitching_complete',
-  'qc_pending',
-] as const;
+const UNIT_WORKSHOP_STATUSES = ['in_stitching', 'stitching_complete'] as const;
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -192,6 +191,18 @@ export default function AdminOrderDetailPage() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() =>
+                downloadOrderPdf(order, {
+                  role: isSuperAdmin ? 'super_admin' : 'admin',
+                })
+              }
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setModal('note')}
             >
               <FileText className="mr-2 h-4 w-4" />
@@ -252,6 +263,7 @@ export default function AdminOrderDetailPage() {
           <SnapshotCard
             title="Measurements"
             snapshot={order.measurementSnapshot}
+            isMeasurement
           />
           <SnapshotCard title="Style details" snapshot={order.styleSnapshot} />
           <SnapshotCard title="Product" snapshot={order.productSnapshot} />
@@ -425,8 +437,11 @@ export default function AdminOrderDetailPage() {
                 <p className="text-sm text-gray-400">No delivery record yet.</p>
               )}
               {order.deliveryAddressSnapshot && (
-                <div className="mt-2 border-t border-gray-100 pt-2">
-                  <SnapshotEntries snapshot={order.deliveryAddressSnapshot} />
+                <div className="mt-3 border-t border-gray-100 pt-3">
+                  <SnapshotEntries
+                    snapshot={order.deliveryAddressSnapshot}
+                    columns={1}
+                  />
                 </div>
               )}
             </CardContent>
@@ -578,9 +593,11 @@ export default function AdminOrderDetailPage() {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 text-sm">
-      <span className="text-gray-500">{label}</span>
-      <span className="text-right font-medium text-gray-800">{value}</span>
+    <div className="flex items-start justify-between gap-4 text-sm">
+      <span className="shrink-0 text-gray-500">{label}</span>
+      <span className="min-w-0 break-words text-right font-medium text-gray-800">
+        {value}
+      </span>
     </div>
   );
 }
@@ -615,6 +632,25 @@ function NoteBlock({ label, text }: { label: string; text: string }) {
   );
 }
 
+const HIDDEN_SNAPSHOT_KEYS = new Set([
+  'id',
+  'userId',
+  'unitId',
+  'deletedAt',
+  'createdAt',
+  'updatedAt',
+  'previousVersionId',
+  'isDefault',
+  'aiFlags',
+  'aiValidationScore',
+  'aiValidatedAt',
+  'photoUrls',
+  'latitude',
+  'longitude',
+  'referenceImages',
+  'images',
+]);
+
 function formatKey(k: string) {
   return k
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -629,6 +665,7 @@ function flatten(
 ): [string, unknown][] {
   const out: [string, unknown][] = [];
   for (const [k, v] of Object.entries(obj)) {
+    if (HIDDEN_SNAPSHOT_KEYS.has(k)) continue;
     const key = prefix ? `${prefix} · ${k}` : k;
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       out.push(...flatten(v as Record<string, unknown>, key));
@@ -647,18 +684,44 @@ function renderValue(v: unknown): string {
   return String(v);
 }
 
-function SnapshotEntries({ snapshot }: { snapshot: Record<string, unknown> }) {
-  const entries = flatten(snapshot);
+function SnapshotEntries({
+  snapshot,
+  columns = 2,
+  isMeasurement = false,
+}: {
+  snapshot: Record<string, unknown>;
+  columns?: 1 | 2;
+  isMeasurement?: boolean;
+}) {
+  const entries = flatten(snapshot).filter(
+    ([, v]) =>
+      v !== null &&
+      v !== undefined &&
+      v !== '' &&
+      !(Array.isArray(v) && v.length === 0)
+  );
   if (entries.length === 0) return <p className="text-sm text-gray-400">—</p>;
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+    <div
+      className={
+        columns === 1
+          ? 'grid grid-cols-1 gap-y-2'
+          : 'grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2'
+      }
+    >
       {entries.map(([k, v]) => (
         <div
           key={k}
-          className="flex items-baseline justify-between gap-4 text-sm"
+          className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
         >
-          <span className="text-gray-500">{formatKey(k)}</span>
-          <span className="text-right font-medium text-gray-800">
+          <span className="max-w-[65%] text-gray-600">
+            {isMeasurement ? (
+              <MeasurementLabel fromSnapshotKey fieldKey={k} />
+            ) : (
+              formatKey(k)
+            )}
+          </span>
+          <span className="min-w-0 break-words text-right font-medium text-gray-800">
             {renderValue(v)}
           </span>
         </div>
@@ -670,18 +733,57 @@ function SnapshotEntries({ snapshot }: { snapshot: Record<string, unknown> }) {
 function SnapshotCard({
   title,
   snapshot,
+  isMeasurement = false,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
+  isMeasurement?: boolean;
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
+
+  const extractUrls = (val: unknown) =>
+    Array.isArray(val)
+      ? val.filter((u): u is string => typeof u === 'string' && u.length > 0)
+      : [];
+
+  const referenceImages = extractUrls(snapshot.referenceImages);
+  const productImages = extractUrls(snapshot.images);
+  const galleryImages =
+    referenceImages.length > 0 ? referenceImages : productImages;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <SnapshotEntries snapshot={snapshot} />
+      <CardContent className="space-y-4">
+        <SnapshotEntries snapshot={snapshot} isMeasurement={isMeasurement} />
+        {galleryImages.length > 0 && (
+          <div className="space-y-2 border-t border-gray-100 pt-3">
+            <span className="text-xs font-semibold text-gray-500 block">
+              {referenceImages.length > 0
+                ? `Customer Design Reference Photos (${galleryImages.length})`
+                : `Product Photos (${galleryImages.length})`}
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {galleryImages.map((imgUrl, idx) => (
+                <a
+                  key={`${imgUrl}-${idx}`}
+                  href={imgUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block transition-colors"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Snapshot photo ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

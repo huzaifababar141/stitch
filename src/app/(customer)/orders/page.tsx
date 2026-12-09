@@ -290,6 +290,7 @@ export default function MyOrdersPage() {
             const imageUrl =
               order.productSnapshot?.images?.[0] ||
               order.product?.images?.[0] ||
+              order.styleSnapshot?.referenceImages?.[0] ||
               '/login_bg.jpg';
 
             return (

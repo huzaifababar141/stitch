@@ -8,8 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PhoneInput } from '@/components/auth/PhoneInput';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
-import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function RegisterPage() {
   const { supabase } = useAuth();
@@ -22,11 +21,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [nameError, setNameError] = useState('');
-  const [emailError, setEmailError] = useState('');
-  const [phoneError, setPhoneError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [serverError, setServerError] = useState('');
 
   const formatPhone = (p: string) => {
     let formatted = p.replace(/\D/g, '');
@@ -36,44 +30,42 @@ export default function RegisterPage() {
 
   const handlePhoneChange = (val: string) => {
     setPhone(val);
-    if (phoneError && val.length === 10) setPhoneError('');
-    if (serverError) setServerError('');
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setNameError('');
-    setEmailError('');
-    setPhoneError('');
-    setPasswordError('');
-    setServerError('');
-
-    let hasError = false;
 
     if (!fullName.trim()) {
-      setNameError('Please enter your full name');
-      hasError = true;
+      toast({
+        title: 'Missing Full Name',
+        description: 'Please enter your full name.',
+        variant: 'destructive',
+      });
+      return;
     }
 
     if (!email.trim()) {
-      setEmailError('Please enter your email address');
-      hasError = true;
+      toast({
+        title: 'Missing Email',
+        description: 'Please enter your email address.',
+        variant: 'destructive',
+      });
+      return;
     }
 
     if (phone.length < 10) {
-      setPhoneError('Please enter a valid 10-digit mobile number');
-      hasError = true;
+      toast({
+        title: 'Invalid Phone Number',
+        description: 'Please enter a valid 10-digit mobile number.',
+        variant: 'destructive',
+      });
+      return;
     }
 
     if (password.length < 6) {
-      setPasswordError('Password must be at least 6 characters long');
-      hasError = true;
-    }
-
-    if (hasError) {
       toast({
-        title: 'Missing Fields',
-        description: 'Please correct the highlighted fields to continue.',
+        title: 'Password Too Short',
+        description: 'Password must be at least 6 characters long.',
         variant: 'destructive',
       });
       return;
@@ -91,12 +83,10 @@ export default function RegisterPage() {
         .maybeSingle();
 
       if (existingUser) {
-        const msg =
-          'An account with this email address already exists. Please log in.';
-        setServerError(msg);
         toast({
           title: 'Email Already Registered',
-          description: msg,
+          description:
+            'An account with this email address already exists. Please log in.',
           variant: 'destructive',
         });
         setLoading(false);
@@ -125,6 +115,7 @@ export default function RegisterPage() {
           title: 'Account Created',
           description:
             'Please check your email inbox to confirm your registration.',
+          variant: 'success',
         });
       }
     } catch (err: any) {
@@ -134,16 +125,13 @@ export default function RegisterPage() {
         errMsg.toLowerCase().includes('already registered') ||
         errMsg.toLowerCase().includes('user_already_exists')
       ) {
-        const dupMsg =
-          'An account with this email address already exists. Please log in.';
-        setServerError(dupMsg);
         toast({
           title: 'Email Already Registered',
-          description: dupMsg,
+          description:
+            'An account with this email address already exists. Please log in.',
           variant: 'destructive',
         });
       } else {
-        setServerError(errMsg);
         toast({
           title: 'Registration Error',
           description: errMsg,
@@ -176,16 +164,15 @@ export default function RegisterPage() {
       if (userError) throw userError;
 
       toast({
-        title: 'Account Created 🎉',
+        title: 'Account Created',
         description: 'Welcome to Sui Dhagaa!',
+        variant: 'success',
       });
       router.push('/dashboard');
     } catch (err: any) {
-      const profileMsg = err.message || 'Failed to save profile details.';
-      setServerError(profileMsg);
       toast({
         title: 'Profile Error',
-        description: profileMsg,
+        description: err.message || 'Failed to save profile details.',
         variant: 'destructive',
       });
     } finally {
@@ -231,14 +218,6 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            {/* Server Error Alert */}
-            {serverError && (
-              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                <span className="leading-relaxed">{serverError}</span>
-              </div>
-            )}
-
             {/* ── REGISTRATION FORM ── */}
             <form onSubmit={handleRegister} className="mt-4 sm:mt-5 space-y-4">
               {/* Full Name */}
@@ -255,22 +234,12 @@ export default function RegisterPage() {
                     type="text"
                     autoComplete="name"
                     value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (nameError) setNameError('');
-                      if (serverError) setServerError('');
-                    }}
+                    onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Ali Ahmed"
                     disabled={loading}
                     className="h-12 min-h-[48px] sm:h-[52px] w-full rounded-xl border border-gray-200 bg-white px-4 text-sm sm:text-[16px] text-gray-900 placeholder:text-gray-400 transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
-                {nameError && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{nameError}</span>
-                  </p>
-                )}
               </div>
 
               {/* Email Address */}
@@ -287,22 +256,12 @@ export default function RegisterPage() {
                     type="email"
                     autoComplete="email"
                     value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (emailError) setEmailError('');
-                      if (serverError) setServerError('');
-                    }}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     disabled={loading}
                     className="h-12 min-h-[48px] sm:h-[52px] w-full rounded-xl border border-gray-200 bg-white px-4 text-sm sm:text-[16px] text-gray-900 placeholder:text-gray-400 transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
-                {emailError && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{emailError}</span>
-                  </p>
-                )}
               </div>
 
               {/* Phone Number */}
@@ -318,7 +277,6 @@ export default function RegisterPage() {
                     value={phone}
                     onChange={handlePhoneChange}
                     disabled={loading}
-                    error={phoneError}
                   />
                 </div>
               </div>
@@ -337,11 +295,7 @@ export default function RegisterPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (passwordError) setPasswordError('');
-                      if (serverError) setServerError('');
-                    }}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
                     disabled={loading}
                     className="password-input h-12 min-h-[48px] sm:h-[52px] w-full rounded-xl border border-gray-200 bg-white px-4 pr-12 text-sm sm:text-[16px] text-gray-900 placeholder:text-gray-400 placeholder:text-[15px] sm:placeholder:text-[16px] placeholder:tracking-normal transition-all focus:border-[#7E153A] focus:outline-none focus:ring-4 focus:ring-[#7E153A]/10 disabled:cursor-not-allowed disabled:opacity-60"
@@ -361,12 +315,6 @@ export default function RegisterPage() {
                     )}
                   </button>
                 </div>
-                {passwordError && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-red-600">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>{passwordError}</span>
-                  </p>
-                )}
               </div>
 
               {/* Create Account Button */}

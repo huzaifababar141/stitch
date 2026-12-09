@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Sui Dhagaa — Bespoke Tailoring & Digital Atelier',
   description:
-    'Custom bespoke tailoring for unstitched Pakistani designer wear, waistcoats, and formal suits with a 100% Guaranteed Perfect Fit. Your Style, Our Stitch.',
+    'Custom bespoke tailoring for unstitched Pakistani designer wear, waistcoats, and formal suits with a 100% Guaranteed Perfect Fit. You Link It, We Stitch It.',
   icons: {
     icon: [
       { url: '/images/logo/sui-dhagaa-icon.png?v=2', type: 'image/png' },
@@ -52,7 +52,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Noto+Naskh+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>

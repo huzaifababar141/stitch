@@ -5,7 +5,10 @@ import {
   calculateStitchingFee,
   formatPKR,
 } from '../src/lib/constants/pricing';
-import { WOMEN_GARMENTS, MEN_GARMENTS } from '../src/app/admin/stock/page';
+import {
+  WOMEN_GARMENTS,
+  MEN_GARMENTS,
+} from '../src/lib/constants/stock-garments';
 
 console.log('================================================================');
 console.log('QA AUDIT EXECUTION: IN-HOUSE STOCK & BESPOKE TAILORING SYSTEM');
@@ -21,12 +24,12 @@ console.log('[Test Suite 1] Admin In-House Stock Studio Validation');
 // Scenario 1.1: Category Taxonomy & Dynamic Fabric Presets
 assert.strictEqual(
   WOMEN_GARMENTS.length,
-  4,
-  'Women collection must have 4 silhouettes'
+  3,
+  'Women collection must have 3 silhouettes'
 );
 assert.deepStrictEqual(
   WOMEN_GARMENTS.map((g) => g.key),
-  ['full_suit', 'kameez_only', 'frock_maxi', 'trouser_only'],
+  ['full_suit', 'kameez_only', 'frock_maxi'],
   'Women silhouettes keys must match'
 );
 const frockPreset = WOMEN_GARMENTS.find((g) => g.key === 'frock_maxi');
@@ -39,12 +42,12 @@ assert.ok(
 
 assert.strictEqual(
   MEN_GARMENTS.length,
-  4,
-  'Men collection must have 4 silhouettes'
+  3,
+  'Men collection must have 3 silhouettes'
 );
 assert.deepStrictEqual(
   MEN_GARMENTS.map((g) => g.key),
-  ['full_suit', 'waistcoat', 'pant_coat', 'trouser_only'],
+  ['full_suit', 'waistcoat', 'pant_coat'],
   'Men silhouettes keys must match'
 );
 const waistcoatPreset = MEN_GARMENTS.find((g) => g.key === 'waistcoat');
