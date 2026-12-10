@@ -30,7 +30,9 @@ export default function PublicTrackPage() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orderQuery.trim()) {
-      setError('Please enter your Order Number (e.g. TLK-10293).');
+      setError(
+        'Please enter your Order Number (e.g. ORD-A1B2C3D4 or STK-A1B2C3D4).'
+      );
       return;
     }
 
@@ -102,8 +104,8 @@ export default function PublicTrackPage() {
         </h1>
         <p className="text-sm text-gray-500 max-w-md mx-auto mb-8">
           Enter your Order Reference Number from your SMS / WhatsApp
-          confirmation to see real-time cutting, stitching, QC, and express
-          delivery progress.
+          confirmation to see real-time cutting, stitching, and express delivery
+          progress.
         </p>
 
         <div className="w-full bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-sm">
@@ -116,7 +118,7 @@ export default function PublicTrackPage() {
                 <Input
                   value={orderQuery}
                   onChange={(e) => setOrderQuery(e.target.value)}
-                  placeholder="e.g. TLK-10293 or order ID"
+                  placeholder="e.g. ORD-A1B2C3D4 or STK-A1B2C3D4"
                   className="h-14 pl-12 pr-4 bg-gray-50 border-gray-200 text-sm font-semibold rounded-2xl focus-visible:ring-[#7E153A]"
                 />
                 <Search

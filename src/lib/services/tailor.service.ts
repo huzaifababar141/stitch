@@ -4,37 +4,62 @@ import { emitOrderEvent } from '@/lib/services/orders.service';
 import { OrderStatus } from '@prisma/client';
 
 export async function getMyDashboard(tailorId: string) {
-  const [activeOrders, pendingOrders, completedOrders] = await Promise.all([
-    prisma.order.count({
-      where: {
-        assignedTailorId: tailorId,
-        status: 'in_stitching',
-        deletedAt: null,
-      },
-    }),
-    prisma.order.count({
-      where: {
-        assignedTailorId: tailorId,
-        status: 'assigned',
-        deletedAt: null,
-      },
-    }),
-    prisma.order.count({
-      where: {
-        assignedTailorId: tailorId,
-        status: 'stitching_complete',
-        deletedAt: null,
-      },
-    }),
-  ]);
+  const [activeOrders, pendingOrders, completedOrders, earningsAgg, profile] =
+    await Promise.all([
+      prisma.order.count({
+        where: {
+          assignedTailorId: tailorId,
+          status: 'in_stitching',
+          deletedAt: null,
+        },
+      }),
+      prisma.order.count({
+        where: {
+          assignedTailorId: tailorId,
+          status: 'assigned',
+          deletedAt: null,
+        },
+      }),
+      prisma.order.count({
+        where: {
+          assignedTailorId: tailorId,
+          status: 'stitching_complete',
+          deletedAt: null,
+        },
+      }),
+      prisma.order.aggregate({
+        where: {
+          assignedTailorId: tailorId,
+          status: {
+            in: [
+              'stitching_complete',
+              'dispatched',
+              'in_transit',
+              'out_for_delivery',
+              'delivered',
+            ],
+          },
+          deletedAt: null,
+        },
+        _sum: { stitchingFee: true },
+      }),
+      prisma.tailorProfile.findUnique({
+        where: { userId: tailorId },
+        select: { qualityScore: true },
+      }),
+    ]);
 
-  // Tailor profile quality score
-  const profile = await prisma.tailorProfile.findUnique({
-    where: { userId: tailorId },
-  });
-  const qualityScore = profile ? Number(profile.qualityScore) : 4.9;
+  const qualityScore = profile ? Number(profile.qualityScore) : 5.0;
+  const totalEarnings = Number(earningsAgg._sum.stitchingFee || 0);
 
-  return { activeOrders, pendingOrders, completedOrders, qualityScore };
+  return {
+    activeOrders,
+    pendingOrders,
+    completedOrders,
+    qualityScore,
+    rating: qualityScore,
+    earnings: { total: totalEarnings },
+  };
 }
 
 export async function getMyOrders(tailorId: string, filters: any = {}) {
@@ -49,11 +74,22 @@ export async function getMyOrders(tailorId: string, filters: any = {}) {
       orderNumber: true,
       status: true,
       stitchingDeadline: true,
+      estimatedDeliveryDate: true,
       garmentType: true,
+      stitchingFee: true,
+      productSnapshot: true,
       measurementSnapshot: true,
       styleSnapshot: true,
       priorityLevel: true,
       createdAt: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          brand: true,
+          images: true,
+        },
+      },
     },
   });
 

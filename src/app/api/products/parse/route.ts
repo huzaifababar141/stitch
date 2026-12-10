@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/utils/auth';
 import { AppError } from '@/lib/utils/errors';
 import { logger } from '@/lib/utils/logger';
+import { apiLimiter, checkRateLimit } from '@/lib/utils/rate-limit';
+import { assertPublicTargetUrl } from '@/lib/services/scraper/user-agents';
 import { z } from 'zod';
 import {
   parseProductLink,
@@ -14,6 +16,9 @@ const parseProductSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers?.get?.('x-forwarded-for') || '127.0.0.1';
+    await checkRateLimit(`parse_${ip}`, apiLimiter);
+
     let body: any;
     try {
       body = await request.json();
@@ -67,15 +72,18 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-    } catch {
+      assertPublicTargetUrl(parsedUrl);
+    } catch (urlErr: any) {
+      const msg =
+        urlErr instanceof AppError ? urlErr.message : 'Invalid URL format';
       return NextResponse.json(
         {
           success: false,
           error: {
             code: 'BAD_REQUEST',
-            message: 'Invalid URL format',
+            message: msg,
           },
-          message: 'Invalid URL format',
+          message: msg,
         },
         { status: 400 }
       );

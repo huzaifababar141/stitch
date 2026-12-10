@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
-import { requireAuth } from '@/lib/utils/auth';
+import { requireAuth, resolveUserRole } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
+import { notifyAlterationRequested } from '@/lib/email/dispatchers';
 
 export async function POST(
   request: NextRequest,
@@ -30,7 +31,12 @@ export async function POST(
       throw AppError.notFound('Order not found.');
     }
 
-    if (order.customerId !== user.id && user.user_metadata?.role !== 'admin') {
+    const role = await resolveUserRole(user);
+    if (
+      order.customerId !== user.id &&
+      role !== 'admin' &&
+      role !== 'super_admin'
+    ) {
       throw AppError.forbidden(
         'You are not authorized to request alteration for this order.'
       );
@@ -70,6 +76,8 @@ export async function POST(
         metadata: { alteration: alterationRecord },
       },
     });
+
+    void notifyAlterationRequested(order.id, notes.trim());
 
     return apiSuccess(
       {

@@ -132,7 +132,9 @@ export default function ArticleDetailPage() {
     ? (product.images as string[])
     : [];
   const activeImage =
-    images[selectedImageIndex] || images[0] || '/placeholder.jpg';
+    images[selectedImageIndex] ||
+    images[0] ||
+    '/images/home/collection-fabric.jpg';
   const price = Number(product.priceOriginal || 0);
   const meta = product.parseMetadata || {};
   const isFemale = meta.gender !== 'male';
@@ -363,15 +365,25 @@ export default function ArticleDetailPage() {
 
             {/* Primary Order Action Button */}
             <div className="pt-1">
-              <Link
-                href={`/new-order?productId=${product.id}&stitchingTier=${selectedTier}`}
-                className="w-full block"
-              >
-                <Button className="w-full h-12 rounded-2xl bg-[#7E153A] hover:bg-[#630f2d] text-white font-extrabold text-sm shadow-lg shadow-[#7E153A]/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]">
+              {isAvailable ? (
+                <Link
+                  href={`/new-order?productId=${product.id}&stitchingTier=${selectedTier}`}
+                  className="w-full block"
+                >
+                  <Button className="w-full h-12 rounded-2xl bg-[#7E153A] hover:bg-[#630f2d] text-white font-extrabold text-sm shadow-lg shadow-[#7E153A]/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]">
+                    <Scissors size={18} />
+                    Tailor This Garment ({formatPKR(totalPrice)})
+                  </Button>
+                </Link>
+              ) : (
+                <Button
+                  disabled
+                  className="w-full h-12 rounded-2xl bg-gray-200 text-gray-500 font-extrabold text-sm flex items-center justify-center gap-2 cursor-not-allowed"
+                >
                   <Scissors size={18} />
-                  Tailor This Garment ({formatPKR(totalPrice)})
+                  Currently Out of Stock
                 </Button>
-              </Link>
+              )}
             </div>
 
             {/* Fabric Specifications Section */}

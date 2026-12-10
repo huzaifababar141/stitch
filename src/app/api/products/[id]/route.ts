@@ -10,8 +10,15 @@ export async function GET(
   try {
     const { id: productId } = await context.params;
 
-    const product = await prisma.product.findUnique({
-      where: { id: productId },
+    const product = await prisma.product.findFirst({
+      where: {
+        id: productId,
+        isActive: true,
+        OR: [
+          { parseSource: { not: 'in_house' } },
+          { parseSource: 'in_house', approvalStatus: 'approved' },
+        ],
+      },
     });
 
     if (!product) {

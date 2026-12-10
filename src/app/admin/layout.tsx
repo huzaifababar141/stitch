@@ -45,18 +45,16 @@ const SUPER_ADMIN_ONLY_PREFIXES = [
   '/admin/settings',
 ];
 
+const UNIT_ADMIN_ONLY_PREFIXES = ['/admin/tailors'];
+
 const SUPER_ADMIN_NAV: NavItem[] = [
   { icon: LayoutDashboard, label: 'Dashboard', href: '/admin/dashboard' },
   { icon: Building2, label: 'Tailoring Units', href: '/admin/units' },
   { icon: ShoppingBag, label: 'Orders Control', href: '/admin/orders' },
   { icon: Boxes, label: 'Stock / Inventory', href: '/admin/stock' },
-  { icon: Scissors, label: 'Tailor Management', href: '/admin/tailors' },
   { icon: Users, label: 'Users & Roles', href: '/admin/users' },
-  { icon: ShieldCheck, label: 'Quality Control', href: '/admin/qc' },
   { icon: Truck, label: 'Courier Delivery Sync', href: '/admin/delivery' },
   { icon: TrendingUp, label: 'Revenue Analytics', href: '/admin/analytics' },
-  { icon: Ticket, label: 'Coupons', href: '/admin/coupons' },
-  { icon: Settings, label: 'System Settings', href: '/admin/settings' },
 ];
 
 export default function AdminLayout({
@@ -79,6 +77,7 @@ export default function AdminLayout({
   } | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const lastVerifiedUserIdRef = useRef<string | null>(null);
+  const signingOutRef = useRef(false);
 
   const { newOrdersCount, resetNewOrdersCount } = useAdminRealtime();
   const isAdminLoginPage = pathname === '/admin/login';
@@ -86,6 +85,7 @@ export default function AdminLayout({
   useEffect(() => {
     // Clear cached actor & React Query data whenever entering login page or switching accounts
     if (isAdminLoginPage) {
+      signingOutRef.current = false;
       if (actor !== null || lastVerifiedUserIdRef.current !== null) {
         setActor(null);
         setVerifyingRole(true);
@@ -95,6 +95,8 @@ export default function AdminLayout({
       setVerifyError(null);
       return;
     }
+
+    if (signingOutRef.current) return;
 
     let isMounted = true;
 
@@ -243,6 +245,7 @@ export default function AdminLayout({
   }, [actor]);
 
   const handleSignOut = async () => {
+    signingOutRef.current = true;
     try {
       setActor(null);
       setVerifyingRole(true);
@@ -541,6 +544,30 @@ export default function AdminLayout({
                   className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold"
                 >
                   Back to Unit Dashboard
+                </Link>
+              </div>
+            ) : actor.isSuperAdmin &&
+              UNIT_ADMIN_ONLY_PREFIXES.some(
+                (prefix) =>
+                  pathname === prefix || pathname?.startsWith(`${prefix}/`)
+              ) ? (
+              <div className="bg-white rounded-3xl border border-gray-200 p-10 text-center space-y-4 max-w-lg mx-auto mt-8 shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center mx-auto">
+                  <Building2 size={24} />
+                </div>
+                <h2 className="text-lg font-extrabold text-gray-900">
+                  Tailors Are Managed Inside Tailoring Units
+                </h2>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Headquarter assigns orders to Tailoring Units. Individual
+                  tailors (darzis) and suit assignments are managed by each Unit
+                  Manager inside their unit portal.
+                </p>
+                <Link
+                  href="/admin/units"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold"
+                >
+                  Go to Tailoring Units
                 </Link>
               </div>
             ) : (

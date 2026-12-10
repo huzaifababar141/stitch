@@ -149,7 +149,7 @@ export default function AdminOrderDetailPage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            {isSuperAdmin && (
+            {isSuperAdmin ? (
               <Button
                 size="sm"
                 className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
@@ -158,20 +158,16 @@ export default function AdminOrderDetailPage() {
                 <Building2 className="mr-2 h-4 w-4" />
                 {order.assignedUnit ? 'Reassign Unit' : 'Assign to Unit'}
               </Button>
+            ) : (
+              <Button
+                size="sm"
+                className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
+                onClick={() => setModal('assign')}
+              >
+                <Scissors className="mr-2 h-4 w-4" />
+                {order.assignedTailor ? 'Reassign' : 'Assign'} tailor
+              </Button>
             )}
-            <Button
-              variant={isSuperAdmin ? 'outline' : 'default'}
-              size="sm"
-              className={
-                !isSuperAdmin
-                  ? 'bg-[#7E153A] hover:bg-[#630f2d] text-white'
-                  : undefined
-              }
-              onClick={() => setModal('assign')}
-            >
-              <Scissors className="mr-2 h-4 w-4" />
-              {order.assignedTailor ? 'Reassign' : 'Assign'} tailor
-            </Button>
             {!isSuperAdmin && !isClosed && (
               <Button
                 variant="outline"
@@ -245,6 +241,13 @@ export default function AdminOrderDetailPage() {
               <CardTitle>Order summary</CardTitle>
             </CardHeader>
             <CardContent>
+              {Boolean(order.productSnapshot?.isInHouseStock) &&
+                Number(order.productSnapshot?.priceOriginal || 0) > 0 && (
+                  <FeeRow
+                    label="In-House Fabric"
+                    value={String(order.productSnapshot?.priceOriginal ?? 0)}
+                  />
+                )}
               <FeeRow label="Stitching fee" value={order.stitchingFee} />
               <FeeRow label="Delivery fee" value={order.deliveryFee} />
               <FeeRow label="Add-ons" value={order.addonFee} />
@@ -352,44 +355,51 @@ export default function AdminOrderDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Scissors className="h-4 w-4 text-[#7E153A]" />
-                Tailor (Darzi)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1.5">
-              {order.assignedTailor ? (
-                <>
-                  <InfoRow
-                    label="Name"
-                    value={fullName(
-                      order.assignedTailor.firstName,
-                      order.assignedTailor.lastName
+          {!isSuperAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Scissors className="h-4 w-4 text-[#7E153A]" />
+                  Tailor (Darzi)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1.5">
+                {order.assignedTailor ? (
+                  <>
+                    <InfoRow
+                      label="Name"
+                      value={fullName(
+                        order.assignedTailor.firstName,
+                        order.assignedTailor.lastName
+                      )}
+                    />
+                    {order.assignedTailor.phone && (
+                      <InfoRow
+                        label="Phone"
+                        value={order.assignedTailor.phone}
+                      />
                     )}
-                  />
-                  {order.assignedTailor.phone && (
-                    <InfoRow label="Phone" value={order.assignedTailor.phone} />
-                  )}
-                  {order.assignedAt && (
-                    <InfoRow
-                      label="Assigned"
-                      value={formatDateTime(order.assignedAt)}
-                    />
-                  )}
-                  {order.stitchingDeadline && (
-                    <InfoRow
-                      label="Deadline"
-                      value={formatDate(order.stitchingDeadline)}
-                    />
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-gray-400">No tailor assigned yet.</p>
-              )}
-            </CardContent>
-          </Card>
+                    {order.assignedAt && (
+                      <InfoRow
+                        label="Assigned"
+                        value={formatDateTime(order.assignedAt)}
+                      />
+                    )}
+                    {order.stitchingDeadline && (
+                      <InfoRow
+                        label="Deadline"
+                        value={formatDate(order.stitchingDeadline)}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-gray-400">
+                    No tailor assigned yet.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -549,7 +559,7 @@ export default function AdminOrderDetailPage() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal === 'assign' && (
+      {modal === 'assign' && !isSuperAdmin && (
         <AssignTailorModal
           orderId={id}
           unitId={order.assignedUnit?.id}

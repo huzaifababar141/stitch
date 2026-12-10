@@ -5,6 +5,7 @@ import { handleApiError, AppError } from '@/lib/utils/errors';
 import { createOrderSchema } from '@/lib/validations/orders';
 import { createOrder, getCustomerOrders } from '@/lib/services/orders.service';
 import { deleteDesignReferencesForUser } from '@/lib/storage/r2';
+import { apiLimiter, checkRateLimit } from '@/lib/utils/rate-limit';
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
     userId = user.id;
+    await checkRateLimit(`orders_create_${user.id}`, apiLimiter);
 
     let rawBody: unknown;
     try {

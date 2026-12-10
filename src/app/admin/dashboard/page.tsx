@@ -269,7 +269,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         <KpiCard
           label="Total Orders"
           value={stats.data?.totalOrders.toLocaleString() ?? '—'}
@@ -280,12 +280,6 @@ export default function AdminDashboardPage() {
           label="Active Units"
           value={stats.data?.totalUnits?.toLocaleString() ?? '—'}
           icon={Building2}
-          loading={stats.isLoading}
-        />
-        <KpiCard
-          label="Active Tailors"
-          value={stats.data?.activeTailors.toLocaleString() ?? '—'}
-          icon={Scissors}
           loading={stats.isLoading}
         />
         <KpiCard

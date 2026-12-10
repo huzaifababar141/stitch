@@ -1,8 +1,29 @@
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
 import { requireAuth } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
+import { validateBody } from '@/lib/utils/validation';
 import { prisma } from '@/lib/prisma';
+
+const updateDesignSchema = z.object({
+  label: z.string().max(100).optional(),
+  galaStyle: z.string().max(100).nullable().optional(),
+  sleeveStyle: z.string().max(100).nullable().optional(),
+  sleeveHemStyle: z.string().max(100).nullable().optional(),
+  kameezHemStyle: z.string().max(100).nullable().optional(),
+  sideCutStyle: z.string().max(100).nullable().optional(),
+  backStyle: z.string().max(100).nullable().optional(),
+  trouserStyle: z.string().max(100).nullable().optional(),
+  trouserHemStyle: z.string().max(100).nullable().optional(),
+  pocketPreference: z.string().max(50).nullable().optional(),
+  liningRequired: z.boolean().optional(),
+  liningColor: z.string().max(50).nullable().optional(),
+  embroideryOnGala: z.boolean().optional(),
+  embroideryOnSleeve: z.boolean().optional(),
+  embroideryNotes: z.string().max(1000).nullable().optional(),
+  specialInstructions: z.string().max(2000).nullable().optional(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -37,7 +58,7 @@ export async function PATCH(
   try {
     const user = await requireAuth();
     const { id } = await params;
-    const body = await request.json();
+    const validatedData = await validateBody(request, updateDesignSchema);
 
     const existing = await prisma.styleConfiguration.findFirst({
       where: {
@@ -54,7 +75,7 @@ export async function PATCH(
     const updated = await prisma.styleConfiguration.update({
       where: { id },
       data: {
-        ...body,
+        ...validatedData,
         updatedAt: new Date(),
       },
     });

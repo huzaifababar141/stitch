@@ -298,7 +298,7 @@ function AdminStockContent() {
     setFormFabricType('lawn');
     setFormPiecesCount('3 Piece');
     setFormStockQty(10);
-    setFormSku(`TLK-${Date.now().toString(36).toUpperCase()}`);
+    setFormSku(`SD-${Date.now().toString(36).toUpperCase()}`);
     setFormColorTags(['Maroon']);
     setFormShirtFabric('Embroidered Lawn 3.0 Meters');
     setFormDupattaFabric('Printed Chiffon 2.5 Meters');
@@ -736,7 +736,8 @@ function AdminStockContent() {
             const images = Array.isArray(item.images)
               ? (item.images as string[])
               : [];
-            const coverImage = images[0] || '/placeholder.jpg';
+            const coverImage =
+              images[0] || '/images/home/collection-fabric.jpg';
             const price = Number(item.priceOriginal || 0);
             const meta = item.parseMetadata || {};
             const qty = meta.stockQuantity ?? 0;
@@ -1182,7 +1183,7 @@ function AdminStockContent() {
                       SKU / Article Code
                     </label>
                     <Input
-                      placeholder="e.g. TLK-L26-001"
+                      placeholder="e.g. SD-L26-001"
                       value={formSku}
                       onChange={(e) => setFormSku(e.target.value)}
                       className="h-10 text-xs rounded-xl font-mono uppercase"

@@ -4,6 +4,7 @@ import { AppError } from '../utils/errors';
 import { DeliveryStatus } from '@prisma/client';
 import { supabaseAdmin } from '../supabase/admin';
 import { logger } from '../utils/logger';
+import { notifyOrderStatusChanged } from '../email/dispatchers';
 
 export class DeliveryService {
   /**
@@ -107,6 +108,11 @@ export class DeliveryService {
       return delivery;
     });
 
+    void notifyOrderStatusChanged(order.id, 'dispatched', {
+      trackingNumber: result.trackingNumber,
+      courierName: result.courierName,
+    });
+
     return result;
   }
 
@@ -161,6 +167,10 @@ export class DeliveryService {
 
       return updatedDelivery;
     });
+
+    if (status === 'delivered') {
+      void notifyOrderStatusChanged(orderId, 'delivered');
+    }
 
     return result;
   }

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { AppError } from '@/lib/utils/errors';
+import { notifyUnitCreated } from '@/lib/email/dispatchers';
 import type { CreateUnitInput, UpdateUnitInput } from '@/lib/validations/unit';
 
 const ACTIVE_ORDER_STATUSES = [
@@ -264,6 +265,8 @@ export async function createUnit(input: CreateUnitInput) {
         },
       });
     });
+
+    void notifyUnitCreated(unit.id);
 
     return unit;
   } catch (err) {

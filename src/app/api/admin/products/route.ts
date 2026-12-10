@@ -3,6 +3,7 @@ import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
+import { notifyStockSubmitted } from '@/lib/email/dispatchers';
 import { createProductSchema } from '@/lib/validations/products';
 
 export const dynamic = 'force-dynamic';
@@ -209,7 +210,7 @@ export async function POST(request: NextRequest) {
       garmentSubtype: validated.garmentSubtype,
       stockQuantity: validated.stockQuantity,
       inStock: validated.inStock && validated.stockQuantity > 0,
-      sku: validated.sku || `TLK-${Date.now().toString(36).toUpperCase()}`,
+      sku: validated.sku || `SD-${Date.now().toString(36).toUpperCase()}`,
       season: validated.season || 'Current Season',
       specifications: validated.specifications || {},
     };
@@ -242,6 +243,10 @@ export async function POST(request: NextRequest) {
         },
       },
     });
+
+    if (isUnitSubmission) {
+      void notifyStockSubmitted(newProduct.id);
+    }
 
     return apiSuccess(newProduct, 201, {
       message: isUnitSubmission

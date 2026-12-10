@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
+          cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
           supabaseResponse = NextResponse.next({
@@ -51,6 +51,7 @@ export async function middleware(request: NextRequest) {
     url.startsWith('/api/webhooks') ||
     url.startsWith('/api/auth') ||
     url.startsWith('/api/health') ||
+    url.startsWith('/api/track') ||
     url.startsWith('/track') ||
     isAdminLogin;
 
@@ -101,11 +102,6 @@ export async function middleware(request: NextRequest) {
 
     // Tailor routes
     if (url.startsWith('/tailor') && role !== 'tailor' && !isAdmin) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
-    }
-
-    // QC routes
-    if (url.startsWith('/qc') && role !== 'qc_inspector' && !isAdmin) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
 

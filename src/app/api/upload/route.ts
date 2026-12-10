@@ -2,9 +2,12 @@ import { NextRequest } from 'next/server';
 import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import path from 'path';
 import crypto from 'crypto';
-import { isR2Configured, storeObjectBuffer } from '@/lib/storage/r2';
+import {
+  detectImageFormat,
+  isR2Configured,
+  storeObjectBuffer,
+} from '@/lib/storage/r2';
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,27 +41,27 @@ export async function POST(request: NextRequest) {
     const MAX_SIZE = 15 * 1024 * 1024; // 15MB limit per stock image
 
     for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        throw AppError.badRequest(
-          `File "${file.name}" is not a valid image format.`
-        );
-      }
-
       if (file.size > MAX_SIZE) {
         throw AppError.badRequest(
           `File "${file.name}" exceeds the 15MB file size limit.`
         );
       }
 
-      const ext = path.extname(file.name) || '.jpg';
-      const safeName = `stock_${Date.now()}_${crypto.randomUUID().slice(0, 8)}${ext}`;
-      const r2Key = `stock/${safeName}`;
       const buffer = Buffer.from(await file.arrayBuffer());
+      const detected = detectImageFormat(buffer);
+      if (!detected) {
+        throw AppError.badRequest(
+          `File "${file.name}" is not a valid JPEG, PNG, or WEBP image.`
+        );
+      }
+
+      const safeName = `stock_${Date.now()}_${crypto.randomUUID().slice(0, 8)}${detected.ext}`;
+      const r2Key = `stock/${safeName}`;
 
       const url = await storeObjectBuffer({
         r2Key,
         buffer,
-        contentType: file.type || 'image/jpeg',
+        contentType: detected.mime,
       });
       uploadedUrls.push(url);
     }

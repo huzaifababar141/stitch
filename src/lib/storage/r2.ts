@@ -34,9 +34,7 @@ const s3Client = isR2Configured
 export const MAX_DESIGN_PHOTO_COUNT = 4;
 export const MAX_DESIGN_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB per image
 
-export function detectImageFormat(
-  buffer: Buffer
-): {
+export function detectImageFormat(buffer: Buffer): {
   mime: 'image/jpeg' | 'image/png' | 'image/webp';
   ext: '.jpg' | '.png' | '.webp';
 } | null {

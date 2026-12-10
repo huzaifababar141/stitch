@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import { requireAuth } from '@/lib/utils/auth';
+import { requireAuth, resolveUserRole } from '@/lib/utils/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(
@@ -34,9 +34,13 @@ export async function GET(
       throw AppError.notFound('Delivery record not found');
     }
 
-    // Role checks: Customer can only see their own delivery
-    const role = user.user_metadata?.role || 'customer';
-    if (role === 'customer') {
+    // Role checks: non-staff users can only view delivery for their own order
+    const role = await resolveUserRole(user);
+    if (
+      role !== 'admin' &&
+      role !== 'super_admin' &&
+      role !== 'delivery_agent'
+    ) {
       const order = await prisma.order.findUnique({
         where: { id: orderId },
         select: { customerId: true },

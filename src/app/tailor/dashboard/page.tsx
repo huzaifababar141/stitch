@@ -207,7 +207,9 @@ export default function TailorDashboardPage() {
             </p>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-black text-gray-900">
-                {dashboardData?.rating || '4.9'}
+                {Number(
+                  dashboardData?.qualityScore ?? dashboardData?.rating ?? 5.0
+                ).toFixed(1)}
               </span>
               <span className="text-xs text-gray-400 font-semibold">/ 5.0</span>
             </div>
@@ -251,7 +253,7 @@ export default function TailorDashboardPage() {
           <p className="text-xs font-bold text-gray-700 mt-1">
             Completed Suits
           </p>
-          <p className="text-[10px] text-gray-400">Sent to QC Inspection</p>
+          <p className="text-[10px] text-gray-400">Ready for Dispatch</p>
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs">
@@ -259,12 +261,7 @@ export default function TailorDashboardPage() {
             <TrendingUp size={20} />
           </div>
           <p className="text-2xl font-black text-gray-900">
-            PKR{' '}
-            {Number(
-              dashboardData?.earnings?.total ||
-                completedToday.length * 1500 ||
-                0
-            ).toLocaleString()}
+            PKR {Number(dashboardData?.earnings?.total ?? 0).toLocaleString()}
           </p>
           <p className="text-xs font-bold text-gray-700 mt-1">
             Stitching Earnings
@@ -294,8 +291,8 @@ export default function TailorDashboardPage() {
               Workshop Queue Clear!
             </h3>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              All assigned garments have been stitched and dispatched to QC. New
-              assignments will appear automatically via Realtime.
+              All assigned garments have been stitched and marked ready for
+              dispatch. New assignments will appear automatically via Realtime.
             </p>
           </div>
         ) : (
@@ -310,7 +307,10 @@ export default function TailorDashboardPage() {
               const title =
                 product.name ||
                 `${order.garmentType?.replace(/_/g, ' ').toUpperCase()} Custom Stitch`;
-              const imageUrl = product.images?.[0] || '/login_bg.jpg';
+              const imageUrl =
+                product.images?.[0] ||
+                order.styleSnapshot?.referenceImages?.[0] ||
+                '/login_bg.jpg';
 
               return (
                 <div
@@ -358,7 +358,10 @@ export default function TailorDashboardPage() {
                           Type: {order.garmentType?.replace(/_/g, ' ')}
                         </p>
                         <span className="inline-block mt-1 bg-white text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-gray-200 uppercase">
-                          Tier: {order.stitchingTier || 'Standard'}
+                          Tier:{' '}
+                          {order.styleSnapshot?.stitchingTier ||
+                            order.stitchingTier ||
+                            'Standard'}
                         </span>
                       </div>
                     </div>

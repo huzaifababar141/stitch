@@ -171,7 +171,7 @@ export default function TermsOfServicePage() {
             <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-400">
               Need assistance? Contact our legal team at{' '}
               <span className="font-semibold text-gray-700">
-                support@suidhagaa.pk
+                support@suidhagaa.com
               </span>
               .
             </div>
@@ -401,7 +401,7 @@ export default function TermsOfServicePage() {
                     href="/track"
                     className="text-[#7E153A] font-bold hover:underline"
                   >
-                    suidhagaa.pk/track
+                    suidhagaa.com/track
                   </Link>
                   .
                 </li>
@@ -516,10 +516,10 @@ export default function TermsOfServicePage() {
                   Studio)
                 </p>
                 <p>
-                  <strong>Customer Support:</strong> support@suidhagaa.pk
+                  <strong>Customer Support:</strong> support@suidhagaa.com
                 </p>
                 <p>
-                  <strong>Legal & Compliance:</strong> legal@suidhagaa.pk
+                  <strong>Legal & Compliance:</strong> legal@suidhagaa.com
                 </p>
                 <p>
                   <strong>Hotline & WhatsApp:</strong> +92 300 1234567

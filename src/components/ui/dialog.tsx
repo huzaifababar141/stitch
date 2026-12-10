@@ -71,7 +71,7 @@ export function DialogContent({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-xl border border-gray-100 bg-white shadow-xl animate-in-dialog',
+          'relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-gray-100 bg-white shadow-xl animate-in-dialog',
           className
         )}
       >

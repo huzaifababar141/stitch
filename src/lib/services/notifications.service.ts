@@ -3,6 +3,8 @@ import { createClient } from '../supabase/server';
 import { NotificationTemplates } from '../notifications/templates';
 import { logger } from '../utils/logger';
 import { NotificationChannel } from '@prisma/client';
+import { escapeHtml, sendEmail } from '../email';
+import { renderEmailLayout } from '../email/templates';
 
 export class NotificationsService {
   /**
@@ -49,10 +51,58 @@ export class NotificationsService {
       })
     );
 
-    // Asynchronously trigger Edge Function for external delivery (email/whatsapp)
-    if (
-      channels.some((c) => c === 'email' || c === 'whatsapp' || c === 'sms')
-    ) {
+    // Dispatch email directly via Resend for email-channel notifications
+    const emailRow = createdNotifications.find((n) => n.channel === 'email');
+    if (emailRow) {
+      void (async () => {
+        try {
+          const recipient = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { email: true },
+          });
+          if (!recipient?.email) return;
+
+          const html = renderEmailLayout({
+            preheader: body,
+            refCode: String(templateKey).replace(/_/g, ' '),
+            eyebrow: 'Sui Dhagaa Notification',
+            title,
+            leadHtml: escapeHtml(body),
+            bodyHtml: '',
+            footerNote: 'You received this update from Sui Dhagaa.',
+          });
+
+          const res = await sendEmail({
+            to: recipient.email,
+            subject: title,
+            html,
+            text: body,
+          });
+
+          await prisma.notification.update({
+            where: { id: emailRow.id },
+            data: {
+              status: res.success
+                ? 'sent'
+                : res.simulated
+                  ? 'pending'
+                  : 'failed',
+              sentAt: res.success ? new Date() : null,
+              failedAt: !res.success && !res.simulated ? new Date() : null,
+              failureReason: res.error || res.reason || null,
+            },
+          });
+        } catch (err) {
+          logger.error(
+            'Direct email dispatch failed in NotificationsService',
+            err
+          );
+        }
+      })();
+    }
+
+    // Asynchronously trigger Edge Function for external WhatsApp/SMS delivery
+    if (channels.some((c) => c === 'whatsapp' || c === 'sms')) {
       this.triggerEdgeFunction(createdNotifications[0]?.id).catch((err) => {
         logger.error(`Failed to trigger Edge Function for notification`, err);
       });

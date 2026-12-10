@@ -11,6 +11,10 @@ import {
   deleteDesignReferencesForUser,
   MAX_DESIGN_PHOTO_COUNT,
 } from '@/lib/storage/r2';
+import {
+  notifyOrderCancelled,
+  notifyOrderCreated,
+} from '@/lib/email/dispatchers';
 
 export function genOrderNum(isInHouseStock: boolean = false): string {
   const prefix = isInHouseStock ? 'STK' : 'ORD';
@@ -24,7 +28,8 @@ export async function calculateTotal(
   customerId?: string,
   stitchingTier: string = 'standard',
   gender: string = 'female',
-  garmentSubtype?: string
+  garmentSubtype?: string,
+  fabricFee: number = 0
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -42,54 +47,16 @@ export async function calculateTotal(
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
   const addonFee = 0;
 
-  let discountAmount = 0;
-  let couponId = null;
-  let referrerId = null;
+  const discountAmount = 0;
+  const couponId = null;
+  const referrerId = null;
 
-  if (couponCode) {
-    const formattedCode = couponCode.trim().toUpperCase();
-    const coupon = await prisma.coupon.findUnique({
-      where: { code: formattedCode },
-    });
-    const now = new Date();
-    const isValidDate = !coupon?.validUntil || now < coupon.validUntil;
-    const isUnderLimit =
-      !coupon?.usageLimit || coupon.usedCount < coupon.usageLimit;
-
-    if (coupon && coupon.isActive && isValidDate && isUnderLimit) {
-      if (coupon.discountType === 'percentage') {
-        discountAmount = (stitchingFee * Number(coupon.discountValue)) / 100;
-        if (coupon.maxDiscountAmount) {
-          discountAmount = Math.min(
-            discountAmount,
-            Number(coupon.maxDiscountAmount)
-          );
-        }
-      } else {
-        discountAmount = Number(coupon.discountValue);
-      }
-      discountAmount = Math.min(discountAmount, stitchingFee);
-      couponId = coupon.id;
-    } else if (formattedCode === 'FIRST500') {
-      discountAmount = 500;
-    } else if (formattedCode === 'STITCH10') {
-      discountAmount = Math.round(stitchingFee * 0.1);
-    } else {
-      // Check if it is a friend's referral code
-      const referrerUser = await prisma.user.findUnique({
-        where: { referralCode: formattedCode },
-      });
-      if (referrerUser && referrerUser.id !== customerId) {
-        discountAmount = 500;
-        referrerId = referrerUser.id;
-      }
-    }
-  }
-
-  const totalAmount = stitchingFee + deliveryFee + addonFee - discountAmount;
+  const totalAmount =
+    stitchingFee + fabricFee + deliveryFee + addonFee - discountAmount;
 
   return {
     stitchingFee,
+    fabricFee,
     deliveryFee,
     addonFee,
     discountAmount,
@@ -304,46 +271,16 @@ export async function createOrder(customerId: string, data: any) {
     });
   }
 
-  // Calculate pricing
-  const gender = data.gender || data.stylePreferences?.gender || 'female';
-  const stitchingTier = data.stitchingTier || 'standard';
-  const garmentSubtype =
-    (data as any).garmentSubtype ||
-    (data.stylePreferences as any)?.garmentSubtype;
-
-  const pricing = await calculateTotal(
-    data.garmentType,
-    address.city,
-    data.couponCode,
-    customerId,
-    stitchingTier,
-    gender,
-    garmentSubtype
-  );
-
-  const fullStyleSnapshot = {
-    ...style,
-    gender,
-    stitchingTier,
-    garmentSubtype,
-    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
-    referenceImages: Array.isArray(style.referenceImages)
-      ? style.referenceImages
-      : [],
-    collarStyle: data.stylePreferences?.collarStyle,
-    pocketStyle: data.stylePreferences?.pocketStyle,
-    damanStyle: data.stylePreferences?.damanStyle,
-    trouserStyle: data.stylePreferences?.trouserStyle,
-    neckStyle: data.stylePreferences?.neckStyle,
-    sleeveStyle: data.stylePreferences?.sleeveStyle,
-    fitType: data.stylePreferences?.fitType,
-  };
-
-  // Resolve product ownership & fabric source before generating orderNumber:
-  // in-house stock fabric orders receive an STK- prefix and auto-route to the owning unit.
+  // Resolve product ownership, fabric source & in-house stock availability before pricing
   let linkedUnitId: string | null = null;
   let isInHouseStock = false;
+  let fabricFee = 0;
+  let stockProduct: {
+    id: string;
+    parseMetadata: unknown;
+  } | null = null;
   let productSnapshot: Record<string, unknown> = {};
+
   if (data.productId) {
     const product = await prisma.product.findUnique({
       where: { id: data.productId },
@@ -355,6 +292,26 @@ export async function createOrder(customerId: string, data: any) {
     });
     if (product) {
       isInHouseStock = product.parseSource === 'in_house';
+      if (isInHouseStock) {
+        const meta = (product.parseMetadata as Record<string, any>) || {};
+        const currentQty =
+          typeof meta.stockQuantity === 'number'
+            ? meta.stockQuantity
+            : Number(meta.stockQuantity || 0);
+        if (
+          !product.isActive ||
+          product.approvalStatus !== 'approved' ||
+          meta.inStock === false ||
+          currentQty <= 0
+        ) {
+          throw AppError.badRequest(
+            'This in-house fabric article is currently out of stock.'
+          );
+        }
+        fabricFee = Number(product.priceOriginal || 0);
+        stockProduct = { id: product.id, parseMetadata: product.parseMetadata };
+      }
+
       productSnapshot = {
         id: product.id,
         name: product.name,
@@ -374,6 +331,42 @@ export async function createOrder(customerId: string, data: any) {
       }
     }
   }
+
+  // Calculate pricing (includes in-house fabric price when applicable)
+  const gender = data.gender || data.stylePreferences?.gender || 'female';
+  const stitchingTier = data.stitchingTier || 'standard';
+  const garmentSubtype =
+    (data as any).garmentSubtype ||
+    (data.stylePreferences as any)?.garmentSubtype;
+
+  const pricing = await calculateTotal(
+    data.garmentType,
+    address.city,
+    data.couponCode,
+    customerId,
+    stitchingTier,
+    gender,
+    garmentSubtype,
+    fabricFee
+  );
+
+  const fullStyleSnapshot = {
+    ...style,
+    gender,
+    stitchingTier,
+    garmentSubtype,
+    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
+    referenceImages: Array.isArray(style.referenceImages)
+      ? style.referenceImages
+      : [],
+    collarStyle: data.stylePreferences?.collarStyle,
+    pocketStyle: data.stylePreferences?.pocketStyle,
+    damanStyle: data.stylePreferences?.damanStyle,
+    trouserStyle: data.stylePreferences?.trouserStyle,
+    neckStyle: data.stylePreferences?.neckStyle,
+    sleeveStyle: data.stylePreferences?.sleeveStyle,
+    fitType: data.stylePreferences?.fitType,
+  };
 
   const orderNumber = genOrderNum(isInHouseStock);
 
@@ -403,9 +396,30 @@ export async function createOrder(customerId: string, data: any) {
       totalAmount: pricing.totalAmount,
       couponId: pricing.couponId,
       internalNotes: data.internalNotes,
+      metadata: fabricFee > 0 ? { fabricPrice: fabricFee } : {},
       status: 'pending_payment',
     },
   });
+
+  // Decrement in-house stock quantity after successful order creation
+  if (isInHouseStock && stockProduct) {
+    const meta = (stockProduct.parseMetadata as Record<string, any>) || {};
+    const currentQty =
+      typeof meta.stockQuantity === 'number'
+        ? meta.stockQuantity
+        : Number(meta.stockQuantity || 0);
+    const nextQty = Math.max(0, currentQty - 1);
+    await prisma.product.update({
+      where: { id: stockProduct.id },
+      data: {
+        parseMetadata: {
+          ...meta,
+          stockQuantity: nextQty,
+          inStock: nextQty > 0,
+        },
+      },
+    });
+  }
 
   if (pricing.couponId) {
     await prisma.couponUsage.create({
@@ -490,6 +504,12 @@ export async function createOrder(customerId: string, data: any) {
 
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
+
+  // Non-blocking transactional emails (customer receipt + HQ alert + unit/referral alerts)
+  void notifyOrderCreated(order.id, {
+    referrerId: pricing.referrerId,
+    referralReward: 500,
+  });
 
   return order;
 }
@@ -597,6 +617,8 @@ export async function cancelOrder(
   });
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
+
+  void notifyOrderCancelled(orderId, reason, 'customer');
 
   return updatedOrder;
 }

@@ -74,14 +74,14 @@ const STATUS_CONFIG: Record<
     progress: 75,
   },
   qc_pending: {
-    label: 'QC Inspection',
+    label: 'Quality & Finishing',
     color: 'text-purple-700',
     bg: 'bg-purple-50',
     icon: Sparkles,
     progress: 75,
   },
   qc_approved: {
-    label: 'QC Approved',
+    label: 'Ready for Dispatch',
     color: 'text-emerald-700',
     bg: 'bg-emerald-50',
     icon: CheckCircle2,
@@ -564,8 +564,8 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* ── 2. SUMMARY METRIC CARDS (2 Columns on Mobile, 4 on Desktop) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4.5">
+      {/* ── 2. SUMMARY METRIC CARDS ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4.5">
         {/* Total Orders */}
         <Link
           href="/orders"
@@ -640,33 +640,6 @@ export default function DashboardPage() {
                 {defaultMeasurement
                   ? defaultMeasurement.label
                   : 'No profiles saved'}
-              </p>
-            </div>
-          </div>
-          <ChevronRight
-            size={16}
-            className="text-[#A0A0AD] group-hover:text-[#7A1038] group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5 hidden sm:block"
-          />
-        </Link>
-
-        {/* Referral Credit */}
-        <Link
-          href="/referral"
-          className="bg-white rounded-2xl border border-[#F1E6E1] p-3 sm:p-4.5 flex items-center justify-between shadow-[0_4px_20px_rgba(122,16,56,0.04)] hover:shadow-[0_8px_24px_rgba(122,16,56,0.08)] hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer min-h-[88px] sm:h-[100px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#DFF3E8] text-[#2E9E6A] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-              <Wallet className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2]" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[18px] sm:text-[22px] font-bold text-[#1A1A2E] leading-none font-mono tracking-tight">
-                PKR {Number(referralCredit).toLocaleString()}
-              </p>
-              <p className="text-xs sm:text-[13px] font-medium text-[#1A1A2E] mt-1 leading-tight truncate">
-                Referral Credit
-              </p>
-              <p className="text-[11px] sm:text-xs text-[#A0A0AD] mt-0.5 leading-tight whitespace-nowrap truncate">
-                Available to redeem
               </p>
             </div>
           </div>
@@ -770,7 +743,8 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4.5">
             {stockArticles.slice(0, 4).map((item: any) => {
               const images = Array.isArray(item.images) ? item.images : [];
-              const coverImage = images[0] || '/placeholder.jpg';
+              const coverImage =
+                images[0] || '/images/home/collection-fabric.jpg';
               const price = Number(item.priceOriginal || 0);
               const meta = item.parseMetadata || {};
               const categoryLabel =
@@ -1433,24 +1407,6 @@ export default function DashboardPage() {
                     </div>
                     <span className="text-xs sm:text-sm font-medium">
                       Update Measurements
-                    </span>
-                  </div>
-                  <ChevronRight
-                    size={15}
-                    className="text-gray-400 group-hover:translate-x-0.5 transition-transform"
-                  />
-                </div>
-              </Link>
-
-              {/* Row 5: Refer & Earn Credits */}
-              <Link href="/referral" className="block">
-                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-gray-700 hover:bg-[#FAF7F5] transition-colors cursor-pointer group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
-                      <Gift size={14} className="text-emerald-600" />
-                    </div>
-                    <span className="text-xs sm:text-sm font-medium">
-                      Refer & Earn Credits
                     </span>
                   </div>
                   <ChevronRight

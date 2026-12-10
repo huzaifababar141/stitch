@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Boxes, Scissors, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 interface ProductItem {
   id: string;
@@ -58,12 +60,19 @@ const ALL_CATEGORY_CHIPS = [
   { key: 'pant_coat', label: 'Pant Coat' },
 ];
 
-export default function CustomerStockCatalogPage() {
+function CustomerStockCatalogContent() {
+  const searchParams = useSearchParams();
+  const initialGender = searchParams.get('gender');
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const [totalArticles, setTotalArticles] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [genderTab, setGenderTab] = useState<'all' | 'female' | 'male'>('all');
+  const [genderTab, setGenderTab] = useState<'all' | 'female' | 'male'>(
+    initialGender === 'female' || initialGender === 'male'
+      ? initialGender
+      : 'all'
+  );
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -87,7 +96,11 @@ export default function CustomerStockCatalogPage() {
       const res = await fetch(`/api/products?${params.toString()}`);
       const json = await res.json();
       if (res.ok && json.data) {
-        setProducts(json.data.products || []);
+        const list = json.data.products || [];
+        setProducts(list);
+        if (genderTab === 'all' && categoryFilter === 'all' && !search.trim()) {
+          setTotalArticles(list.length);
+        }
       }
     } catch (err) {
       console.error('Failed to load stock articles:', err);
@@ -307,7 +320,10 @@ export default function CustomerStockCatalogPage() {
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              All Articles {products.length > 0 ? `(${products.length})` : ''}
+              All Articles{' '}
+              {totalArticles !== null && totalArticles > 0
+                ? `(${totalArticles})`
+                : ''}
             </button>
             <button
               type="button"
@@ -338,15 +354,15 @@ export default function CustomerStockCatalogPage() {
             <span className="text-xs text-gray-400 font-bold uppercase tracking-wider shrink-0">
               Sort by:
             </span>
-            <select
+            <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="h-9 px-3 text-xs bg-white border border-gray-200 rounded-xl text-gray-800 font-semibold cursor-pointer w-full sm:w-auto"
+              className="h-9 py-1.5 text-xs rounded-xl font-semibold cursor-pointer min-w-[160px]"
             >
               <option value="newest">Newest First</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -442,7 +458,8 @@ export default function CustomerStockCatalogPage() {
             const images = Array.isArray(item.images)
               ? (item.images as string[])
               : [];
-            const coverImage = images[0] || '/placeholder.jpg';
+            const coverImage =
+              images[0] || '/images/home/collection-fabric.jpg';
             const price = Number(item.priceOriginal || 0);
             const meta = item.parseMetadata || {};
             const categoryLabel =
@@ -556,5 +573,19 @@ export default function CustomerStockCatalogPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CustomerStockCatalogPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-20 text-center text-sm text-gray-500">
+          Loading stock catalog...
+        </div>
+      }
+    >
+      <CustomerStockCatalogContent />
+    </Suspense>
   );
 }

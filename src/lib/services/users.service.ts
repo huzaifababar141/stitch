@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { notifyAccountStatusChanged } from '@/lib/email/dispatchers';
 import { UserRole, Prisma } from '@prisma/client';
 
 /**
@@ -152,6 +153,8 @@ export async function setUserBlocked(
         },
     select: SAFE_USER_SELECT,
   });
+
+  void notifyAccountStatusChanged(userId, isBlocked, reason);
 
   return updated;
 }

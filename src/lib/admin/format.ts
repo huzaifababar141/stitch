@@ -105,7 +105,6 @@ export const USER_ROLES = [
   'customer',
   'admin',
   'tailor',
-  'qc_inspector',
   'delivery_agent',
   'super_admin',
 ] as const;

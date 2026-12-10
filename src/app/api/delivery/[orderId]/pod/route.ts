@@ -3,6 +3,7 @@ import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { requireRole } from '@/lib/utils/auth';
 import { DeliveryService } from '@/lib/services/delivery.service';
+import { detectImageFormat } from '@/lib/storage/r2';
 
 export async function POST(
   request: NextRequest,
@@ -24,17 +25,19 @@ export async function POST(
       throw AppError.badRequest('Image too large. Maximum size is 5MB.');
     }
 
-    if (!file.type.startsWith('image/')) {
-      throw AppError.badRequest('Invalid file type. Only images are allowed.');
-    }
-
     const buffer = Buffer.from(await file.arrayBuffer());
+    const detected = detectImageFormat(buffer);
+    if (!detected) {
+      throw AppError.badRequest(
+        'Unsupported image format. Please upload JPEG, PNG, or WEBP.'
+      );
+    }
 
     const podUrl = await DeliveryService.uploadProofOfDelivery(
       orderId,
       buffer,
-      file.name,
-      file.type
+      `pod${detected.ext}`,
+      detected.mime
     );
 
     return apiSuccess({ podUrl }, 201);

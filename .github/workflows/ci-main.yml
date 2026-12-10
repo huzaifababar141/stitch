@@ -95,7 +95,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           
       - name: Health Check
-        run: curl -sSf https://yourdomain.pk/api/health || echo "Health check not available yet"
+        run: curl -sSf https://suidhagaa.pk/api/health || echo "Health check not available yet"
 
   create-github-release:
     needs: deploy-production
