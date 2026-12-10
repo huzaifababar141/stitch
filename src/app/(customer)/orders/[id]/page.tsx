@@ -817,6 +817,18 @@ export default function OrderTrackingPage() {
             </h3>
 
             <div className="space-y-2.5 text-xs">
+              {Boolean(order.productSnapshot?.isInHouseStock) &&
+                Number(order.productSnapshot?.priceOriginal || 0) > 0 && (
+                  <div className="flex justify-between text-gray-600">
+                    <span>In-House Suit Fabric</span>
+                    <span className="font-semibold text-gray-900 font-mono">
+                      PKR{' '}
+                      {Number(
+                        order.productSnapshot.priceOriginal
+                      ).toLocaleString()}
+                    </span>
+                  </div>
+                )}
               <div className="flex justify-between text-gray-600">
                 <span>Custom Stitching Fee</span>
                 <span className="font-semibold text-gray-900 font-mono">

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Boxes, Scissors, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,13 +60,19 @@ const ALL_CATEGORY_CHIPS = [
   { key: 'pant_coat', label: 'Pant Coat' },
 ];
 
-export default function CustomerStockCatalogPage() {
+function CustomerStockCatalogContent() {
+  const searchParams = useSearchParams();
+  const initialGender = searchParams.get('gender');
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [totalArticles, setTotalArticles] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [genderTab, setGenderTab] = useState<'all' | 'female' | 'male'>('all');
+  const [genderTab, setGenderTab] = useState<'all' | 'female' | 'male'>(
+    initialGender === 'female' || initialGender === 'male'
+      ? initialGender
+      : 'all'
+  );
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -451,7 +458,8 @@ export default function CustomerStockCatalogPage() {
             const images = Array.isArray(item.images)
               ? (item.images as string[])
               : [];
-            const coverImage = images[0] || '/placeholder.jpg';
+            const coverImage =
+              images[0] || '/images/home/collection-fabric.jpg';
             const price = Number(item.priceOriginal || 0);
             const meta = item.parseMetadata || {};
             const categoryLabel =
@@ -565,5 +573,19 @@ export default function CustomerStockCatalogPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CustomerStockCatalogPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-20 text-center text-sm text-gray-500">
+          Loading stock catalog...
+        </div>
+      }
+    >
+      <CustomerStockCatalogContent />
+    </Suspense>
   );
 }

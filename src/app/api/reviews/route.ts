@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
       reviews: userReviews.map((r) => ({
         id: r.id,
         orderId: r.orderId,
-        orderNumber: r.order?.orderNumber || 'TLK-ORD',
+        orderNumber: r.order?.orderNumber || 'ORD-PENDING',
         suitName:
           r.order?.product?.name ||
           (r.order?.product?.brand

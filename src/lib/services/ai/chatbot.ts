@@ -1,7 +1,7 @@
 import { AiClient } from './client';
 
 export class ChatbotService {
-  private static DEFAULT_MODEL = 'llama3-70b-8192';
+  private static DEFAULT_MODEL = 'llama-3.3-70b-versatile';
 
   /**
    * Processes an incoming chat message, primarily used for WhatsApp

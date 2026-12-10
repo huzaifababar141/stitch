@@ -26,13 +26,12 @@ export default function DeliveryDashboardPage() {
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [uploadingPodId, setUploadingPodId] = useState<string | null>(null);
 
   const loadDeliveries = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(
-        '/api/admin/orders?status=dispatched,in_transit,out_for_delivery&limit=25'
-      );
+      const res = await fetch('/api/delivery/orders');
       if (res.ok) {
         const json = await res.json();
         const list = Array.isArray(json.data?.orders)
@@ -41,13 +40,60 @@ export default function DeliveryDashboardPage() {
             ? json.orders
             : [];
         setDeliveries(list);
+      } else {
+        const json = await res.json().catch(() => ({}));
+        toast({
+          title: 'Could Not Load Deliveries',
+          description:
+            json.error?.message || 'Unable to fetch active delivery runs.',
+          variant: 'destructive',
+        });
       }
     } catch (err) {
       console.error('Failed to load delivery runs:', err);
+      toast({
+        title: 'Network Error',
+        description: 'Could not reach delivery service.',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
+
+  const handleUploadPod = async (orderId: string, file: File) => {
+    setUploadingPodId(orderId);
+    try {
+      const formData = new FormData();
+      formData.append('podImage', file);
+      const res = await fetch(`/api/delivery/${orderId}/pod`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        toast({
+          title: 'Proof of Delivery Uploaded',
+          description: 'POD photo attached to consignment.',
+        });
+        loadDeliveries();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        toast({
+          title: 'POD Upload Failed',
+          description: json.error?.message || 'Could not upload POD photo.',
+          variant: 'destructive',
+        });
+      }
+    } catch {
+      toast({
+        title: 'Upload Error',
+        description: 'Failed to upload POD photo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploadingPodId(null);
+    }
+  };
 
   useEffect(() => {
     loadDeliveries();
@@ -157,14 +203,17 @@ export default function DeliveryDashboardPage() {
             {deliveries.map((order) => {
               const address = order.deliveryAddressSnapshot || {};
               const customerName =
-                address.fullName || order.customer?.firstName || 'Customer';
-              const phone =
-                address.phone || order.customer?.phone || '0300-0000000';
-              const city = address.city || 'Lahore';
+                address.fullName ||
+                [order.customer?.firstName, order.customer?.lastName]
+                  .filter(Boolean)
+                  .join(' ') ||
+                'Customer';
+              const phone = address.phone || order.customer?.phone || '';
+              const city = address.city || '—';
               const trackingNumber =
                 order.delivery?.trackingNumber ||
                 order.trackingNumber ||
-                `TRK-${order.id.substring(0, 8).toUpperCase()}`;
+                'Pending Courier AWB';
 
               return (
                 <div
@@ -199,40 +248,71 @@ export default function DeliveryDashboardPage() {
                         </span>
                       </div>
                       <p className="text-gray-600 pl-6 leading-relaxed">
-                        {address.addressLine1 || 'Main Boulevard, Gulberg III'},{' '}
-                        {address.province || 'Punjab'}
+                        {address.addressLine1 || 'Address on file'},{' '}
+                        {address.province || ''}
                       </p>
-                      <div className="pl-6 pt-1 flex items-center gap-3">
-                        <a
-                          href={`tel:${phone}`}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200"
-                        >
-                          <Phone size={12} /> Call: {phone}
-                        </a>
-                      </div>
+                      {phone && (
+                        <div className="pl-6 pt-1 flex items-center gap-3">
+                          <a
+                            href={`tel:${phone}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200"
+                          >
+                            <Phone size={12} /> Call: {phone}
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="border-t border-gray-100 pt-4 flex flex-wrap items-center justify-between gap-3">
-                    <Button
-                      onClick={() =>
-                        handleUpdateDeliveryStatus(order.id, 'out_for_delivery')
-                      }
-                      disabled={
-                        updatingId === order.id ||
-                        order.status === 'out_for_delivery'
-                      }
-                      variant="outline"
-                      size="sm"
-                      className="h-10 text-xs font-bold border-gray-200 text-gray-700 rounded-xl cursor-pointer"
-                    >
-                      <Navigation
-                        size={14}
-                        className="mr-1.5 text-emerald-700"
-                      />{' '}
-                      Out for Delivery
-                    </Button>
+                  <div className="border-t border-gray-100 pt-4 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        onClick={() =>
+                          handleUpdateDeliveryStatus(
+                            order.id,
+                            'out_for_delivery'
+                          )
+                        }
+                        disabled={
+                          updatingId === order.id ||
+                          order.status === 'out_for_delivery'
+                        }
+                        variant="outline"
+                        size="sm"
+                        className="h-10 text-xs font-bold border-gray-200 text-gray-700 rounded-xl cursor-pointer"
+                      >
+                        <Navigation
+                          size={14}
+                          className="mr-1.5 text-emerald-700"
+                        />{' '}
+                        Out for Delivery
+                      </Button>
+
+                      <label className="inline-flex items-center gap-1.5 h-10 px-3 text-xs font-bold border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 cursor-pointer">
+                        {uploadingPodId === order.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Camera size={14} className="text-emerald-700" />
+                        )}
+                        <span>
+                          {order.delivery?.podImageUrl
+                            ? 'POD Uploaded'
+                            : 'Upload POD'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingPodId === order.id}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadPod(order.id, file);
+                            e.currentTarget.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
 
                     <Button
                       onClick={() =>

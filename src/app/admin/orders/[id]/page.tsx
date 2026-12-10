@@ -241,6 +241,13 @@ export default function AdminOrderDetailPage() {
               <CardTitle>Order summary</CardTitle>
             </CardHeader>
             <CardContent>
+              {Boolean(order.productSnapshot?.isInHouseStock) &&
+                Number(order.productSnapshot?.priceOriginal || 0) > 0 && (
+                  <FeeRow
+                    label="In-House Fabric"
+                    value={String(order.productSnapshot?.priceOriginal ?? 0)}
+                  />
+                )}
               <FeeRow label="Stitching fee" value={order.stitchingFee} />
               <FeeRow label="Delivery fee" value={order.deliveryFee} />
               <FeeRow label="Add-ons" value={order.addonFee} />

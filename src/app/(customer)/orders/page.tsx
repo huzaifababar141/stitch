@@ -86,7 +86,7 @@ export default function MyOrdersPage() {
         };
       case 'qc_pending':
         return {
-          label: 'QC Inspection',
+          label: 'Quality & Finishing',
           color: 'bg-orange-50 text-orange-700 border-orange-200',
         };
       case 'qc_approved':

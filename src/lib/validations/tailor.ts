@@ -31,6 +31,10 @@ export const createTailorSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   lastName: z.string().optional(),
   email: optionalEmail,
+  password: z
+    .string()
+    .min(6, 'Password must be at least 6 characters')
+    .optional(),
   employeeId: z.string().optional(),
   skillLevel: z.nativeEnum(TailorSkillLevel).optional(),
   maxDailyCapacity: z.number().int().min(1).max(50).optional(),

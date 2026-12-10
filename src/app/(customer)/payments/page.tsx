@@ -110,6 +110,14 @@ export default function PaymentsPage() {
   };
 
   const handleDownloadInvoice = (tx: any) => {
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     toast({
       title: 'Invoice Generated',
       description: `Invoice for Order #${tx.orderNumber} prepared.`,
@@ -121,7 +129,7 @@ export default function PaymentsPage() {
         <!DOCTYPE html>
         <html>
         <head>
-          <title>Invoice - ${tx.orderNumber}</title>
+          <title>Invoice - ${esc(tx.orderNumber)}</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 40px; color: #111; max-width: 800px; margin: 0 auto; line-height: 1.5; }
             .header { border-bottom: 2px solid #7E153A; padding-bottom: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -150,12 +158,12 @@ export default function PaymentsPage() {
 
           <div class="grid">
             <div>
-              <p><strong>Order Reference:</strong> ${tx.orderNumber}</p>
-              <p><strong>Invoice Date:</strong> ${new Date(tx.date).toLocaleDateString()}</p>
-              <p><strong>Payment Method:</strong> ${formatMethod(tx.method)}</p>
+              <p><strong>Order Reference:</strong> ${esc(tx.orderNumber)}</p>
+              <p><strong>Invoice Date:</strong> ${esc(new Date(tx.date).toLocaleDateString())}</p>
+              <p><strong>Payment Method:</strong> ${esc(formatMethod(tx.method))}</p>
             </div>
             <div>
-              <p><strong>Payment Status:</strong> <span style="color: ${tx.status === 'completed' ? '#059669' : '#d97706'}; font-weight: bold; text-transform: uppercase;">${tx.status}</span></p>
+              <p><strong>Payment Status:</strong> <span style="color: ${tx.status === 'completed' ? '#059669' : '#d97706'}; font-weight: bold; text-transform: uppercase;">${esc(tx.status)}</span></p>
               <p><strong>Courier Logistics:</strong> Tracked Doorstep Delivery</p>
               <p><strong>Currency:</strong> PKR (Pakistani Rupee)</p>
             </div>
@@ -193,7 +201,7 @@ export default function PaymentsPage() {
 
           <div class="footer">
             <p>Thank you for choosing Sui Dhagaa — Pakistan's Leading Online Tailoring Network.</p>
-            <p>For questions or 7-day free alterations, contact support@suidhagaa.com or WhatsApp 0300-1234567.</p>
+            <p>For questions or 7-day free alterations, contact support@suidhagaa.com or visit suidhagaa.pk.</p>
           </div>
 
           <script>window.onload = function() { window.print(); }</script>

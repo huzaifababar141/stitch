@@ -66,7 +66,6 @@ export default function LoginPage() {
       if (role === 'admin' || role === 'super_admin')
         router.push('/admin/dashboard');
       else if (role === 'tailor') router.push('/tailor/dashboard');
-      else if (role === 'qc_inspector') router.push('/qc/dashboard');
       else if (role === 'delivery_agent') router.push('/delivery/dashboard');
       else router.push('/dashboard');
     } catch (err: any) {

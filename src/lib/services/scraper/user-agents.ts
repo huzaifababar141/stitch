@@ -1,4 +1,5 @@
 import { URL } from 'url';
+import net from 'net';
 import { AppError } from '@/lib/utils/errors';
 import { logger } from '@/lib/utils/logger';
 
@@ -85,6 +86,45 @@ export const JSON_HEADERS: Record<string, string> = {
   'Sec-Ch-Ua-Platform': '"Windows"',
 };
 
+function isPrivateOrReservedIp(ip: string): boolean {
+  const normalized = ip.replace(/^\[|\]$/g, '').toLowerCase();
+  if (normalized === '::1' || normalized === '::') return true;
+  if (
+    normalized.startsWith('fe80:') ||
+    normalized.startsWith('fc') ||
+    normalized.startsWith('fd')
+  ) {
+    return true;
+  }
+  const v4 = normalized.startsWith('::ffff:')
+    ? normalized.slice(7)
+    : normalized;
+  if (net.isIPv4(v4)) {
+    const parts = v4.split('.').map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+export function assertPublicTargetUrl(parsedUrl: URL): void {
+  const rawHost = parsedUrl.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (
+    !rawHost ||
+    rawHost === 'localhost' ||
+    rawHost.endsWith('.localhost') ||
+    rawHost.endsWith('.local') ||
+    rawHost.endsWith('.internal') ||
+    isPrivateOrReservedIp(rawHost)
+  ) {
+    throw AppError.badRequest('Private or local network URLs are not allowed');
+  }
+}
+
 export function validateUrl(urlStr: string): URL {
   let parsedUrl: URL;
   try {
@@ -96,6 +136,8 @@ export function validateUrl(urlStr: string): URL {
   if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
     throw AppError.badRequest('URL must use HTTP or HTTPS protocol');
   }
+
+  assertPublicTargetUrl(parsedUrl);
 
   const hostname = parsedUrl.hostname.replace(/^www\./, '').toLowerCase();
   const isAllowed = ALLOWED_DOMAINS.some(

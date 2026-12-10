@@ -426,8 +426,7 @@ export default function SettingsPage() {
                     </div>
                     <p className="text-[11px] text-gray-500 pl-8 leading-relaxed">
                       Instant WhatsApp updates when master tailor starts
-                      cutting, stitching finishes, QC inspection passes, and
-                      rider is dispatched.
+                      cutting, stitching finishes, and rider is dispatched.
                     </p>
                   </div>
                   <input

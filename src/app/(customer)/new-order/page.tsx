@@ -1724,7 +1724,6 @@ function NewOrderContent() {
         garmentType: prismaGarmentType,
         garmentSubtype: garmentType,
         stitchingTier,
-        couponCode: couponCode.trim() || undefined,
         internalNotes: specialInstructions.trim() || undefined,
       };
 
@@ -6617,40 +6616,6 @@ function NewOrderContent() {
                       ? `${savedAddresses.find((a) => a.id === selectedAddressId)?.city || 'Pakistan'}`
                       : `${customCity}, ${customProvince}`}
                   </p>
-                </div>
-              </div>
-
-              {/* Coupon Code Box */}
-              <div className="space-y-2 pt-2">
-                <label className="text-xs font-bold text-gray-700 block">
-                  Promo or Referral Code
-                </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Input
-                      type="text"
-                      placeholder="Enter FIRST500 or STITCH10"
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value)}
-                      className="h-11 text-xs bg-gray-50/60 rounded-xl pr-10 uppercase font-mono font-bold"
-                    />
-                    <Tag
-                      size={16}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                  </div>
-                  <Button
-                    onClick={handleApplyCoupon}
-                    disabled={applyingCoupon || !couponCode.trim()}
-                    variant="outline"
-                    className="h-11 px-5 text-xs font-bold border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl cursor-pointer shrink-0"
-                  >
-                    {applyingCoupon ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      'Apply'
-                    )}
-                  </Button>
                 </div>
               </div>
 

@@ -4,6 +4,7 @@ import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { detectImageFormat } from '@/lib/storage/r2';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
@@ -23,20 +24,21 @@ export async function POST(request: NextRequest) {
       throw AppError.badRequest('Image must be less than 5MB');
     }
 
-    // Validate type
-    if (!file.type.startsWith('image/')) {
-      throw AppError.badRequest('File must be an image');
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const detected = detectImageFormat(buffer);
+    if (!detected) {
+      throw AppError.badRequest(
+        'Unsupported image format. Please upload JPEG, PNG, or WEBP.'
+      );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const ext = file.name.split('.').pop() || 'jpg';
-    const fileName = `${user.id}/${crypto.randomUUID()}.${ext}`;
+    const fileName = `${user.id}/${crypto.randomUUID()}${detected.ext}`;
 
     // Upload to Supabase Storage
     const { data, error } = await supabaseAdmin.storage
       .from('profile-images')
       .upload(fileName, buffer, {
-        contentType: file.type,
+        contentType: detected.mime,
         upsert: true,
       });
 

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import {
   ArrowRight,
   Link2,
@@ -15,49 +16,7 @@ import {
   X,
 } from 'lucide-react';
 
-/* ── Custom Inline Brand & Craft Icons matching the Reference Design ── */
-
-function BrandMonogram({ className = 'w-10 h-10' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 48 44"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M5 31C11 37 22 36 27 28C32 20 26 11 19 10C13 9 9 14 11 19C13 24 21 25 28 20C34 15 39 10 43 6"
-        stroke="#720625"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M8 34C17 39 30 35 35 24C39 15 34 6 24 5C16 4 11 10 14 16"
-        stroke="#8C2A45"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      <path
-        d="M15 34L35 9"
-        stroke="#720625"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <ellipse
-        cx="33.2"
-        cy="11.2"
-        rx="2.3"
-        ry="0.95"
-        transform="rotate(-51 33.2 11.2)"
-        fill="#FDF6EF"
-        stroke="#720625"
-        strokeWidth="1.1"
-      />
-    </svg>
-  );
-}
+/* ── Custom Inline Craft Icons matching the Reference Design ── */
 
 function SewingMachineIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -405,20 +364,13 @@ export default function Home() {
         <header className="relative z-20 w-full bg-[#FDF6EF] md:bg-transparent border-b border-[#EFE3D7] md:border-b-0">
           <div className="max-w-[1160px] mx-auto px-3 sm:px-8 h-14 md:h-18 flex items-center justify-between gap-2 min-w-0">
             {/* Brand Lockup */}
-            <Link
+            <BrandLogo
+              size="md"
+              theme="light"
+              subtitle="you link it, we stitch it"
               href="/"
-              className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink group focus:outline-none"
-            >
-              <BrandMonogram className="w-7 h-7 md:w-10 md:h-10 shrink-0" />
-              <div className="leading-none min-w-0">
-                <div className="font-serif text-[15px] md:text-[20px] font-medium tracking-[0.05em] text-[#5B1124] uppercase truncate">
-                  SUI DHAGAA
-                </div>
-                <div className="font-serif italic text-[9px] md:text-[11px] text-[#7A545C] tracking-wide mt-0.5 truncate">
-                  you link it, we stitch it
-                </div>
-              </div>
-            </Link>
+              className="shrink"
+            />
 
             {/* Desktop Center Nav */}
             <nav
@@ -937,17 +889,13 @@ export default function Home() {
         <div className="max-w-[1160px] mx-auto px-3 sm:px-8 py-4 md:py-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {/* Footer Brand */}
-            <Link href="/" className="flex items-center gap-1.5 shrink-0">
-              <BrandMonogram className="w-6 h-6 md:w-9 md:h-9 shrink-0" />
-              <div className="leading-none">
-                <div className="font-serif text-[12px] md:text-[16px] font-medium tracking-[0.05em] text-[#5B1124] uppercase">
-                  SUI DHAGAA
-                </div>
-                <div className="font-serif italic text-[8px] md:text-[10px] text-[#7A545C] mt-0.5">
-                  you link it, we stitch it
-                </div>
-              </div>
-            </Link>
+            <BrandLogo
+              size="sm"
+              theme="light"
+              subtitle="you link it, we stitch it"
+              href="/"
+              className="shrink-0"
+            />
 
             {/* Footer Links */}
             <div className="flex items-center gap-1.5 md:gap-3 text-[8.5px] md:text-xs text-[#665854]">

@@ -19,7 +19,10 @@ const verifyOtpSchema = z.object({
 
 // Generate a deterministic but secure password for Supabase Auth to handle custom OTPs
 function generateInternalPassword(phone: string) {
-  const secret = process.env.SUPABASE_JWT_SECRET || 'default-secret-change-me';
+  const secret = process.env.OTP_HMAC_SECRET || process.env.SUPABASE_JWT_SECRET;
+  if (!secret) {
+    throw AppError.internal('Authentication secret is not configured');
+  }
   return crypto.createHmac('sha256', secret).update(phone).digest('hex');
 }
 

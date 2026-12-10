@@ -51,23 +51,23 @@ export default function PublicOrderResultPage() {
 
   useEffect(() => {
     async function fetchPublicOrder() {
-      if (!orderNumber) return;
+      if (!orderNumber) {
+        setLoading(false);
+        return;
+      }
       try {
         const res = await fetch(
-          `/api/orders?search=${encodeURIComponent(orderNumber)}`
+          `/api/track/${encodeURIComponent(orderNumber)}`
         );
         if (res.ok) {
           const json = await res.json();
-          const list = json.data?.orders || json.orders || [];
-          const match = list.find(
-            (o: any) =>
-              o.orderNumber?.toLowerCase() === orderNumber.toLowerCase() ||
-              o.id.toLowerCase() === orderNumber.toLowerCase()
-          );
-          setOrder(match || list[0] || null);
+          setOrder(json.data || json || null);
+        } else {
+          setOrder(null);
         }
       } catch (err) {
         console.error('Failed to load public tracking:', err);
+        setOrder(null);
       } finally {
         setLoading(false);
       }
@@ -112,10 +112,61 @@ export default function PublicOrderResultPage() {
     );
   }
 
-  const activeStatus = order?.status || 'in_stitching';
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-[#FDF8F9] text-gray-900 font-sans flex flex-col justify-between">
+        <header className="bg-white border-b border-gray-100 shadow-xs">
+          <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <BrandLogo
+              variant="full"
+              size="md"
+              subtitle="Live Order Tracking"
+              href="/track"
+            />
+            <Link
+              href="/track"
+              className="text-xs font-bold text-[#7E153A] hover:underline flex items-center gap-1"
+            >
+              <ArrowLeft size={14} /> Track Another Order
+            </Link>
+          </div>
+        </header>
+
+        <main className="max-w-lg mx-auto w-full px-6 py-16 text-center space-y-5">
+          <div className="w-16 h-16 rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center mx-auto">
+            <Package size={30} />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-extrabold text-gray-900">
+              Order Not Found
+            </h1>
+            <p className="text-sm text-gray-500">
+              We could not find an order matching{' '}
+              <span className="font-mono font-bold text-gray-800">
+                {orderNumber}
+              </span>
+              . Please double-check your order number and try again.
+            </p>
+          </div>
+          <Link
+            href="/track"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold transition-colors"
+          >
+            <ArrowLeft size={14} /> Search Again
+          </Link>
+        </main>
+
+        <footer className="bg-white border-t border-gray-100 py-6 text-center text-xs text-gray-400">
+          Sui Dhagaa — Bespoke Tailoring &amp; Digital Atelier
+        </footer>
+      </div>
+    );
+  }
+
+  const activeStatus = order.status;
   const currentStep = getStepIndex(activeStatus);
-  const product = order?.productSnapshot || order?.product || {};
-  const delivery = order?.deliveries?.[0] || order?.delivery || {};
+  const product = order.productSnapshot || {};
+  const delivery = order.delivery || {};
 
   return (
     <div className="min-h-screen bg-[#FDF8F9] text-gray-900 font-sans flex flex-col justify-between">
@@ -251,7 +302,7 @@ export default function PublicOrderResultPage() {
                   : 'Express Consignment'}
               </p>
               <p className="text-xs text-gray-500 font-mono">
-                {delivery.trackingNumber || `TRK-${orderNumber}`}
+                {delivery.trackingNumber || 'Pending Courier Dispatch'}
               </p>
             </div>
           </div>

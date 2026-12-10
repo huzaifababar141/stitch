@@ -53,11 +53,8 @@ const SUPER_ADMIN_NAV: NavItem[] = [
   { icon: ShoppingBag, label: 'Orders Control', href: '/admin/orders' },
   { icon: Boxes, label: 'Stock / Inventory', href: '/admin/stock' },
   { icon: Users, label: 'Users & Roles', href: '/admin/users' },
-  { icon: ShieldCheck, label: 'Quality Control', href: '/admin/qc' },
   { icon: Truck, label: 'Courier Delivery Sync', href: '/admin/delivery' },
   { icon: TrendingUp, label: 'Revenue Analytics', href: '/admin/analytics' },
-  { icon: Ticket, label: 'Coupons', href: '/admin/coupons' },
-  { icon: Settings, label: 'System Settings', href: '/admin/settings' },
 ];
 
 export default function AdminLayout({

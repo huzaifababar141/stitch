@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       ...payments.map((p) => ({
         id: p.id,
         orderId: p.orderId,
-        orderNumber: p.order?.orderNumber || 'TLK-ORD',
+        orderNumber: p.order?.orderNumber || 'ORD-PENDING',
         amount: Number(p.amount),
         currency: p.currency || 'PKR',
         method: p.method,

@@ -1,5 +1,7 @@
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { emitOrderEvent } from '@/lib/services/orders.service';
 import {
   notifyOrderAssignedToUnit,
@@ -621,6 +623,7 @@ interface CreateTailorInput {
   firstName: string;
   lastName?: string;
   email?: string;
+  password?: string;
   skillLevel?: string;
   maxDailyCapacity?: number;
   employeeId?: string;
@@ -637,36 +640,75 @@ export async function createTailor(
   if (existing)
     throw AppError.badRequest('A user with this phone already exists');
 
+  if (input.email) {
+    const existingEmail = await prisma.user.findUnique({
+      where: { email: input.email },
+    });
+    if (existingEmail)
+      throw AppError.badRequest('A user with this email already exists');
+  }
+
   const resolvedUnitId = scopedUnitId ?? input.unitId ?? null;
+  const authPassword =
+    input.password || crypto.randomBytes(12).toString('base64url');
 
-  const tailor = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.create({
-      data: {
-        phone: input.phone,
-        firstName: input.firstName,
-        lastName: input.lastName,
-        email: input.email,
+  const { data: authData, error: authError } =
+    await supabaseAdmin.auth.admin.createUser({
+      email: input.email || undefined,
+      phone: input.phone,
+      password: authPassword,
+      email_confirm: Boolean(input.email),
+      phone_confirm: true,
+      app_metadata: { role: 'tailor' },
+      user_metadata: {
         role: 'tailor',
-        isActive: true,
+        first_name: input.firstName,
+        last_name: input.lastName || '',
       },
     });
 
-    await tx.tailorProfile.create({
-      data: {
-        userId: user.id,
-        unitId: resolvedUnitId,
-        employeeId: input.employeeId,
-        skillLevel:
-          (input.skillLevel as Prisma.TailorProfileCreateInput['skillLevel']) ??
-          'junior',
-        maxDailyCapacity: input.maxDailyCapacity ?? 3,
-      },
+  if (authError || !authData.user) {
+    throw AppError.badRequest(
+      authError?.message || 'Failed to provision tailor login account'
+    );
+  }
+
+  try {
+    const tailor = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          id: authData.user.id,
+          phone: input.phone,
+          phoneVerified: true,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          email: input.email,
+          emailVerified: Boolean(input.email),
+          role: 'tailor',
+          isActive: true,
+        },
+      });
+
+      await tx.tailorProfile.create({
+        data: {
+          userId: user.id,
+          unitId: resolvedUnitId,
+          employeeId: input.employeeId,
+          skillLevel:
+            (input.skillLevel as Prisma.TailorProfileCreateInput['skillLevel']) ??
+            'junior',
+          maxDailyCapacity: input.maxDailyCapacity ?? 3,
+        },
+      });
+
+      return user;
     });
 
-    return user;
-  });
-
-  return getTailor(tailor.id);
+    return getTailor(tailor.id);
+  } catch (err) {
+    await supabaseAdmin.auth.admin.deleteUser(authData.user.id).catch(() => {});
+    throw err;
+  }
 }
 
 interface UpdateTailorInput {

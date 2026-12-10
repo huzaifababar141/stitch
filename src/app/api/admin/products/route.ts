@@ -210,7 +210,7 @@ export async function POST(request: NextRequest) {
       garmentSubtype: validated.garmentSubtype,
       stockQuantity: validated.stockQuantity,
       inStock: validated.inStock && validated.stockQuantity > 0,
-      sku: validated.sku || `TLK-${Date.now().toString(36).toUpperCase()}`,
+      sku: validated.sku || `SD-${Date.now().toString(36).toUpperCase()}`,
       season: validated.season || 'Current Season',
       specifications: validated.specifications || {},
     };

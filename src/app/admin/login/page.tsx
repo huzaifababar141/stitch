@@ -30,7 +30,13 @@ function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const redirectUrl = searchParams.get('redirect') || '/admin/dashboard';
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectUrl =
+    rawRedirect.startsWith('/') &&
+    !rawRedirect.startsWith('//') &&
+    !rawRedirect.startsWith('/\\')
+      ? rawRedirect
+      : '/admin/dashboard';
   const errorParam = searchParams.get('error');
 
   useEffect(() => {
