@@ -382,21 +382,23 @@ export default function Home() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FDF6EF] text-[#24050C] font-sans flex flex-col selection:bg-[#720625]/15 selection:text-[#720625]">
       {/* ── HERO + HEADER WRAPPER ── */}
-      <div className="relative w-full overflow-hidden bg-[#FAF0E6] border-b border-[#EFE3D7]">
-        {/* Desktop Full-Bleed Hero Background (spans Header + Hero exactly like reference) */}
+      <div className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#FDF6EE_0%,#FDF6EE_55%,#F6E3D0_85%,#F3DDC7_100%)] border-b border-[#EFE3D7]">
+        {/* Desktop Hero Background (native 16:9 scale, unoptimized, 100% crisp opacity — zero upscaling blur) */}
         <div
           aria-hidden="true"
           className="hidden md:block pointer-events-none absolute inset-0"
         >
-          <Image
-            src="/images/home/hero-banner.jpg"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-right-top"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#FAF0E5]/80 via-[#FAF0E5]/25 via-42% to-transparent" />
+          <div className="relative h-full max-w-[1160px] mx-auto">
+            <Image
+              src="/images/home/hero-banner.jpg"
+              alt=""
+              width={1024}
+              height={576}
+              unoptimized
+              priority
+              className="absolute inset-y-0 right-0 lg:right-6 h-full w-auto max-w-none block select-none [mask-image:linear-gradient(to_right,black_0%,black_94%,transparent_100%)]"
+            />
+          </div>
         </div>
 
         {/* Header / Navbar */}
@@ -456,7 +458,7 @@ export default function Home() {
             </nav>
 
             {/* Right CTA + Mobile Hamburger */}
-            <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 md:gap-2 shrink-0 md:-mr-3 lg:-mr-6">
               <Link
                 href="/new-order"
                 className="inline-flex items-center gap-1 md:gap-1.5 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-medium tracking-wide transition-colors shadow-xs whitespace-nowrap"
@@ -541,20 +543,21 @@ export default function Home() {
 
         {/* Hero Body */}
         <section className="relative w-full overflow-hidden">
-          {/* Mobile Full-Bleed Hero Background (sits below solid cream header, matching mobile reference) */}
+          {/* Mobile Hero Background (sits below solid cream header, unoptimized, crisp full opacity on model) */}
           <div
             aria-hidden="true"
-            className="md:hidden pointer-events-none absolute inset-0"
+            className="md:hidden pointer-events-none absolute inset-0 bg-[#FDF6EE]"
           >
             <Image
               src="/images/home/hero-banner.jpg"
               alt=""
-              fill
+              width={1024}
+              height={576}
+              unoptimized
               priority
-              sizes="100vw"
-              className="object-cover object-[84%_top]"
+              className="absolute inset-y-0 right-0 h-full w-auto max-w-none block select-none"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF0E5]/95 via-[#FAF0E5]/60 via-50% to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FDF6EE] via-[#FDF6EE]/70 via-30% to-transparent to-48%" />
           </div>
 
           <div className="relative z-10 max-w-[1160px] mx-auto px-3 sm:px-8 pt-4 md:pt-7 pb-0">
