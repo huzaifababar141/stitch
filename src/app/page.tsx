@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ArrowRight,
   Link2,
@@ -381,9 +382,25 @@ export default function Home() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FDF6EF] text-[#24050C] font-sans flex flex-col selection:bg-[#720625]/15 selection:text-[#720625]">
       {/* ── HERO + HEADER WRAPPER ── */}
-      <div className="w-full bg-gradient-to-r from-[#FAF0E6] via-[#F7EADA] to-[#F2E0CD] border-b border-[#EFE3D7]">
+      <div className="relative w-full overflow-hidden bg-[#FAF0E6] border-b border-[#EFE3D7]">
+        {/* Desktop Full-Bleed Hero Background (spans Header + Hero exactly like reference) */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block pointer-events-none absolute inset-0"
+        >
+          <Image
+            src="/images/home/hero-banner.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-right-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#FAF0E5]/80 via-[#FAF0E5]/25 via-42% to-transparent" />
+        </div>
+
         {/* Header / Navbar */}
-        <header className="w-full bg-[#FDF6EF] md:bg-transparent border-b border-[#EFE3D7] md:border-b-0">
+        <header className="relative z-20 w-full bg-[#FDF6EF] md:bg-transparent border-b border-[#EFE3D7] md:border-b-0">
           <div className="max-w-[1160px] mx-auto px-3 sm:px-8 h-14 md:h-18 flex items-center justify-between gap-2 min-w-0">
             {/* Brand Lockup */}
             <Link
@@ -523,82 +540,98 @@ export default function Home() {
         </header>
 
         {/* Hero Body */}
-        <section className="max-w-[1160px] mx-auto px-3 sm:px-8 pt-4 md:pt-7 pb-0 overflow-hidden">
-          <div className="grid grid-cols-12 gap-2.5 md:gap-8 items-end">
-            {/* Hero Left Copy */}
-            <div className="col-span-7 pb-5 md:pb-10 pt-1 md:pt-2 min-w-0">
-              {/* Eyebrow + Hairline */}
-              <div className="flex items-center gap-2 mb-2 md:mb-3 min-w-0">
-                <span className="text-[8px] md:text-[11px] font-semibold uppercase tracking-[0.14em] md:tracking-[0.16em] text-[#6B3B42] whitespace-nowrap">
-                  PREMIUM STITCHING SERVICE
-                </span>
-                <span className="h-px bg-[#D7BFAF] flex-1 max-w-[100px]" />
+        <section className="relative w-full overflow-hidden">
+          {/* Mobile Full-Bleed Hero Background (sits below solid cream header, matching mobile reference) */}
+          <div
+            aria-hidden="true"
+            className="md:hidden pointer-events-none absolute inset-0"
+          >
+            <Image
+              src="/images/home/hero-banner.jpg"
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-[84%_top]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF0E5]/95 via-[#FAF0E5]/60 via-50% to-transparent" />
+          </div>
+
+          <div className="relative z-10 max-w-[1160px] mx-auto px-3 sm:px-8 pt-4 md:pt-7 pb-0">
+            <div className="grid grid-cols-12 gap-2.5 md:gap-8 items-end">
+              {/* Hero Left Copy */}
+              <div className="col-span-7 pb-5 md:pb-12 pt-1 md:pt-4 min-w-0">
+                {/* Eyebrow + Hairline */}
+                <div className="flex items-center gap-2 mb-2 md:mb-3 min-w-0">
+                  <span className="text-[8px] md:text-[11px] font-semibold uppercase tracking-[0.14em] md:tracking-[0.16em] text-[#6B3B42] whitespace-nowrap">
+                    PREMIUM STITCHING SERVICE
+                  </span>
+                  <span className="h-px bg-[#D7BFAF] flex-1 max-w-[100px]" />
+                </div>
+
+                {/* Editorial Serif Headline */}
+                <h1 className="font-serif text-[#3E0510] leading-[1.04] tracking-[-0.01em]">
+                  <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
+                    Your Favourite
+                  </span>
+                  <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
+                    Designs.
+                  </span>
+                  <span className="block italic text-[16px] min-[440px]:text-[19px] md:text-[36px] lg:text-[42px] font-normal text-[#2D0509] mt-1">
+                    Tailored to Your Perfect Fit.
+                  </span>
+                </h1>
+
+                {/* Subcopy */}
+                <p className="mt-2 md:mt-4 text-[9.5px] md:text-[14.5px] leading-[1.5] md:leading-[1.55] text-[#4A3731] max-w-[430px]">
+                  Paste any product link from Sapphire, Khaadi, Limelight or any
+                  brand — and let SUI DHAGAA handle the rest.
+                </p>
+
+                {/* Hero CTA */}
+                <div className="mt-3 md:mt-6">
+                  <Link
+                    href="/new-order"
+                    className="inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-4 md:px-7 py-1.5 md:py-2.5 text-[10px] md:text-sm font-medium tracking-wide transition-colors shadow-xs"
+                  >
+                    <span>Order Now</span>
+                    <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
+                  </Link>
+                </div>
+
+                {/* 3 Trust Features Row */}
+                <div className="mt-3.5 md:mt-7 grid grid-cols-3 divide-x divide-[#DECBB9] max-w-[410px]">
+                  <div className="flex items-center gap-1 md:gap-2.5 pr-1 md:pr-3 min-w-0">
+                    <ShieldCheck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
+                    <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                      Premium
+                      <br />
+                      Quality
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 md:gap-2.5 px-1 md:px-3 min-w-0">
+                    <SewingMachineIcon className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0" />
+                    <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                      Expert
+                      <br />
+                      Tailoring
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 md:gap-2.5 pl-1 md:pl-3 min-w-0">
+                    <Truck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
+                    <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                      On-Time
+                      <br />
+                      Delivery
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {/* Editorial Serif Headline */}
-              <h1 className="font-serif text-[#3E0510] leading-[1.04] tracking-[-0.01em]">
-                <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
-                  Your Favourite
-                </span>
-                <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
-                  Designs.
-                </span>
-                <span className="block italic text-[16px] min-[440px]:text-[19px] md:text-[36px] lg:text-[42px] font-normal text-[#2D0509] mt-1">
-                  Tailored to Your Perfect Fit.
-                </span>
-              </h1>
-
-              {/* Subcopy */}
-              <p className="mt-2 md:mt-4 text-[9.5px] md:text-[14.5px] leading-[1.5] md:leading-[1.55] text-[#4A3731] max-w-[430px]">
-                Paste any product link from Sapphire, Khaadi, Limelight or any
-                brand — and let SUI DHAGAA handle the rest.
-              </p>
-
-              {/* Hero CTA */}
-              <div className="mt-3 md:mt-6">
-                <Link
-                  href="/new-order"
-                  className="inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-4 md:px-7 py-1.5 md:py-2.5 text-[10px] md:text-sm font-medium tracking-wide transition-colors shadow-xs"
-                >
-                  <span>Order Now</span>
-                  <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
-                </Link>
-              </div>
-
-              {/* 3 Trust Features Row */}
-              <div className="mt-3.5 md:mt-7 grid grid-cols-3 divide-x divide-[#DECBB9] max-w-[410px]">
-                <div className="flex items-center gap-1 md:gap-2.5 pr-1 md:pr-3 min-w-0">
-                  <ShieldCheck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
-                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
-                    Premium
-                    <br />
-                    Quality
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 md:gap-2.5 px-1 md:px-3 min-w-0">
-                  <SewingMachineIcon className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0" />
-                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
-                    Expert
-                    <br />
-                    Tailoring
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 md:gap-2.5 pl-1 md:pl-3 min-w-0">
-                  <Truck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
-                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
-                    On-Time
-                    <br />
-                    Delivery
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Right Empty Image Box */}
-            <div className="col-span-5 flex justify-end self-stretch min-w-0">
-              <ImagePlaceholderBox
-                label="Hero Model Portrait Placeholder"
-                className="w-full min-h-[195px] md:min-h-[380px] lg:min-h-[410px] rounded-t-xl md:rounded-t-2xl border-b-0"
+              {/* Hero Right Open Composition Space (exposes model in full-bleed hero-banner.jpg) */}
+              <div
+                aria-hidden="true"
+                className="col-span-5 min-h-[195px] md:min-h-[385px] lg:min-h-[420px]"
               />
             </div>
           </div>
@@ -670,20 +703,35 @@ export default function Home() {
           className="max-w-[1160px] mx-auto px-3 sm:px-8 py-3.5 md:py-6"
         >
           <div className="grid grid-cols-1 min-[460px]:grid-cols-12 gap-3.5 md:gap-8 items-center">
-            {/* Left: 3 Staggered Empty Collection Image Boxes */}
+            {/* Left: 3 Staggered Collection Photos (Women | Maroon Fabric | Men) */}
             <div className="min-[460px]:col-span-6 md:col-span-7 grid grid-cols-3 gap-1.5 md:gap-3.5 items-center min-w-0">
-              <ImagePlaceholderBox
-                label="Women's Collection Image Placeholder"
-                className="w-full aspect-[3/4.1] rounded-lg md:rounded-2xl"
-              />
-              <ImagePlaceholderBox
-                label="Embroidered Fabric Image Placeholder"
-                className="w-full aspect-[3/3.65] rounded-lg md:rounded-2xl"
-              />
-              <ImagePlaceholderBox
-                label="Men's Waistcoat Image Placeholder"
-                className="w-full aspect-[3/4.1] rounded-lg md:rounded-2xl"
-              />
+              <div className="relative w-full aspect-[3/4.1] rounded-lg md:rounded-2xl overflow-hidden bg-[#EFE1D3]">
+                <Image
+                  src="/images/home/collection-women.jpg"
+                  alt="Women's Bespoke Embroidered Collection"
+                  fill
+                  sizes="(max-width: 768px) 30vw, 220px"
+                  className="object-cover object-top"
+                />
+              </div>
+              <div className="relative w-full aspect-[3/3.65] rounded-lg md:rounded-2xl overflow-hidden bg-[#EFE1D3]">
+                <Image
+                  src="/images/home/collection-fabric.jpg"
+                  alt="Unstitched Embroidered Maroon Fabric"
+                  fill
+                  sizes="(max-width: 768px) 30vw, 220px"
+                  className="object-cover object-center"
+                />
+              </div>
+              <div className="relative w-full aspect-[3/4.1] rounded-lg md:rounded-2xl overflow-hidden bg-[#EFE1D3]">
+                <Image
+                  src="/images/home/collection-men.jpg"
+                  alt="Men's Bespoke Waistcoat Collection"
+                  fill
+                  sizes="(max-width: 768px) 30vw, 220px"
+                  className="object-cover object-top"
+                />
+              </div>
             </div>
 
             {/* Right: Explore Our Services */}
@@ -754,20 +802,35 @@ export default function Home() {
                 </p>
               </div>
 
-              {/* Middle 3 Craftsmanship Empty Image Boxes */}
+              {/* Middle 3 Craftsmanship Photos (Measuring | Machine Stitching | Hand Finishing) */}
               <div className="min-[460px]:col-span-6 grid grid-cols-3 gap-1.5 md:gap-3 min-w-0">
-                <ImagePlaceholderBox
-                  label="Precision Measurement Craft Image Placeholder"
-                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
-                />
-                <ImagePlaceholderBox
-                  label="Master Stitching Craft Image Placeholder"
-                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
-                />
-                <ImagePlaceholderBox
-                  label="Hand Finishing Quality Check Image Placeholder"
-                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
-                />
+                <div className="relative w-full aspect-[16/11] rounded-md md:rounded-xl overflow-hidden bg-[#EFE1D3]">
+                  <Image
+                    src="/images/home/quality-measure.jpg"
+                    alt="Precision Tailoring Measurement"
+                    fill
+                    sizes="(max-width: 768px) 25vw, 200px"
+                    className="object-cover object-center"
+                  />
+                </div>
+                <div className="relative w-full aspect-[16/11] rounded-md md:rounded-xl overflow-hidden bg-[#EFE1D3]">
+                  <Image
+                    src="/images/home/quality-stitch.jpg"
+                    alt="Expert Machine Stitching Craft"
+                    fill
+                    sizes="(max-width: 768px) 25vw, 200px"
+                    className="object-cover object-center"
+                  />
+                </div>
+                <div className="relative w-full aspect-[16/11] rounded-md md:rounded-xl overflow-hidden bg-[#EFE1D3]">
+                  <Image
+                    src="/images/home/quality-handcraft.jpg"
+                    alt="Hand Embroidery and Quality Inspection"
+                    fill
+                    sizes="(max-width: 768px) 25vw, 200px"
+                    className="object-cover object-center"
+                  />
+                </div>
               </div>
 
               {/* Right Quality Checked Seal */}
