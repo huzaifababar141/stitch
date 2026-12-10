@@ -2,911 +2,925 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
-  Scissors,
-  Ruler,
-  ShieldCheck,
-  Truck,
   ArrowRight,
-  User,
-  ChevronDown,
+  Link2,
   Menu,
+  Package,
+  PencilLine,
+  ShieldCheck,
+  Star,
+  Truck,
   X,
-  Search,
-  Check,
-  Phone,
-  Sparkles,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { BrandLogo } from '@/components/brand/BrandLogo';
+
+/* ── Custom Inline Brand & Craft Icons matching the Reference Design ── */
+
+function BrandMonogram({ className = 'w-10 h-10' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 44"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M5 31C11 37 22 36 27 28C32 20 26 11 19 10C13 9 9 14 11 19C13 24 21 25 28 20C34 15 39 10 43 6"
+        stroke="#720625"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8 34C17 39 30 35 35 24C39 15 34 6 24 5C16 4 11 10 14 16"
+        stroke="#8C2A45"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <path
+        d="M15 34L35 9"
+        stroke="#720625"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <ellipse
+        cx="33.2"
+        cy="11.2"
+        rx="2.3"
+        ry="0.95"
+        transform="rotate(-51 33.2 11.2)"
+        fill="#FDF6EF"
+        stroke="#720625"
+        strokeWidth="1.1"
+      />
+    </svg>
+  );
+}
+
+function SewingMachineIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M4 18h16" />
+      <path d="M5 18v-2a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2" />
+      <path d="M17 15V9.5A2.5 2.5 0 0 0 14.5 7H8.5A2.5 2.5 0 0 0 6 9.5V12h3.5v-1.5" />
+      <path d="M7.5 12v3" />
+      <circle cx="15" cy="10" r="1" />
+      <path d="M18 9h2" />
+    </svg>
+  );
+}
+
+function MeasuringTapeIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <ellipse cx="11" cy="10" rx="6.5" ry="3.8" />
+      <path d="M4.5 10v4.5c0 2.1 2.9 3.8 6.5 3.8 1.5 0 2.9-.3 4-.8" />
+      <path d="M17.5 10v3.5c0 1.4 1.3 2.5 3 2.5" />
+      <path d="M8 14v1.6M11 14.5v1.6M14 14v1.6" />
+      <ellipse cx="11" cy="10" rx="2.4" ry="1.2" />
+    </svg>
+  );
+}
+
+function DressIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M9.5 3.5L12 5.2l2.5-1.7L16 5.5l-1.3 4.2 3.3 9.8c.2.6-.2 1.2-.9 1.2H6.9c-.7 0-1.1-.6-.9-1.2l3.3-9.8L8 5.5l1.5-2z" />
+    </svg>
+  );
+}
+
+function JacketIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M8.5 3.5L12 8l3.5-4.5L19 5.5l1.2 4.5-2.2.8V20a1 1 0 0 1-1 1h-4.3v-8.8L12 11l-.7 1.2V21H7a1 1 0 0 1-1-1v-9.2L3.8 10 5 5.5l3.5-2z" />
+    </svg>
+  );
+}
+
+function FoldedFabricIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M12 4L3.5 8.5 12 13l8.5-4.5L12 4z"
+        fill="currentColor"
+        fillOpacity="0.16"
+      />
+      <path d="M3.5 12.5L12 17l8.5-4.5" />
+      <path d="M3.5 16.5L12 21l8.5-4.5" />
+    </svg>
+  );
+}
+
+function QualitySealIcon({ className = 'w-14 h-14' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M32 4l5.2 3.4 6.2-.7 2.8 5.6 5.9 2.1.3 6.2 4.1 4.7-2.6 5.7 1.4 6.1-5 3.8-1.4 6.1-6.1 1.1-3.9 4.9-6.1-1.7L26 59l-3.9-4.9-6.1-1.1-1.4-6.1-5-3.8 1.4-6.1-2.6-5.7 4.1-4.7.3-6.2 5.9-2.1 2.8-5.6 6.2.7L32 4z"
+        fill="#720625"
+      />
+      <circle
+        cx="32"
+        cy="32"
+        r="19"
+        stroke="#F6D6DE"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <path
+        d="M23.5 32.5l5.5 5.5 11.5-12"
+        stroke="#FFFFFF"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function FloralAccent({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 180 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`pointer-events-none select-none absolute top-0 bottom-0 h-full w-24 sm:w-44 opacity-30 ${
+        flip ? 'right-0 -scale-x-100' : 'left-0'
+      }`}
+      aria-hidden="true"
+    >
+      <path
+        d="M-8 110 C22 86, 48 64, 78 36 M20 96 C26 70, 44 52, 72 48 M34 80 C56 80, 74 72, 92 54"
+        stroke="#F7C7D2"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M78 36 C90 22, 108 18, 118 26 C110 38, 94 42, 78 36 Z"
+        stroke="#F7C7D2"
+        strokeWidth="1.1"
+      />
+      <path
+        d="M52 56 C44 38, 52 22, 66 18 C72 32, 66 46, 52 56 Z"
+        stroke="#F7C7D2"
+        strokeWidth="1.1"
+      />
+      <path
+        d="M84 62 C98 52, 118 56, 126 70 C110 78, 94 74, 84 62 Z"
+        stroke="#F7C7D2"
+        strokeWidth="1.1"
+      />
+      <path
+        d="M24 102 C46 92, 74 92, 94 104 C74 114, 46 112, 24 102 Z"
+        stroke="#F7C7D2"
+        strokeWidth="1.1"
+      />
+      <circle cx="96" cy="30" r="1.5" fill="#F7C7D2" />
+      <circle cx="60" cy="36" r="1.5" fill="#F7C7D2" />
+    </svg>
+  );
+}
+
+function SocialLinks({ compact = false }: { compact?: boolean }) {
+  const iconCls = compact
+    ? 'w-3.5 h-3.5 md:w-4 md:h-4 text-[#43111E] hover:text-[#720625] transition-colors'
+    : 'w-4 h-4 text-[#43111E] hover:text-[#720625] transition-colors';
+  return (
+    <div className="flex items-center gap-3 md:gap-4 shrink-0">
+      <a
+        href="https://instagram.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          className={iconCls}
+        >
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
+      <a
+        href="https://facebook.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Facebook"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
+          <path d="M12 2a10 10 0 1 0 1.56 19.88v-7H11V12h2.56v-2c0-2.53 1.5-3.93 3.81-3.93 1.1 0 2.26.2 2.26.2v2.48h-1.27c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.88h-2.34v7A10 10 0 0 0 12 2z" />
+        </svg>
+      </a>
+      <a
+        href="https://tiktok.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="TikTok"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
+          <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z" />
+        </svg>
+      </a>
+      <a
+        href="https://youtube.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="YouTube"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
+          <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.2V8.8l5.3 3.2-5.3 3.2z" />
+        </svg>
+      </a>
+      <a
+        href="https://linkedin.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="LinkedIn"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
+          <path d="M6.94 8.5H3.56V19.5h3.38V8.5zM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92zM20.44 13.02c0-3.04-1.62-4.77-4.08-4.77-1.88 0-2.72 1.03-3.19 1.76V8.5H9.8c.04.99 0 11 0 11h3.37v-6.14c0-.33.02-.66.12-.89.26-.66.86-1.34 1.86-1.34 1.31 0 1.84 1 1.84 2.47V19.5h3.45v-6.48z" />
+        </svg>
+      </a>
+    </div>
+  );
+}
+
+function ImagePlaceholderBox({
+  className = '',
+  label,
+}: {
+  className?: string;
+  label: string;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={`bg-[#EFE1D3] border border-[#DEC9B5] select-none ${className}`}
+    />
+  );
+}
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [openFooterSection, setOpenFooterSection] = useState<string | null>(
-    null
-  );
 
-  const toggleFaq = (idx: number) => {
-    setOpenFaq(openFaq === idx ? null : idx);
-  };
-
-  const toggleFooterSection = (section: string) => {
-    setOpenFooterSection(openFooterSection === section ? null : section);
-  };
-
-  const categories = [
+  const steps = [
     {
-      id: 'w-sk',
-      title: "Women's Shalwar Kameez",
-      desc: 'Classic and modern cuts for unstitched lawn, silk, and chiffon.',
-      price: 'Stitching from Rs. 2,800',
-      image: '/images/tailor/garment_w_shalwarkameez_v2.png',
-      link: '/stock?gender=female',
-      badge: 'Bestseller',
+      num: '1.',
+      title: 'Share a Product Link',
+      desc: 'Paste the link of any brand or choose our fabric.',
+      icon: Link2,
     },
     {
-      id: 'w-frock',
-      title: 'Festive Frocks & Maxis',
-      desc: 'Kalidar, flared anarkali, and flowing gowns with custom flare.',
-      price: 'Stitching from Rs. 3,800',
-      image: '/images/tailor/garment_w_frockmaxi_v2.png',
-      link: '/stock?gender=female',
-      badge: 'Festive',
+      num: '2.',
+      title: 'Provide Measurements',
+      desc: 'Enter your measurements or use our guide.',
+      icon: MeasuringTapeIcon,
     },
     {
-      id: 'm-wc',
-      title: "Men's Royal Waistcoats",
-      desc: 'Structured canvas, raw silk, and jamawar with bespoke pocketing.',
-      price: 'Tailoring from Rs. 4,500',
-      image: '/images/tailor/garment_m_waistcoat_v2.png',
-      link: '/stock?gender=male',
-      badge: 'Formal',
+      num: '3.',
+      title: 'We Stitch with Care',
+      desc: 'Our expert tailors bring your design to life.',
+      icon: SewingMachineIcon,
     },
     {
-      id: 'm-suit',
-      title: "Men's Pent Coat & Suits",
-      desc: 'Two-piece and three-piece suits crafted from Italian suiting wool.',
-      price: 'Crafted from Rs. 14,500',
-      image: '/images/tailor/garment_m_pentcoat_v2.png',
-      link: '/stock?gender=male',
-      badge: 'Bespoke',
+      num: '4.',
+      title: 'Receive Your Outfit',
+      desc: 'Get your perfectly stitched outfit at your doorstep.',
+      icon: Package,
     },
   ];
 
-  const faqs = [
+  const services = [
     {
-      q: 'How does fabric selection work?',
-      a: 'You can choose from our curated in-house fabric stock, or order custom tailoring for unstitched suits from leading designer brands. We craft each garment according to your selected cut and exact fit.',
+      label: "Women's Collection",
+      href: '/stock?gender=female',
+      icon: DressIcon,
     },
     {
-      q: 'How do I provide my measurements?',
-      a: 'You can use our 2-minute Guided Visual Measurement studio to enter your measurements with clear step-by-step illustrations, pick from standard size presets, or save your profile for 1-click reordering.',
+      label: "Men's Collection",
+      href: '/stock?gender=male',
+      icon: JacketIcon,
     },
     {
-      q: 'What is the 100% Fit Guarantee?',
-      a: 'If any garment does not match your submitted specifications, we arrange free two-way courier collection and adjust or recut it completely free of charge.',
+      label: 'Unstitched Fabric',
+      href: '/stock',
+      icon: FoldedFabricIcon,
     },
     {
-      q: 'What is the delivery turnaround time?',
-      a: 'Standard orders are tailored, quality inspected, pressed, and dispatched within 5 to 7 business days via express courier.',
+      label: 'Custom Design',
+      href: '/new-order',
+      icon: PencilLine,
     },
   ];
 
-  const announcements = [
-    'Bespoke Custom Tailoring Across Pakistan',
-    '100% Guaranteed Fit',
-    'Nationwide Express Delivery',
-    'Curated Designer Fabric Stock',
-    'Master Craftsmen & 24-Point QC Protocol',
+  const testimonials = [
+    {
+      quote:
+        '“Amazing service! I just shared a Sapphire link and got a perfect fit.”',
+      author: 'Ayesha Khan',
+    },
+    {
+      quote: '“Super easy process and excellent quality. Highly recommended!”',
+      author: 'Fatima Noor',
+    },
+    {
+      quote: '“Finally a stitching service that understands modern fashion.”',
+      author: 'Hira Malik',
+    },
   ];
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FAF9F6] text-[#1A1A1A] font-sans flex flex-col justify-between selection:bg-[#7E153A]/15 selection:text-[#7E153A]">
-      {/* ── TOP ANNOUNCEMENT BAR (CONTINUOUS SLIDING TICKER) ── */}
-      <div className="w-full bg-[#7E153A] text-white text-[10px] sm:text-[11px] font-medium tracking-wide sm:tracking-wider uppercase py-2 sm:py-2.5 overflow-hidden border-b border-[#630f2d]/50 select-none">
-        <div className="flex w-max animate-marquee">
-          {/* Track 1 */}
-          <div className="flex items-center shrink-0">
-            {announcements.map((item, idx) => (
-              <span key={`a-${idx}`} className="inline-flex items-center">
-                <span>{item}</span>
-                <span className="mx-6 sm:mx-10 text-[#E8D7B5] opacity-70 font-bold">
-                  •
-                </span>
-              </span>
-            ))}
-          </div>
-          {/* Track 2 (Seamless loop mirror) */}
-          <div className="flex items-center shrink-0" aria-hidden="true">
-            {announcements.map((item, idx) => (
-              <span key={`b-${idx}`} className="inline-flex items-center">
-                <span>{item}</span>
-                <span className="mx-6 sm:mx-10 text-[#E8D7B5] opacity-70 font-bold">
-                  •
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── NAVIGATION ── */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
-          {/* Logo */}
-          <BrandLogo
-            variant="full"
-            size="md"
-            subtitle="Bespoke Tailoring Studio"
-            href="/"
-          />
-
-          {/* Nav Links */}
-          <nav className="hidden lg:flex items-center gap-8 text-xs font-semibold tracking-wider uppercase text-gray-600">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FDF6EF] text-[#24050C] font-sans flex flex-col selection:bg-[#720625]/15 selection:text-[#720625]">
+      {/* ── HERO + HEADER WRAPPER ── */}
+      <div className="w-full bg-gradient-to-r from-[#FAF0E6] via-[#F7EADA] to-[#F2E0CD] border-b border-[#EFE3D7]">
+        {/* Header / Navbar */}
+        <header className="w-full bg-[#FDF6EF] md:bg-transparent border-b border-[#EFE3D7] md:border-b-0">
+          <div className="max-w-[1160px] mx-auto px-3 sm:px-8 h-14 md:h-18 flex items-center justify-between gap-2 min-w-0">
+            {/* Brand Lockup */}
             <Link
-              href="/stock"
-              className="hover:text-[#7E153A] transition-colors"
+              href="/"
+              className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink group focus:outline-none"
             >
-              Fabric Stock
+              <BrandMonogram className="w-7 h-7 md:w-10 md:h-10 shrink-0" />
+              <div className="leading-none min-w-0">
+                <div className="font-serif text-[15px] md:text-[20px] font-medium tracking-[0.05em] text-[#5B1124] uppercase truncate">
+                  SUI DHAGAA
+                </div>
+                <div className="font-serif italic text-[9px] md:text-[11px] text-[#7A545C] tracking-wide mt-0.5 truncate">
+                  you link it, we stitch it
+                </div>
+              </div>
             </Link>
-            <Link
-              href="/stock?gender=female"
-              className="hover:text-[#7E153A] transition-colors"
-            >
-              Women
-            </Link>
-            <Link
-              href="/stock?gender=male"
-              className="hover:text-[#7E153A] transition-colors"
-            >
-              Men
-            </Link>
-            <a
-              href="#how-it-works"
-              className="hover:text-[#7E153A] transition-colors"
-            >
-              How It Works
-            </a>
-            <a
-              href="#quality"
-              className="hover:text-[#7E153A] transition-colors"
-            >
-              Quality Standards
-            </a>
-            <Link
-              href="/track"
-              className="hover:text-[#7E153A] transition-colors flex items-center gap-1"
-            >
-              <Search className="w-3.5 h-3.5 text-gray-400" />
-              Track Order
-            </Link>
-          </nav>
 
-          {/* Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-2.5">
-            <Link href="/login">
-              <Button
-                variant="outline"
-                className="border-gray-200 text-gray-700 hover:text-[#7E153A] hover:bg-[#FAF0F2] text-xs font-semibold uppercase tracking-wider h-10 px-4 rounded-xl transition-all"
-              >
-                <User className="w-3.5 h-3.5 mr-1.5" />
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/stock">
-              <Button className="bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-semibold uppercase tracking-wider h-10 px-5 rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                <span>Start Order</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#E8D7B5]" />
-              </Button>
-            </Link>
-          </div>
-
-          {/* Mobile Menu Button */}
-          <div className="lg:hidden flex items-center gap-1.5 shrink-0">
-            <Link href="/login" className="sm:hidden">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs h-8 px-2.5 border-gray-200 text-gray-700 cursor-pointer"
-              >
-                Sign In
-              </Button>
-            </Link>
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 sm:p-2 rounded-lg text-gray-700 hover:bg-gray-100 cursor-pointer"
-              aria-label="Toggle Menu"
+            {/* Desktop Center Nav */}
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#4D342C]"
             >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5 sm:w-6 sm:h-6" />
-              ) : (
-                <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Dropdown */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-gray-100 px-4 sm:px-6 py-4 space-y-3 shadow-lg">
-            <nav className="flex flex-col space-y-2 text-sm font-medium text-gray-700">
               <Link
-                href="/stock"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF0F2] text-[#7E153A] font-bold"
+                href="/"
+                className="text-[#5B1124] font-semibold border-b-[1.5px] border-[#720625] pb-0.5"
               >
-                <span>Browse Fabric Stock</span>
-                <ArrowRight className="w-4 h-4" />
+                Home
               </Link>
+              <a
+                href="#collections"
+                className="hover:text-[#720625] transition-colors"
+              >
+                Collections
+              </a>
+              <a
+                href="#how-it-works"
+                className="hover:text-[#720625] transition-colors"
+              >
+                How It Works
+              </a>
+              <a
+                href="#quality"
+                className="hover:text-[#720625] transition-colors"
+              >
+                Quality
+              </a>
               <Link
-                href="/stock?gender=female"
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2.5 hover:bg-gray-50 rounded-lg"
+                href="/help"
+                className="hover:text-[#720625] transition-colors"
               >
-                Women's Collection
+                FAQs
               </Link>
+            </nav>
+
+            {/* Right CTA + Mobile Hamburger */}
+            <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
               <Link
-                href="/stock?gender=male"
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-2.5 hover:bg-gray-50 rounded-lg"
+                href="/new-order"
+                className="inline-flex items-center gap-1 md:gap-1.5 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-medium tracking-wide transition-colors shadow-xs whitespace-nowrap"
               >
-                Men's Collection
+                <span>Start Your Order</span>
+                <ArrowRight className="w-3 h-3 md:w-3.5 md:h-3.5" />
               </Link>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                className="md:hidden p-1 text-[#3B0610] hover:bg-[#EFE2D5] rounded-md transition-colors cursor-pointer"
+              >
+                {mobileMenuOpen ? (
+                  <X className="w-5 h-5" />
+                ) : (
+                  <Menu className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Slide-Down Drawer */}
+          {mobileMenuOpen && (
+            <div className="md:hidden bg-[#FDF6EF] border-t border-[#ECE0D4] px-5 py-3.5 space-y-2 text-sm font-medium text-[#4A342D]">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-1 text-[#720625] font-semibold"
+              >
+                Home
+              </Link>
+              <a
+                href="#collections"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-1 hover:text-[#720625]"
+              >
+                Collections
+              </a>
               <a
                 href="#how-it-works"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2.5 hover:bg-gray-50 rounded-lg"
+                className="block py-1 hover:text-[#720625]"
               >
                 How It Works
               </a>
               <a
                 href="#quality"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2.5 hover:bg-gray-50 rounded-lg"
+                className="block py-1 hover:text-[#720625]"
               >
-                Quality Standards
+                Quality
               </a>
               <Link
-                href="/track"
+                href="/help"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 p-2.5 hover:bg-gray-50 rounded-lg"
+                className="block py-1 hover:text-[#720625]"
               >
-                <Search className="w-4 h-4 text-gray-400" />
-                Track Order
+                FAQs
               </Link>
-            </nav>
-            <div className="pt-2 border-t border-gray-100 flex flex-col gap-2">
-              <Link href="/stock" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold uppercase tracking-wider h-10 rounded-xl cursor-pointer">
-                  Start Custom Order
-                </Button>
-              </Link>
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                <Button
-                  variant="outline"
-                  className="w-full border-gray-200 text-xs font-semibold h-10 rounded-xl cursor-pointer"
+              <div className="pt-2 border-t border-[#ECE0D4] flex items-center gap-3">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-xs font-semibold text-[#720625] hover:underline"
                 >
                   Sign In
-                </Button>
-              </Link>
+                </Link>
+                <span className="text-[#C9B6A4]">|</span>
+                <Link
+                  href="/track"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-xs font-semibold text-[#4A342D] hover:text-[#720625]"
+                >
+                  Track Order
+                </Link>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Hero Body */}
+        <section className="max-w-[1160px] mx-auto px-3 sm:px-8 pt-4 md:pt-7 pb-0 overflow-hidden">
+          <div className="grid grid-cols-12 gap-2.5 md:gap-8 items-end">
+            {/* Hero Left Copy */}
+            <div className="col-span-7 pb-5 md:pb-10 pt-1 md:pt-2 min-w-0">
+              {/* Eyebrow + Hairline */}
+              <div className="flex items-center gap-2 mb-2 md:mb-3 min-w-0">
+                <span className="text-[8px] md:text-[11px] font-semibold uppercase tracking-[0.14em] md:tracking-[0.16em] text-[#6B3B42] whitespace-nowrap">
+                  PREMIUM STITCHING SERVICE
+                </span>
+                <span className="h-px bg-[#D7BFAF] flex-1 max-w-[100px]" />
+              </div>
+
+              {/* Editorial Serif Headline */}
+              <h1 className="font-serif text-[#3E0510] leading-[1.04] tracking-[-0.01em]">
+                <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
+                  Your Favourite
+                </span>
+                <span className="block text-[24px] min-[440px]:text-[28px] md:text-[50px] lg:text-[56px] font-medium">
+                  Designs.
+                </span>
+                <span className="block italic text-[16px] min-[440px]:text-[19px] md:text-[36px] lg:text-[42px] font-normal text-[#2D0509] mt-1">
+                  Tailored to Your Perfect Fit.
+                </span>
+              </h1>
+
+              {/* Subcopy */}
+              <p className="mt-2 md:mt-4 text-[9.5px] md:text-[14.5px] leading-[1.5] md:leading-[1.55] text-[#4A3731] max-w-[430px]">
+                Paste any product link from Sapphire, Khaadi, Limelight or any
+                brand — and let SUI DHAGAA handle the rest.
+              </p>
+
+              {/* Hero CTA */}
+              <div className="mt-3 md:mt-6">
+                <Link
+                  href="/new-order"
+                  className="inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-4 md:px-7 py-1.5 md:py-2.5 text-[10px] md:text-sm font-medium tracking-wide transition-colors shadow-xs"
+                >
+                  <span>Order Now</span>
+                  <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
+                </Link>
+              </div>
+
+              {/* 3 Trust Features Row */}
+              <div className="mt-3.5 md:mt-7 grid grid-cols-3 divide-x divide-[#DECBB9] max-w-[410px]">
+                <div className="flex items-center gap-1 md:gap-2.5 pr-1 md:pr-3 min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
+                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                    Premium
+                    <br />
+                    Quality
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 md:gap-2.5 px-1 md:px-3 min-w-0">
+                  <SewingMachineIcon className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0" />
+                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                    Expert
+                    <br />
+                    Tailoring
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 md:gap-2.5 pl-1 md:pl-3 min-w-0">
+                  <Truck className="w-3.5 h-3.5 md:w-5 md:h-5 text-[#720625] shrink-0 stroke-[1.6]" />
+                  <span className="text-[7.5px] md:text-[11.5px] font-medium text-[#47342F] leading-tight">
+                    On-Time
+                    <br />
+                    Delivery
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Right Empty Image Box */}
+            <div className="col-span-5 flex justify-end self-stretch min-w-0">
+              <ImagePlaceholderBox
+                label="Hero Model Portrait Placeholder"
+                className="w-full min-h-[195px] md:min-h-[380px] lg:min-h-[410px] rounded-t-xl md:rounded-t-2xl border-b-0"
+              />
             </div>
           </div>
-        )}
-      </header>
+        </section>
+      </div>
 
-      {/* ── HERO SECTION ── */}
-      <section className="relative overflow-hidden pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pt-20 lg:pb-28 bg-[#FAF9F6] w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
-          {/* Left Text Column */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left min-w-0">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white border border-gray-200 text-[#7E153A] text-[10px] sm:text-xs font-semibold tracking-wide sm:tracking-wider uppercase shadow-2xs max-w-full">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#7E153A] shrink-0" />
-              <span>Master Craftsmen • Guaranteed Fit</span>
+      {/* ── MAIN CONTENT SECTIONS ── */}
+      <main className="flex-1 w-full">
+        {/* SECTION 2 — HOW SUI DHAGAA WORKS */}
+        <section
+          id="how-it-works"
+          className="max-w-[1160px] mx-auto px-3 sm:px-8 pt-6 md:pt-10 pb-6 md:pb-9"
+        >
+          <div className="text-center mb-4 md:mb-7">
+            <div className="flex items-center justify-center gap-2.5 mb-1">
+              <span className="h-px w-7 bg-[#D9C6B6]" />
+              <span className="text-[8.5px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#735056]">
+                SIMPLE STEPS
+              </span>
+              <span className="h-px w-7 bg-[#D9C6B6]" />
+            </div>
+            <h2 className="font-serif text-[22px] md:text-[34px] font-medium text-[#24050C] leading-tight">
+              How SUI DHAGAA Works?
+            </h2>
+            <p className="text-[10px] md:text-[13.5px] text-[#584843] mt-1">
+              Get your favourite outfit stitched in just 4 easy steps.
+            </p>
+          </div>
+
+          {/* 4-Step Cards with Arrow Connectors */}
+          <div className="grid grid-cols-2 min-[460px]:grid-cols-4 gap-2 md:gap-5 relative">
+            {steps.map((step, idx) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.title}
+                  className="relative flex items-stretch min-w-0"
+                >
+                  <div className="w-full min-w-0 bg-[#F8EEE4] border border-[#EFE2D5] rounded-[10px] md:rounded-[12px] px-1.5 md:px-4 py-3 md:py-5 text-center flex flex-col items-center">
+                    <div className="w-8 h-8 md:w-12 md:h-12 rounded-full bg-[#720625] text-white flex items-center justify-center mb-2 md:mb-3 shadow-xs shrink-0">
+                      <Icon className="w-3.5 h-3.5 md:w-5 md:h-5" />
+                    </div>
+                    <h3 className="font-serif text-[10px] md:text-[15.5px] font-semibold text-[#2E1B16] leading-tight">
+                      {step.num} {step.title}
+                    </h3>
+                    <p className="text-[7.5px] md:text-[11.5px] text-[#6B5A55] leading-snug mt-1">
+                      {step.desc}
+                    </p>
+                  </div>
+
+                  {/* Connector Arrow between cards */}
+                  {idx < steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden min-[460px]:flex items-center justify-center absolute -right-2 md:-right-4 top-1/2 -translate-y-1/2 z-10 text-[#720625]/70"
+                    >
+                      <ArrowRight className="w-2.5 h-2.5 md:w-3.5 md:h-3.5" />
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* SECTION 3 — OUR COLLECTIONS / EXPLORE OUR SERVICES */}
+        <section
+          id="collections"
+          className="max-w-[1160px] mx-auto px-3 sm:px-8 py-3.5 md:py-6"
+        >
+          <div className="grid grid-cols-1 min-[460px]:grid-cols-12 gap-3.5 md:gap-8 items-center">
+            {/* Left: 3 Staggered Empty Collection Image Boxes */}
+            <div className="min-[460px]:col-span-6 md:col-span-7 grid grid-cols-3 gap-1.5 md:gap-3.5 items-center min-w-0">
+              <ImagePlaceholderBox
+                label="Women's Collection Image Placeholder"
+                className="w-full aspect-[3/4.1] rounded-lg md:rounded-2xl"
+              />
+              <ImagePlaceholderBox
+                label="Embroidered Fabric Image Placeholder"
+                className="w-full aspect-[3/3.65] rounded-lg md:rounded-2xl"
+              />
+              <ImagePlaceholderBox
+                label="Men's Waistcoat Image Placeholder"
+                className="w-full aspect-[3/4.1] rounded-lg md:rounded-2xl"
+              />
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-gray-900 tracking-tight leading-[1.18] sm:leading-[1.15] break-words">
-              Bespoke Tailoring.{' '}
-              <span className="italic font-normal text-[#7E153A] block sm:inline">
-                Crafted to Perfection.
-              </span>
-            </h1>
+            {/* Right: Explore Our Services */}
+            <div className="min-[460px]:col-span-6 md:col-span-5 min-w-0">
+              <div className="flex items-center gap-2 mb-1 md:mb-2">
+                <span className="text-[8px] md:text-[11px] font-semibold uppercase tracking-[0.15em] text-[#7A4F54]">
+                  OUR COLLECTIONS
+                </span>
+                <span className="h-px w-6 md:w-8 bg-[#D9C6B6]" />
+              </div>
 
-            <p className="text-xs sm:text-base lg:text-lg text-gray-600 max-w-xl mx-auto lg:mx-0 font-normal leading-relaxed">
-              Premium custom tailoring made effortless. Digital sizing, master
-              craftsmanship, and guaranteed doorstep delivery nationwide.
-            </p>
+              <h2 className="font-serif text-[18px] md:text-[32px] font-medium text-[#200507] leading-tight mb-2.5 md:mb-5">
+                Explore Our Services
+              </h2>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3.5 max-w-sm sm:max-w-md mx-auto lg:mx-0 w-full pt-1 sm:pt-2">
-              <Link href="/stock" className="w-full">
-                <Button className="w-full bg-[#7E153A] hover:bg-[#630f2d] text-white text-[11px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider h-11 sm:h-13 px-2 sm:px-6 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Scissors className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Start Order</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#E8D7B5] shrink-0 hidden sm:inline" />
-                </Button>
-              </Link>
-              <a href="#how-it-works" className="w-full">
-                <Button
-                  variant="outline"
-                  className="w-full bg-white hover:bg-gray-50 text-gray-800 border-gray-300 text-[11px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider h-11 sm:h-13 px-2 sm:px-6 rounded-xl transition-all cursor-pointer truncate"
+              {/* 2x2 Service Tiles */}
+              <div className="grid grid-cols-2 gap-1.5 md:gap-3">
+                {services.map((svc) => {
+                  const Icon = svc.icon;
+                  return (
+                    <Link
+                      key={svc.label}
+                      href={svc.href}
+                      className="flex items-center gap-1.5 md:gap-2.5 bg-[#F6EBE2] hover:bg-[#EFE0D2] border border-[#EDE0D4] rounded-[6px] md:rounded-[8px] px-1.5 md:px-3.5 py-2 md:py-3 transition-colors group min-w-0"
+                    >
+                      <Icon className="w-3 h-3 md:w-4.5 md:h-4.5 text-[#720625] shrink-0" />
+                      <span className="text-[8px] md:text-[12.5px] font-medium text-[#530A1E] group-hover:text-[#720625] leading-tight">
+                        {svc.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2.5 md:mt-5">
+                <Link
+                  href="/stock"
+                  className="inline-flex items-center gap-1 text-[9.5px] md:text-[13px] font-medium text-[#5F3942] hover:text-[#720625] border-b border-[#720625]/60 pb-0.5 transition-colors"
                 >
-                  How It Works
-                </Button>
+                  <span>Browse Collections</span>
+                  <ArrowRight className="w-2.5 h-2.5 md:w-3.5 md:h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4 — OUR PROMISE / UNCOMPROMISING QUALITY */}
+        <section
+          id="quality"
+          className="max-w-[1160px] mx-auto px-3 sm:px-8 py-3.5 md:py-6"
+        >
+          <div className="bg-[#F6EBE2] border border-[#EDE0D4] rounded-xl md:rounded-2xl px-3 md:px-7 py-3.5 md:py-6">
+            <div className="grid grid-cols-1 min-[460px]:grid-cols-12 gap-2.5 md:gap-5 items-center">
+              {/* Left Promise Text */}
+              <div className="min-[460px]:col-span-4 min-w-0">
+                <span className="block text-[7.5px] md:text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6A3B41] mb-1">
+                  OUR PROMISE
+                </span>
+                <h2 className="font-serif text-[16px] md:text-[27px] lg:text-[29px] font-medium text-[#250808] leading-[1.08]">
+                  Uncompromising
+                  <br />
+                  Quality
+                </h2>
+                <p className="text-[7.5px] md:text-[11.5px] text-[#6B5A55] leading-snug mt-1 md:mt-2 max-w-[260px]">
+                  Every outfit is carefully stitched and inspected by our
+                  quality team before delivery.
+                </p>
+              </div>
+
+              {/* Middle 3 Craftsmanship Empty Image Boxes */}
+              <div className="min-[460px]:col-span-6 grid grid-cols-3 gap-1.5 md:gap-3 min-w-0">
+                <ImagePlaceholderBox
+                  label="Precision Measurement Craft Image Placeholder"
+                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
+                />
+                <ImagePlaceholderBox
+                  label="Master Stitching Craft Image Placeholder"
+                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
+                />
+                <ImagePlaceholderBox
+                  label="Hand Finishing Quality Check Image Placeholder"
+                  className="w-full aspect-[16/11] rounded-md md:rounded-xl"
+                />
+              </div>
+
+              {/* Right Quality Checked Seal */}
+              <div className="min-[460px]:col-span-2 flex min-[460px]:flex-col items-center justify-center gap-1 text-center min-w-0">
+                <QualitySealIcon className="w-8 h-8 md:w-13 md:h-13 shrink-0" />
+                <div className="font-serif text-[8.5px] md:text-[13px] font-medium text-[#5B252F] leading-tight">
+                  Quality
+                  <br className="hidden min-[460px]:inline" /> Checked
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5 — TESTIMONIALS / TRUSTED BY FASHION LOVERS */}
+        <section className="max-w-[1160px] mx-auto px-3 sm:px-8 pt-3.5 md:pt-6 pb-5 md:pb-8">
+          <div className="text-center mb-3.5 md:mb-6">
+            <div className="flex items-center justify-center gap-2.5 mb-1">
+              <span className="h-px w-6 bg-[#D9C6B6]" />
+              <span className="text-[8px] md:text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#7B575E]">
+                WHAT OUR CUSTOMERS SAY
+              </span>
+              <span className="h-px w-6 bg-[#D9C6B6]" />
+            </div>
+            <h2 className="font-serif text-[20px] md:text-[31px] font-medium text-[#1E0708] leading-tight">
+              Trusted by Fashion Lovers
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 min-[460px]:grid-cols-3 gap-2 md:gap-4">
+            {testimonials.map((t) => (
+              <div
+                key={t.author}
+                className="bg-[#FAF2EA] border border-[#EBDCD0] rounded-lg md:rounded-xl px-2 md:px-4 py-2.5 md:py-4 flex items-start gap-2 md:gap-3.5 min-w-0"
+              >
+                <ImagePlaceholderBox
+                  label={`${t.author} Avatar Placeholder`}
+                  className="w-7 h-7 md:w-11 md:h-11 rounded-full shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[8px] md:text-[12.5px] text-[#3E312E] leading-snug">
+                    {t.quote}
+                  </p>
+                  <p className="text-[7.5px] md:text-[11px] font-medium text-[#7A6762] mt-1.5">
+                    {t.author}
+                  </p>
+                  <div
+                    className="flex items-center gap-0.5 mt-0.5"
+                    aria-label="5 out of 5 stars"
+                  >
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className="w-2 h-2 md:w-3 md:h-3 fill-[#720625] text-[#720625]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 6 — DEEP MAROON CTA BANNER */}
+        <section className="max-w-[1160px] mx-auto px-3 sm:px-8 pb-5 md:pb-8">
+          <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-gradient-to-r from-[#6D0623] via-[#780828] to-[#680521] px-3.5 md:px-14 py-4 md:py-7">
+            <FloralAccent />
+            <FloralAccent flip />
+
+            <div className="relative z-10 flex flex-row items-center justify-between gap-2.5 md:gap-6">
+              <div className="min-w-0 text-left">
+                <h2 className="font-serif italic text-[16px] md:text-[32px] font-normal text-[#FFE8EF] leading-tight">
+                  Ready to Stitch Your Style?
+                </h2>
+                <p className="text-[7.5px] md:text-[13px] text-[#F5C5D1] mt-1 leading-snug">
+                  Paste your link, share your design, and let SUI DHAGAA take
+                  care of the rest.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 md:gap-6 shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="w-px h-7 md:h-10 bg-[#F5C5D1]/30"
+                />
+                <Link
+                  href="/new-order"
+                  className="inline-flex items-center gap-1 md:gap-2 rounded-full bg-[#FDF6EF] hover:bg-white text-[#56071E] px-3 md:px-7 py-1.5 md:py-2.5 text-[9px] md:text-sm font-semibold tracking-wide transition-colors shadow-xs whitespace-nowrap"
+                >
+                  <span>Start Your Order</span>
+                  <ArrowRight className="w-2.5 h-2.5 md:w-4 md:h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ── FOOTER ── */}
+      <footer className="w-full bg-[#FDF6EF] border-t border-[#EFE3D7]">
+        <div className="max-w-[1160px] mx-auto px-3 sm:px-8 py-4 md:py-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            {/* Footer Brand */}
+            <Link href="/" className="flex items-center gap-1.5 shrink-0">
+              <BrandMonogram className="w-6 h-6 md:w-9 md:h-9 shrink-0" />
+              <div className="leading-none">
+                <div className="font-serif text-[12px] md:text-[16px] font-medium tracking-[0.05em] text-[#5B1124] uppercase">
+                  SUI DHAGAA
+                </div>
+                <div className="font-serif italic text-[8px] md:text-[10px] text-[#7A545C] mt-0.5">
+                  you link it, we stitch it
+                </div>
+              </div>
+            </Link>
+
+            {/* Footer Links */}
+            <div className="flex items-center gap-1.5 md:gap-3 text-[8.5px] md:text-xs text-[#665854]">
+              <a
+                href="#quality"
+                className="hover:text-[#720625] transition-colors"
+              >
+                About Us
+              </a>
+              <span className="text-[#C9B6A4]">|</span>
+              <a
+                href="#how-it-works"
+                className="hover:text-[#720625] transition-colors"
+              >
+                How It Works
+              </a>
+              <span className="text-[#C9B6A4]">|</span>
+              <Link
+                href="/help"
+                className="hover:text-[#720625] transition-colors"
+              >
+                FAQ
+              </Link>
+              <span className="text-[#C9B6A4]">|</span>
+              <a
+                href="mailto:support@suidhagaa.com"
+                className="hover:text-[#720625] transition-colors"
+              >
+                Contact
               </a>
             </div>
 
-            {/* Reassurance Row */}
-            <div className="pt-4 sm:pt-6 border-t border-gray-200/80 grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto lg:mx-0 text-center lg:text-left">
-              <div>
-                <p className="font-serif text-xl sm:text-3xl font-bold text-gray-900">
-                  100%
-                </p>
-                <p className="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5">
-                  Fit Guarantee
-                </p>
-              </div>
-              <div>
-                <p className="font-serif text-xl sm:text-3xl font-bold text-gray-900">
-                  5–7 Days
-                </p>
-                <p className="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5">
-                  Express Delivery
-                </p>
-              </div>
-              <div>
-                <p className="font-serif text-xl sm:text-3xl font-bold text-[#7E153A]">
-                  14 SPI
-                </p>
-                <p className="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5">
-                  Couture Stitch
-                </p>
-              </div>
-            </div>
-          </div>
+            {/* Social Icons */}
+            <SocialLinks compact />
 
-          {/* Right Visual Column (Dual Garment Atelier Preview) */}
-          <div className="lg:col-span-5 relative w-full min-w-0">
-            <div className="relative mx-auto w-full max-w-md lg:max-w-none bg-white p-4 sm:p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-md space-y-3.5 sm:space-y-5">
-              <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-gray-100 gap-2">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#FAF0F2] text-[#7E153A] flex items-center justify-center font-bold shrink-0">
-                    <Ruler className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-serif text-sm sm:text-base font-bold text-gray-900 truncate">
-                      Bespoke Tailoring Studio
-                    </h3>
-                    <p className="text-[10px] sm:text-xs text-gray-500 truncate">
-                      Unstitched to Finished Suits
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 sm:px-2.5 py-0.5 sm:py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full shrink-0">
-                  Available
-                </span>
-              </div>
-
-              {/* Garment Preview Row */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-                <div className="bg-[#FAF9F6] p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-100 text-center space-y-1.5 sm:space-y-2">
-                  <div className="relative aspect-[3/4] w-full">
-                    <Image
-                      src="/images/tailor/garment_w_shalwarkameez_v2.png"
-                      alt="Women's Shalwar Kameez"
-                      fill
-                      priority
-                      sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 20vw"
-                      className="object-contain"
-                    />
-                  </div>
-                  <p className="font-serif text-[11px] sm:text-xs font-bold text-gray-900 truncate">
-                    Women's Collection
-                  </p>
-                  <p className="text-[10px] sm:text-[11px] text-[#7E153A] font-semibold">
-                    From Rs. 2,800
-                  </p>
-                </div>
-
-                <div className="bg-[#FAF9F6] p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-100 text-center space-y-1.5 sm:space-y-2">
-                  <div className="relative aspect-[3/4] w-full">
-                    <Image
-                      src="/images/tailor/garment_m_waistcoat_v2.png"
-                      alt="Men's Waistcoat"
-                      fill
-                      priority
-                      sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 20vw"
-                      className="object-contain"
-                    />
-                  </div>
-                  <p className="font-serif text-[11px] sm:text-xs font-bold text-gray-900 truncate">
-                    Men's Collection
-                  </p>
-                  <p className="text-[10px] sm:text-[11px] text-[#7E153A] font-semibold">
-                    From Rs. 4,500
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-between text-[11px] sm:text-xs text-gray-500 border-t border-gray-100 gap-2">
-                <span className="flex items-center gap-1 sm:gap-1.5 truncate">
-                  <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#7E153A] shrink-0" />
-                  <span className="truncate">24-Point Quality Inspection</span>
-                </span>
-                <span className="font-semibold text-gray-800 shrink-0">
-                  Tracked Delivery
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── TEXTILE BRANDS STRIP ── */}
-      <section className="py-6 sm:py-10 bg-white border-y border-gray-100 w-full overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <p className="text-center text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.25em] text-gray-400 mb-4 sm:mb-6">
-            Expert Tailoring for Pakistan's Leading Designer Brands
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-8 lg:gap-10 opacity-75">
-            {[
-              'Sapphire',
-              'Khaadi',
-              'Sana Safinaz',
-              'Maria.B',
-              'Junaid Jamshed',
-              'Bareeze',
-              'Gul Ahmed',
-              'Alkaram',
-            ].map((brand) => (
-              <span
-                key={brand}
-                className="font-serif text-xs sm:text-sm font-semibold tracking-wider text-gray-700"
-              >
-                {brand}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 3-STEP ATELIER WORKFLOW ── */}
-      <section id="how-it-works" className="py-12 sm:py-20 bg-white w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16 space-y-1.5 sm:space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[#7E153A] block">
-              Effortless Process
-            </span>
-            <h2 className="font-serif text-2xl sm:text-4xl font-bold text-gray-900">
-              How Sui Dhagaa Works
-            </h2>
-            <p className="text-xs sm:text-sm text-gray-500">
-              Three simple steps to custom-tailored perfection from home.
+            {/* Copyright */}
+            <p className="text-[8.5px] md:text-[11px] text-[#766361] whitespace-nowrap ml-auto md:ml-0">
+              &copy; {new Date().getFullYear()} SUI DHAGAA. All rights reserved.
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
-            <div className="bg-[#FAF9F6] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 space-y-2.5 sm:space-y-4">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#7E153A]">
-                01
-              </span>
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-gray-900">
-                Select Style & Fabric
-              </h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Choose your silhouette and select from curated in-house fabric
-                or custom designer suits.
-              </p>
-            </div>
-
-            <div className="bg-[#FAF9F6] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 space-y-2.5 sm:space-y-4">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#7E153A]">
-                02
-              </span>
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-gray-900">
-                Provide Your Fit
-              </h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Submit measurements with our guided visual tool or choose a
-                standard size preset.
-              </p>
-            </div>
-
-            <div className="bg-[#FAF9F6] p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 space-y-2.5 sm:space-y-4">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#7E153A]">
-                03
-              </span>
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-gray-900">
-                Tailored & Delivered
-              </h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Stitched by master craftsmen, quality inspected, and delivered
-                to your doorstep in 5–7 days.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── GARMENT CATEGORIES ── */}
-      <section className="py-12 sm:py-20 bg-[#FAF9F6] border-t border-gray-100 w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-12 gap-3 sm:gap-4">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[#7E153A] block mb-1">
-                Atelier Silhouettes
-              </span>
-              <h2 className="font-serif text-2xl sm:text-4xl font-bold text-gray-900">
-                Custom Tailoring Options
-              </h2>
-            </div>
-            <Link
-              href="/stock"
-              className="text-xs font-bold uppercase tracking-wider text-[#7E153A] hover:underline flex items-center gap-1 self-start sm:self-auto"
-            >
-              <span>View Full Catalog</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {categories.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-100 shadow-2xs hover:shadow-md transition-shadow flex flex-col justify-between"
-              >
-                <div className="relative aspect-[4/5] bg-[#F7F5F0] p-4 sm:p-6 flex items-center justify-center">
-                  <span className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-white/90 text-gray-800 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-2xs">
-                    {item.badge}
-                  </span>
-                  <div className="relative w-full h-full">
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-contain"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 sm:p-6 space-y-2.5 sm:space-y-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-gray-900">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-0.5 sm:mt-1 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <div className="pt-3 sm:pt-4 border-t border-gray-100 flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#7E153A]">
-                      {item.price}
-                    </span>
-                    <Link
-                      href={item.link}
-                      className="text-xs font-bold text-gray-900 hover:text-[#7E153A] flex items-center gap-1"
-                    >
-                      <span>Select</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── QUALITY STANDARDS ── */}
-      <section
-        id="quality"
-        className="py-12 sm:py-20 bg-white border-t border-gray-100 w-full"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16 space-y-1.5 sm:space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[#7E153A] block">
-              Craftsmanship
-            </span>
-            <h2 className="font-serif text-2xl sm:text-4xl font-bold text-gray-900">
-              The Sui Dhagaa Quality Standard
-            </h2>
-            <p className="text-xs sm:text-sm text-gray-500">
-              Built on industrial precision, verified dimensions, and high-grade
-              materials.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
-            <div className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F6] border border-gray-100 space-y-1.5 sm:space-y-2">
-              <Scissors className="w-5 h-5 sm:w-6 sm:h-6 text-[#7E153A]" />
-              <h3 className="font-serif text-base font-bold text-gray-900">
-                14 Stitches Per Inch
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                High-density seam construction using German spun thread for
-                superior durability and clean drape.
-              </p>
-            </div>
-
-            <div className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F6] border border-gray-100 space-y-1.5 sm:space-y-2">
-              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#7E153A]" />
-              <h3 className="font-serif text-base font-bold text-gray-900">
-                Micro-Dot Interlining
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Fused canvas prevents collar, placket, and cuff buckling after
-                washing or dry cleaning.
-              </p>
-            </div>
-
-            <div className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F6] border border-gray-100 space-y-1.5 sm:space-y-2">
-              <Ruler className="w-5 h-5 sm:w-6 sm:h-6 text-[#7E153A]" />
-              <h3 className="font-serif text-base font-bold text-gray-900">
-                Physical QC Inspection
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Every garment is checked against your fit profile with strict
-                ±0.25 inch tolerance checks.
-              </p>
-            </div>
-
-            <div className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F6] border border-gray-100 space-y-1.5 sm:space-y-2">
-              <Truck className="w-5 h-5 sm:w-6 sm:h-6 text-[#7E153A]" />
-              <h3 className="font-serif text-base font-bold text-gray-900">
-                Insured Express Delivery
-              </h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Complete milestone tracking from atelier stitching to final
-                doorstep handover across Pakistan.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FAQ ACCORDION ── */}
-      <section className="py-12 sm:py-20 bg-[#FAF9F6] border-t border-gray-100 w-full">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-8 sm:mb-12 space-y-1 sm:space-y-2">
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-gray-900">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-xs text-gray-500">
-              Everything you need to know about our custom tailoring process.
-            </p>
-          </div>
-
-          <div className="space-y-2.5 sm:space-y-3">
-            {faqs.map((faq, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl border border-gray-200 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(i)}
-                  className="w-full text-left p-4 sm:p-5 flex items-center justify-between font-serif text-sm sm:text-base font-bold text-gray-900 hover:text-[#7E153A] transition-colors gap-3 cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${openFaq === i ? 'rotate-180 text-[#7E153A]' : ''}`}
-                  />
-                </button>
-                {openFaq === i && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 text-xs text-gray-600 leading-relaxed border-t border-gray-100 pt-3">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── FINAL CALL TO ACTION ── */}
-      <section className="py-12 sm:py-16 bg-[#7E153A] text-white w-full">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4 sm:space-y-6">
-          <h2 className="font-serif text-2xl sm:text-4xl font-bold text-white">
-            Ready to experience tailored perfection?
-          </h2>
-          <p className="text-xs sm:text-sm text-red-100 max-w-xl mx-auto leading-relaxed">
-            Order bespoke custom tailoring or explore our curated fabric stock.
-            Complete fit guarantee with nationwide doorstep delivery.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 justify-center items-center pt-2 w-full">
-            <Link href="/stock" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto bg-white hover:bg-gray-100 text-[#7E153A] text-xs font-bold uppercase tracking-wider sm:tracking-widest h-11 sm:h-12 px-6 sm:px-7 rounded-xl shadow-xs cursor-pointer">
-                Start Custom Order
-              </Button>
-            </Link>
-            <Link href="/track" className="w-full sm:w-auto">
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto bg-transparent border-white/40 text-white hover:bg-white/10 text-xs font-bold uppercase tracking-wider sm:tracking-widest h-11 sm:h-12 px-6 sm:px-7 rounded-xl cursor-pointer"
-              >
-                Track Existing Order
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FOOTER ── */}
-      <footer className="bg-gray-900 text-gray-400 py-10 sm:py-12 border-t border-gray-800 text-xs w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-8 mb-8 sm:mb-10">
-          <div className="space-y-2.5 sm:space-y-3 pb-2 sm:pb-0">
-            <BrandLogo variant="full" size="md" theme="dark" href="/" />
-            <p className="text-gray-400 leading-relaxed text-[11px]">
-              Pakistan's centralized custom tailoring service. Precision cuts,
-              master craftsmanship, and live courier tracking.
-            </p>
-          </div>
-
-          {/* Garments (Dropdown on mobile, static on desktop) */}
-          <div className="border-b border-gray-800/80 sm:border-none pb-2.5 sm:pb-0">
-            <button
-              type="button"
-              onClick={() => toggleFooterSection('garments')}
-              className="w-full flex items-center justify-between py-1.5 sm:py-0 text-left cursor-pointer sm:cursor-default"
-            >
-              <h4 className="font-bold text-white text-xs uppercase tracking-wider">
-                Garments
-              </h4>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-400 transition-transform duration-200 sm:hidden ${
-                  openFooterSection === 'garments'
-                    ? 'rotate-180 text-white'
-                    : ''
-                }`}
-              />
-            </button>
-            <div
-              className={`${
-                openFooterSection === 'garments' ? 'block' : 'hidden'
-              } sm:block pt-2 sm:pt-2`}
-            >
-              <ul className="space-y-2 sm:space-y-1.5 text-gray-400 text-[11px]">
-                <li>
-                  <Link
-                    href="/stock?gender=female"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Women's Shalwar Kameez
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/stock?gender=female"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Festive Frocks & Maxis
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/stock?gender=male"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Men's Royal Waistcoats
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/stock?gender=male"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Bespoke Two-Piece Suits
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Customer Care (Dropdown on mobile, static on desktop) */}
-          <div className="border-b border-gray-800/80 sm:border-none pb-2.5 sm:pb-0">
-            <button
-              type="button"
-              onClick={() => toggleFooterSection('customer_care')}
-              className="w-full flex items-center justify-between py-1.5 sm:py-0 text-left cursor-pointer sm:cursor-default"
-            >
-              <h4 className="font-bold text-white text-xs uppercase tracking-wider">
-                Customer Care
-              </h4>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-400 transition-transform duration-200 sm:hidden ${
-                  openFooterSection === 'customer_care'
-                    ? 'rotate-180 text-white'
-                    : ''
-                }`}
-              />
-            </button>
-            <div
-              className={`${
-                openFooterSection === 'customer_care' ? 'block' : 'hidden'
-              } sm:block pt-2 sm:pt-2`}
-            >
-              <ul className="space-y-2 sm:space-y-1.5 text-gray-400 text-[11px]">
-                <li>
-                  <Link
-                    href="/track"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Track Order
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="#how-it-works"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    How It Works
-                  </a>
-                </li>
-                <li>
-                  <Link
-                    href="/help"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Help & Support
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/help"
-                    className="hover:text-white transition-colors block py-0.5 sm:py-0"
-                  >
-                    Fit Guarantee Policy
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Direct Support (Dropdown on mobile, static on desktop) */}
-          <div className="border-b border-gray-800/80 sm:border-none pb-2.5 sm:pb-0">
-            <button
-              type="button"
-              onClick={() => toggleFooterSection('support')}
-              className="w-full flex items-center justify-between py-1.5 sm:py-0 text-left cursor-pointer sm:cursor-default"
-            >
-              <h4 className="font-bold text-white text-xs uppercase tracking-wider">
-                Direct Support
-              </h4>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-400 transition-transform duration-200 sm:hidden ${
-                  openFooterSection === 'support' ? 'rotate-180 text-white' : ''
-                }`}
-              />
-            </button>
-            <div
-              className={`${
-                openFooterSection === 'support' ? 'block' : 'hidden'
-              } sm:block pt-2 sm:pt-2 space-y-1.5`}
-            >
-              <p className="text-[11px] text-gray-400">
-                Available Mon–Sat (10am–8pm PKT)
-              </p>
-              <p className="font-semibold text-white text-[12px]">
-                +92 (300) 000-0000
-              </p>
-              <p className="text-gray-400 text-[11px]">support@suidhagaa.com</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-gray-500 text-[11px]">
-          <p>© {new Date().getFullYear()} Sui Dhagaa. All rights reserved.</p>
-          <div className="flex gap-4">
-            <Link
-              href="/privacy"
-              className="hover:text-white transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            <Link href="/terms" className="hover:text-white transition-colors">
-              Terms of Service
-            </Link>
           </div>
         </div>
       </footer>
