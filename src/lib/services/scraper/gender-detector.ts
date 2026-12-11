@@ -98,6 +98,19 @@ export const FEMALE_GARMENT_TOKENS = [
   /\bmahay\b/i,
   /\bmuzlin\b/i,
   /\bluxury\s+pret\b/i,
+  /\bfloral\b/i,
+  /\bv-?neck\b/i,
+  /\bshawl\b/i,
+  /\bpashmina\b/i,
+  /\bculottes?\b/i,
+  /\bco-?ord\b/i,
+  /\bpeplum\b/i,
+  /\bchikankari\b/i,
+  /\bschiffli\b/i,
+  /\bmasoori\b/i,
+  /\bdobby\b/i,
+  /\bkarandi\s+suit\b/i,
+  /\bcambric\b/i,
 ];
 
 export interface GenderDetectorInput {
@@ -249,24 +262,27 @@ export function detectGenderAndGarment(
       }
     }
 
-    // Disambiguation for "Kurti" vs "Kurta"
+    // Disambiguation for "Kurti" vs "Kurta" (check both title and description context)
     if (/\bkurti\b/i.test(title) || /\bkurtis\b/i.test(title)) {
       femaleScore += 3;
       matchedTerms.push('title:kurti');
     } else if (/\bkurta\b/i.test(title) || /\bkurtas\b/i.test(title)) {
-      // Kurta alone: check surrounding words
+      const kurtaContext = `${title} ${input.description || ''} ${input.category || ''} ${input.brand || ''}`;
       if (
-        /\b(lawn|chiffon|dupatta|printed|embroidered|3pc|2pc|women|ladies)\b/i.test(
-          title
+        /\b(men|man|mens|men's|gents|boys|latha|lattha|boski|waistcoat|sherwani|ban\s+collar|gol\s+daman)\b/i.test(
+          kurtaContext
+        )
+      ) {
+        maleScore += 2;
+        matchedTerms.push('title:kurta_male_context');
+      } else if (
+        /\b(lawn|chiffon|dupatta|printed|embroidered|floral|v-?neck|cambric|dobby|masoori|organza|jacquard|3pc|2pc|women|womens|ladies|pret)\b/i.test(
+          kurtaContext
         )
       ) {
         femaleScore += 2;
         matchedTerms.push('title:kurta_female_context');
-      } else if (
-        /\b(men|man|gents|boys|latha|boski|cotton|waistcoat|shalwar)\b/i.test(
-          title
-        )
-      ) {
+      } else if (/\b(cotton|shalwar)\b/i.test(kurtaContext)) {
         maleScore += 2;
         matchedTerms.push('title:kurta_male_context');
       } else {

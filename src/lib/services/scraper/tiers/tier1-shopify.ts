@@ -52,68 +52,68 @@ export async function executeTier1Shopify(
   const tryPredictiveSearchFallback = async (
     reason: string
   ): Promise<TierResult> => {
-    const suggestUrl = `${url.origin}/search/suggest.json?q=${encodeURIComponent(handle)}&resources[type]=product&resources[limit]=5`;
-    const sc = new AbortController();
-    const sid = setTimeout(() => sc.abort(), timeoutMs);
-    try {
-      logger.info(
-        `[Scraper Tier 1] Falling back to Shopify Predictive Search: ${suggestUrl}`
-      );
-      const sRes = await fetch(suggestUrl, {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'SuiDhagaa/1.0 (+https://suidhagaa.com)',
-        },
-        signal: sc.signal,
-      });
-      clearTimeout(sid);
-      if (!sRes.ok) {
-        return { success: false, tier: 1, error: reason };
-      }
-      const sCt = sRes.headers.get('content-type') || '';
-      if (!sCt.includes('application/json')) {
-        return { success: false, tier: 1, error: reason };
-      }
-      const sJson = await sRes.json();
-      const candidates = sJson?.resources?.results?.products;
-      if (!Array.isArray(candidates) || candidates.length === 0) {
-        return { success: false, tier: 1, error: reason };
-      }
-      const matched =
-        candidates.find(
-          (item: any) =>
-            String(item?.handle || '').toLowerCase() === handle.toLowerCase()
-        ) || null;
-      if (!matched) {
-        return { success: false, tier: 1, error: reason };
-      }
-      const syntheticProduct = {
-        id: matched.id,
-        title: matched.title,
-        body_html: matched.body || '',
-        vendor: matched.vendor || '',
-        product_type: matched.type || '',
-        handle: matched.handle || handle,
-        tags: matched.tags || [],
-        variants: [
-          {
-            id: url.searchParams.get('variant') || matched.id,
-            price:
-              matched.price ??
-              matched.price_min ??
-              matched.compare_at_price_min,
-            compare_at_price: matched.compare_at_price_min,
+    const spacedHandle = handle.replace(/[-_]+/g, ' ').trim();
+    const queries =
+      spacedHandle && spacedHandle !== handle
+        ? [handle, spacedHandle]
+        : [handle];
+
+    for (const q of queries) {
+      const suggestUrl = `${url.origin}/search/suggest.json?q=${encodeURIComponent(q)}&resources[type]=product&resources[limit]=5`;
+      const sc = new AbortController();
+      const sid = setTimeout(() => sc.abort(), timeoutMs);
+      try {
+        logger.info(
+          `[Scraper Tier 1] Falling back to Shopify Predictive Search: ${suggestUrl}`
+        );
+        const sRes = await fetch(suggestUrl, {
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'SuiDhagaa/1.0 (+https://suidhagaa.com)',
           },
-        ],
-        images: [matched.featured_image?.url, matched.image]
-          .filter(Boolean)
-          .map((src: string) => ({ src })),
-      };
-      return processShopifyJson({ product: syntheticProduct }, url);
-    } catch {
-      clearTimeout(sid);
-      return { success: false, tier: 1, error: reason };
+          signal: sc.signal,
+        });
+        clearTimeout(sid);
+        if (!sRes.ok) continue;
+        const sCt = sRes.headers.get('content-type') || '';
+        if (!sCt.includes('application/json')) continue;
+        const sJson = await sRes.json();
+        const candidates = sJson?.resources?.results?.products;
+        if (!Array.isArray(candidates) || candidates.length === 0) continue;
+        const matched =
+          candidates.find(
+            (item: any) =>
+              String(item?.handle || '').toLowerCase() === handle.toLowerCase()
+          ) || null;
+        if (!matched) continue;
+        const syntheticProduct = {
+          id: matched.id,
+          title: matched.title,
+          body_html: matched.body || '',
+          vendor: matched.vendor || '',
+          product_type: matched.type || '',
+          handle: matched.handle || handle,
+          tags: matched.tags || [],
+          variants: [
+            {
+              id: url.searchParams.get('variant') || matched.id,
+              price:
+                matched.price ??
+                matched.price_min ??
+                matched.compare_at_price_min,
+              compare_at_price: matched.compare_at_price_min,
+            },
+          ],
+          images: [matched.featured_image?.url, matched.image]
+            .filter(Boolean)
+            .map((src: string) => ({ src })),
+        };
+        return processShopifyJson({ product: syntheticProduct }, url);
+      } catch {
+        clearTimeout(sid);
+      }
     }
+    return { success: false, tier: 1, error: reason };
   };
 
   const controller = new AbortController();
