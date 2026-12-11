@@ -589,5 +589,110 @@ describe('Pakistani E-Commerce Product Scraper & Link Parser Suite', () => {
       );
       expect(baroque.brand).toBe('Baroque');
     });
+
+    it('extracts lazy-loaded data-high-src images when src is a base64 placeholder (SFCC / Sapphire)', async () => {
+      const html = `
+        <html>
+          <head>
+            <meta property="og:title" content="Unstitched 3 PC PESGS26V1172 | Sapphire" />
+            <meta property="og:site_name" content="Sapphire" />
+          </head>
+          <body>
+            <div class="sales"><span class="value">Rs.6,590</span></div>
+            <div class="pdp-slider">
+              <img src="data:image/png;base64,iVBORw0KGgo=" data-high-src="https://pk.sapphireonline.pk/dw/image/v2/img_1.jpg" />
+              <img src="data:image/png;base64,iVBORw0KGgo=" data-src="https://pk.sapphireonline.pk/dw/image/v2/img_2.jpg?sw=400&sh=600" />
+            </div>
+          </body>
+        </html>
+      `;
+      const product = await extractProductDetails(
+        'https://pk.sapphireonline.pk/collections/unstitched/products/PESGS26V1172.html',
+        { html }
+      );
+      expect(product.fallbackTier).toBe(3);
+      expect(product.brand).toBe('Sapphire');
+      expect(product.priceOriginal).toBe(6590);
+      expect(product.images).toHaveLength(2);
+      expect(product.images[0]).toContain('img_1.jpg');
+      expect(product.images[1]).toContain('sw=1600');
+    });
+
+    it('parses arbitrary unknown WooCommerce clothing boutiques generically', async () => {
+      const html = `
+        <html>
+          <head>
+            <meta property="og:site_name" content="Atelier Noor" />
+            <title>Handwoven Raw Silk Shalwar Kameez - Atelier Noor</title>
+          </head>
+          <body>
+            <div class="summary">
+              <h1 class="product-title">Handwoven Raw Silk Shalwar Kameez</h1>
+              <p class="price"><ins><span class="woocommerce-Price-amount"><bdi>Rs. 14,500</bdi></span></ins></p>
+            </div>
+            <div class="woocommerce-product-gallery">
+              <img src="data:image/gif;base64,R0lGODlh" data-large_image="https://ateliernoor.example/wp-content/uploads/suit-front.jpg" />
+            </div>
+          </body>
+        </html>
+      `;
+      const product = await extractProductDetails(
+        'https://ateliernoor.example/product/handwoven-raw-silk-shalwar-kameez/',
+        { html }
+      );
+      expect(product.fallbackTier).toBe(3);
+      expect(product.brand).toBe('Atelier Noor');
+      expect(product.title).toBe('Handwoven Raw Silk Shalwar Kameez');
+      expect(product.priceOriginal).toBe(14500);
+      expect(product.fabricMaterial).toBe('silk');
+      expect(product.images).toEqual([
+        'https://ateliernoor.example/wp-content/uploads/suit-front.jpg',
+      ]);
+    });
+
+    it('unwraps Schema.org ProductGroup hasVariant and priceSpecification generically', async () => {
+      const html = `
+        <html>
+          <head>
+            <script type="application/ld+json">
+              {
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                "mainEntity": {
+                  "@type": "ProductGroup",
+                  "name": "Embroidered Lawn 3-Piece",
+                  "brand": { "@type": "Brand", "name": "House of Zari" },
+                  "hasVariant": [
+                    {
+                      "@type": "Product",
+                      "sku": "HZ-100",
+                      "image": "https://houseofzari.example/cdn/hz-100.jpg",
+                      "offers": {
+                        "@type": "Offer",
+                        "priceSpecification": { "price": "8750", "priceCurrency": "PKR" }
+                      }
+                    }
+                  ]
+                }
+              }
+            </script>
+          </head>
+          <body></body>
+        </html>
+      `;
+      const product = await extractProductDetails(
+        'https://houseofzari.example/item/embroidered-lawn-3-piece',
+        { html }
+      );
+      expect(product.fallbackTier).toBe(3);
+      expect(product.brand).toBe('House of Zari');
+      expect(product.title).toBe('Embroidered Lawn 3-Piece');
+      expect(product.priceOriginal).toBe(8750);
+      expect(product.gender).toBe('female');
+      expect(product.fabricMaterial).toBe('lawn');
+      expect(product.images).toEqual([
+        'https://houseofzari.example/cdn/hz-100.jpg',
+      ]);
+    });
   });
 });

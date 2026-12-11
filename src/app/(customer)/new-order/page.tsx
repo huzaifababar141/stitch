@@ -1174,14 +1174,15 @@ function NewOrderContent() {
         const json = await res.json();
         let prod = json.data || json;
 
-        // If server-side fetch was rate-limited / incomplete on a Shopify product URL,
-        // fetch the public CORS Shopify JSON from the user's browser and let the server normalize & persist it.
+        // If server-side fetch was rate-limited / incomplete (or only retrieved 1 image via Predictive Search)
+        // on a Shopify product URL, try fetching the public CORS Shopify JSON from the user's browser
+        // so the server can hydrate all gallery photos & variant details cleanly.
         const isIncomplete =
           (typeof prod.fallbackTier === 'number' && prod.fallbackTier >= 4) ||
           prod.priceOriginal === null ||
           prod.priceOriginal === undefined ||
           !Array.isArray(prod.images) ||
-          prod.images.length === 0;
+          prod.images.length <= 1;
 
         if (isIncomplete && /\/products\/[^/?#]+/i.test(targetUrl)) {
           const browserShopifyProduct = await tryBrowserShopifyFetch(targetUrl);

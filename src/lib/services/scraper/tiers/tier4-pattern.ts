@@ -154,17 +154,30 @@ export async function executeTier4Pattern(
     }
   }
 
-  // Fallback image extraction from img tags
+  // Fallback image extraction from img tags (supports lazy-loaded data-high-src / data-large_image / data-src / srcset)
   if (images.length === 0) {
     const candidateImgs: string[] = [];
     $('img').each((_, el) => {
-      const src = $(el).attr('src') || $(el).attr('data-src');
+      const attrs = [
+        $(el).attr('data-high-src'),
+        $(el).attr('data-large_image'),
+        $(el).attr('data-zoom-image'),
+        $(el).attr('data-original'),
+        $(el).attr('data-src'),
+        $(el).attr('data-lazy-src'),
+        $(el).attr('src'),
+      ];
+      const src = attrs.find(
+        (v) => v && !v.trim().startsWith('data:') && !v.includes('.svg')
+      );
       if (
         src &&
-        !src.includes('.svg') &&
         (src.includes('product') ||
           src.includes('cdn') ||
-          src.includes('media'))
+          src.includes('media') ||
+          src.includes('dw/image') ||
+          src.includes('uploads') ||
+          /\.(?:jpe?g|png|webp)(?:\?|$)/i.test(src))
       ) {
         candidateImgs.push(src);
       }
