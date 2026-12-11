@@ -18,6 +18,7 @@ export const ALLOWED_DOMAINS: string[] = [
   'nishatlinen.com',
   'charizma.pk',
   'crossstitch.pk',
+  'zellbury.com',
   'zelbury.com',
   'ethnic.pk',
   'bonanzasatrangi.com',
@@ -46,7 +47,8 @@ export const BRAND_HOSTNAMES: Record<string, string> = {
   'asimjofa.com': 'Asim Jofa',
   'charizma.pk': 'Charizma',
   'crossstitch.pk': 'Cross Stitch',
-  'zelbury.com': 'Zelbury',
+  'zellbury.com': 'Zellbury',
+  'zelbury.com': 'Zellbury',
   'ethnic.pk': 'Ethnic',
   'bonanzasatrangi.com': 'Bonanza Satrangi',
   'beechtree.pk': 'Beechtree',
@@ -163,7 +165,7 @@ export function normalizeUrlString(urlStr: string): string {
   }
 }
 
-export function brandFromHostname(hostname: string): string {
+export function knownBrandFromHostname(hostname: string): string | null {
   const cleanHost = hostname.replace(/^www\./, '').toLowerCase();
   if (BRAND_HOSTNAMES[cleanHost]) {
     return BRAND_HOSTNAMES[cleanHost];
@@ -173,8 +175,15 @@ export function brandFromHostname(hostname: string): string {
       return brand;
     }
   }
+  return null;
+}
+
+export function brandFromHostname(hostname: string): string {
+  const known = knownBrandFromHostname(hostname);
+  if (known) return known;
 
   // Fallback: capitalize main domain label
+  const cleanHost = hostname.replace(/^www\./, '').toLowerCase();
   const firstPart = cleanHost.split('.')[0] || 'Designer Brand';
   return firstPart.charAt(0).toUpperCase() + firstPart.slice(1);
 }

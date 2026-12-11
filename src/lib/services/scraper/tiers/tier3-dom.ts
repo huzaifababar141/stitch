@@ -3,6 +3,7 @@ import { URL } from 'url';
 import { ExtractionOptions, ScrapedProduct, TierResult } from '../types';
 import {
   brandFromHostname,
+  knownBrandFromHostname,
   normalizeUrlString,
   titleFromSlug,
 } from '../user-agents';
@@ -252,10 +253,11 @@ export function executeTier3Dom(
     }
   }
 
-  // Final Sanitization
-  if (!brand) {
-    brand = brandFromHostname(url.hostname);
-  }
+  // Final Sanitization (prefer canonical brand name for known Pakistani stores)
+  brand =
+    knownBrandFromHostname(url.hostname) ||
+    brand ||
+    brandFromHostname(url.hostname);
 
   if (!title) {
     title = titleFromSlug(url.pathname);

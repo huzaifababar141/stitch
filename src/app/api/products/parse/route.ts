@@ -12,6 +12,20 @@ import {
 
 const parseProductSchema = z.object({
   url: z.string().url('Must be a valid URL'),
+  shopifyProduct: z
+    .object({
+      id: z.union([z.number(), z.string()]).optional(),
+      title: z.string().optional(),
+      body_html: z.string().nullable().optional(),
+      vendor: z.string().nullable().optional(),
+      product_type: z.string().nullable().optional(),
+      handle: z.string().nullable().optional(),
+      tags: z.union([z.string(), z.array(z.string())]).optional(),
+      variants: z.array(z.record(z.string(), z.any())).optional(),
+      images: z.array(z.any()).optional(),
+    })
+    .passthrough()
+    .optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -54,7 +68,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { url } = validation.data;
+    const { url, shopifyProduct } = validation.data;
 
     // Validate protocol (must be http or https)
     try {
@@ -91,19 +105,28 @@ export async function POST(request: NextRequest) {
 
     // Optional authentication: logged-in user saves to DB, guests parse in memory
     const user = await getAuthUser().catch(() => null);
+    const extractionOptions = shopifyProduct
+      ? { mockJson: { product: shopifyProduct } }
+      : undefined;
 
     let product: any;
     if (user?.id) {
       try {
-        product = await parseProductLink(url, user.id);
+        product = extractionOptions
+          ? await parseProductLink(url, user.id, extractionOptions)
+          : await parseProductLink(url, user.id);
       } catch (err: any) {
         logger.warn(
           `[ParseRoute] DB persistence parse failed, falling back to pure extractor: ${err?.message}`
         );
-        product = await extractProductDetails(url);
+        product = extractionOptions
+          ? await extractProductDetails(url, extractionOptions)
+          : await extractProductDetails(url);
       }
     } else {
-      product = await extractProductDetails(url);
+      product = extractionOptions
+        ? await extractProductDetails(url, extractionOptions)
+        : await extractProductDetails(url);
     }
 
     const name = product.name || product.title || 'Custom Garment';

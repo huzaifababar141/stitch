@@ -29,20 +29,40 @@ const VALID_FABRIC_TYPES = [
   'organza',
 ];
 
+function isCompleteCachedProduct(existingProduct: any): boolean {
+  const meta = (existingProduct.parseMetadata as Record<string, any>) || {};
+  const tier = typeof meta.fallbackTier === 'number' ? meta.fallbackTier : 1;
+  const hasPrice =
+    existingProduct.priceOriginal !== null &&
+    existingProduct.priceOriginal !== undefined &&
+    Number(existingProduct.priceOriginal) > 0;
+  const hasImages =
+    Array.isArray(existingProduct.images) && existingProduct.images.length > 0;
+  return tier <= 3 && hasPrice && hasImages;
+}
+
 /**
  * Parses an e-commerce product link and persists the extracted details to the database.
  * Uses the decoupled 5-tier extraction engine under the hood.
  */
-export async function parseProductLink(urlStr: string, userId?: string) {
+export async function parseProductLink(
+  urlStr: string,
+  userId?: string,
+  options?: ExtractionOptions
+) {
   const parsedUrl = validateUrl(urlStr);
   const normalized = normalizeUrlString(urlStr);
 
-  // 1. Check Database Cache
+  // 1. Check Database Cache (skip cache if stale/incomplete Tier 4-5 fallback or fresh Shopify JSON provided)
   const existingProduct = await prisma.product.findFirst({
     where: { normalizedUrl: normalized },
   });
 
-  if (existingProduct) {
+  if (
+    existingProduct &&
+    !options?.mockJson &&
+    isCompleteCachedProduct(existingProduct)
+  ) {
     logger.info(`Product link retrieved from cache: ${normalized}`);
     const meta = (existingProduct.parseMetadata as Record<string, any>) || {};
     return {
@@ -53,6 +73,8 @@ export async function parseProductLink(urlStr: string, userId?: string) {
         (existingProduct.garmentType as string) ||
         meta.garmentType ||
         'full_suit',
+      fabricMaterial:
+        (meta.fabricMaterial as string) || existingProduct.fabricType || null,
       confidenceScore: meta.confidenceScore ?? 0.95,
       fallbackTier: meta.fallbackTier ?? 1,
       requiresManualPrice:
@@ -61,7 +83,24 @@ export async function parseProductLink(urlStr: string, userId?: string) {
   }
 
   // 2. Extract product details via decoupled multi-tier engine
-  const scraped = await extractProductDetails(urlStr);
+  const scraped = options
+    ? await extractProductDetails(urlStr, options)
+    : await extractProductDetails(urlStr);
+
+  // Never poison the DB cache with an empty Tier 5 slug fallback — return in-memory only
+  if (
+    scraped.fallbackTier >= 5 &&
+    scraped.priceOriginal === null &&
+    scraped.images.length === 0
+  ) {
+    logger.warn(
+      `[LinkParser] Skipping DB cache write for incomplete Tier 5 fallback: ${normalized}`
+    );
+    return {
+      ...scraped,
+      name: scraped.title,
+    };
+  }
 
   // 3. Match fabric type to Prisma enum if valid
   const fabricTypeEnum =
@@ -70,7 +109,7 @@ export async function parseProductLink(urlStr: string, userId?: string) {
       ? (scraped.fabricMaterial as any)
       : undefined;
 
-  // 4. Persist to Prisma Database
+  // 4. Persist or upgrade existing cached product in Prisma Database
   const productData = {
     sourceUrl: scraped.sourceUrl,
     normalizedUrl: scraped.normalizedUrl,
@@ -100,9 +139,14 @@ export async function parseProductLink(urlStr: string, userId?: string) {
     },
   };
 
-  const savedProduct = await prisma.product.create({
-    data: productData,
-  });
+  const savedProduct = existingProduct
+    ? await prisma.product.update({
+        where: { id: existingProduct.id },
+        data: productData,
+      })
+    : await prisma.product.create({
+        data: productData,
+      });
 
   logger.info(
     `Successfully parsed and saved product ${savedProduct.id} (Tier ${scraped.fallbackTier})`
@@ -113,6 +157,7 @@ export async function parseProductLink(urlStr: string, userId?: string) {
     title: savedProduct.name || scraped.title,
     gender: scraped.gender,
     garmentType: scraped.garmentType,
+    fabricMaterial: scraped.fabricMaterial || savedProduct.fabricType || null,
     fallbackTier: scraped.fallbackTier,
     confidenceScore: scraped.confidenceScore,
     requiresManualPrice: scraped.requiresManualPrice,

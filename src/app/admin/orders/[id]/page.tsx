@@ -82,8 +82,6 @@ const PRIORITY_OPTIONS = [
 type ModalKind =
   'assign-unit' | 'assign' | 'priority' | 'note' | 'status' | 'cancel';
 
-const UNIT_WORKSHOP_STATUSES = ['in_stitching', 'stitching_complete'] as const;
-
 export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const actor = useAdminActor();
@@ -150,33 +148,58 @@ export default function AdminOrderDetailPage() {
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            {isSuperAdmin ? (
+            {order.status === 'pending_payment' && !isClosed && (
               <Button
                 size="sm"
-                className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
+                disabled={updateStatus.isPending}
+                onClick={() => updateStatus.mutate('payment_confirmed')}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white"
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
+              </Button>
+            )}
+            {isSuperAdmin && (
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => setModal('assign-unit')}
               >
                 <Building2 className="mr-2 h-4 w-4" />
                 {order.assignedUnit ? 'Reassign Unit' : 'Assign to Unit'}
               </Button>
-            ) : (
+            )}
+            {!isClosed && (
               <Button
                 size="sm"
                 className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
                 onClick={() => setModal('assign')}
               >
                 <Scissors className="mr-2 h-4 w-4" />
-                {order.assignedTailor ? 'Reassign' : 'Assign'} tailor
+                {order.assignedTailor ? 'Reassign tailor' : 'Assign tailor'}
               </Button>
             )}
-            {!isSuperAdmin && !isClosed && (
+            {(order.status === 'in_stitching' ||
+              order.status === 'payment_confirmed') &&
+              !isClosed && (
+                <Button
+                  size="sm"
+                  disabled={updateStatus.isPending}
+                  onClick={() => updateStatus.mutate('dispatched')}
+                  className="bg-teal-700 hover:bg-teal-800 text-white"
+                >
+                  <Truck className="mr-2 h-4 w-4" />
+                  {updateStatus.isPending ? 'Updating…' : 'Mark as Dispatched'}
+                </Button>
+              )}
+            {!isClosed && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setModal('status')}
               >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                Update progress
+                <ShieldAlert className="mr-2 h-4 w-4" />
+                Update status
               </Button>
             )}
             {isSuperAdmin && (
@@ -209,16 +232,6 @@ export default function AdminOrderDetailPage() {
               <FileText className="mr-2 h-4 w-4" />
               Add note
             </Button>
-            {isSuperAdmin && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setModal('status')}
-              >
-                <ShieldAlert className="mr-2 h-4 w-4" />
-                Override status
-              </Button>
-            )}
             {isSuperAdmin && !isClosed && (
               <Button
                 variant="destructive"
@@ -356,51 +369,47 @@ export default function AdminOrderDetailPage() {
             </CardContent>
           </Card>
 
-          {!isSuperAdmin && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Scissors className="h-4 w-4 text-[#7E153A]" />
-                  Tailor (Darzi)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5">
-                {order.assignedTailor ? (
-                  <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Scissors className="h-4 w-4 text-[#7E153A]" />
+                Tailor (Darzi)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {order.assignedTailor ? (
+                <>
+                  <InfoRow
+                    label="Name"
+                    value={fullName(
+                      order.assignedTailor.firstName,
+                      order.assignedTailor.lastName
+                    )}
+                  />
+                  {order.assignedTailor.phone && (
+                    <InfoRow label="Phone" value={order.assignedTailor.phone} />
+                  )}
+                  {order.assignedAt && (
                     <InfoRow
-                      label="Name"
-                      value={fullName(
-                        order.assignedTailor.firstName,
-                        order.assignedTailor.lastName
-                      )}
+                      label="Assigned"
+                      value={formatDateTime(order.assignedAt)}
                     />
-                    {order.assignedTailor.phone && (
-                      <InfoRow
-                        label="Phone"
-                        value={order.assignedTailor.phone}
-                      />
-                    )}
-                    {order.assignedAt && (
-                      <InfoRow
-                        label="Assigned"
-                        value={formatDateTime(order.assignedAt)}
-                      />
-                    )}
-                    {order.stitchingDeadline && (
-                      <InfoRow
-                        label="Deadline"
-                        value={formatDate(order.stitchingDeadline)}
-                      />
-                    )}
-                  </>
-                ) : (
-                  <p className="text-sm text-gray-400">
-                    No tailor assigned yet.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                  )}
+                  {order.stitchingDeadline && (
+                    <InfoRow
+                      label="Deadline"
+                      value={formatDate(order.stitchingDeadline)}
+                    />
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-gray-400">
+                  No tailor assigned yet. Assigning a tailor moves the order to
+                  In Stitching automatically.
+                </p>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -520,7 +529,7 @@ export default function AdminOrderDetailPage() {
                         className="w-full max-h-56 object-contain"
                       />
                     </a>
-                    {isSuperAdmin && order.status === 'pending_payment' && (
+                    {order.status === 'pending_payment' && (
                       <Button
                         size="sm"
                         disabled={updateStatus.isPending}
@@ -529,8 +538,8 @@ export default function AdminOrderDetailPage() {
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
                         {updateStatus.isPending
-                          ? 'Confirming...'
-                          : 'Verify Receipt & Confirm Payment'}
+                          ? 'Verifying...'
+                          : 'Confirm Payment (Payment Verified)'}
                       </Button>
                     )}
                   </div>
@@ -605,7 +614,7 @@ export default function AdminOrderDetailPage() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal === 'assign' && !isSuperAdmin && (
+      {modal === 'assign' && (
         <AssignTailorModal
           orderId={id}
           unitId={order.assignedUnit?.id}
@@ -1213,18 +1222,15 @@ function NoteModal({
 function StatusModal({
   orderId,
   current,
-  isSuperAdmin,
   onClose,
 }: {
   orderId: string;
   current: string;
-  isSuperAdmin: boolean;
+  isSuperAdmin?: boolean;
   onClose: () => void;
 }) {
   const override = useOverrideStatus(orderId);
-  const allowedStatuses = isSuperAdmin
-    ? ORDER_STATUSES
-    : UNIT_WORKSHOP_STATUSES;
+  const allowedStatuses = ORDER_STATUSES;
   const [status, setStatus] = useState<string>(
     (allowedStatuses as readonly string[]).includes(current)
       ? current
@@ -1240,13 +1246,10 @@ function StatusModal({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {isSuperAdmin ? 'Override status' : 'Update stitching progress'}
-          </DialogTitle>
+          <DialogTitle>Update order status</DialogTitle>
           <DialogDescription>
-            {isSuperAdmin
-              ? 'Manually set the order status. This bypasses the normal workflow — use with care.'
-              : 'Update the workshop stitching status for this suit.'}
+            Choose one of the 4 workflow statuses: Payment Verification, Payment
+            Verified, In Stitching, or Dispatched.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

@@ -4,6 +4,7 @@ import { ExtractionOptions, ScrapedProduct, TierResult } from '../types';
 import {
   JSON_HEADERS,
   brandFromHostname,
+  knownBrandFromHostname,
   normalizeUrlString,
 } from '../user-agents';
 import { normalizePkrPrice } from '../price-normalizer';
@@ -24,9 +25,9 @@ export async function executeTier1Shopify(
     return processShopifyJson(options.mockJson, url);
   }
 
-  // Check if URL has a product handle
+  // Check if URL has a product handle (supports /products/<handle> and /collections/<col>/products/<handle>)
   const pathname = url.pathname;
-  const productMatch = pathname.match(/\/products\/([a-zA-Z0-9-_]+)/);
+  const productMatch = pathname.match(/\/products\/([^/?#]+)/);
   if (!productMatch || !productMatch[1]) {
     return {
       success: false,
@@ -35,10 +36,10 @@ export async function executeTier1Shopify(
     };
   }
 
-  const handle = productMatch[1];
+  const handle = productMatch[1].replace(/\.(json|js)$/i, '');
   const jsonUrl = `${url.origin}/products/${handle}.json`;
 
-  const timeoutMs = options?.timeoutMs || 3000;
+  const timeoutMs = options?.timeoutMs || 6000;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -94,10 +95,21 @@ export function processShopifyJson(json: any, url: URL): TierResult {
   }
 
   const title = (p.title || '').trim();
-  const brand = (p.vendor || brandFromHostname(url.hostname)).trim();
+  const rawVendor = typeof p.vendor === 'string' ? p.vendor.trim() : '';
+  const brand = (
+    knownBrandFromHostname(url.hostname) ||
+    rawVendor ||
+    brandFromHostname(url.hostname)
+  ).trim();
 
-  // Price
-  const rawPrice = p.variants?.[0]?.price;
+  // Price & Variant Selection (match ?variant=<id> in URL if provided)
+  const variants = Array.isArray(p.variants) ? p.variants : [];
+  const requestedVariantId = url.searchParams.get('variant');
+  const selectedVariant =
+    (requestedVariantId
+      ? variants.find((v: any) => String(v?.id) === requestedVariantId)
+      : null) || variants[0];
+  const rawPrice = selectedVariant?.price ?? selectedVariant?.compare_at_price;
   const priceOriginal = normalizePkrPrice(rawPrice);
 
   // Description
@@ -119,12 +131,21 @@ export function processShopifyJson(json: any, url: URL): TierResult {
     description = `${brand} ${title} unstitched designer garment`;
   }
 
-  // Images
-  const rawImages = Array.isArray(p.images)
-    ? p.images
-        .map((img: any) => (typeof img === 'string' ? img : img.src))
-        .filter(Boolean)
-    : [];
+  // Images (promote selected variant's image first when available)
+  const imageObjs = Array.isArray(p.images) ? p.images : [];
+  const rawImages = imageObjs
+    .map((img: any) => (typeof img === 'string' ? img : img?.src))
+    .filter(Boolean);
+  const variantImageSrc =
+    selectedVariant?.featured_image?.src ||
+    (selectedVariant?.image_id
+      ? imageObjs.find(
+          (img: any) => String(img?.id) === String(selectedVariant.image_id)
+        )?.src
+      : null);
+  if (variantImageSrc) {
+    rawImages.unshift(variantImageSrc);
+  }
   const images = sanitizeAndUpgradeImages(rawImages, url.origin);
 
   // Tags & Categories for Gender Detection
@@ -133,6 +154,7 @@ export function processShopifyJson(json: any, url: URL): TierResult {
 
   const genderResult = detectGenderAndGarment({
     title,
+    brand: rawVendor || brand,
     tags,
     category,
     url: url.toString(),
@@ -164,7 +186,12 @@ export function processShopifyJson(json: any, url: URL): TierResult {
         ? tags.slice(0, 20)
         : String(tags).split(',').slice(0, 20),
       matchedGenderTerms: genderResult.matchedTerms,
-      variantsCount: Array.isArray(p.variants) ? p.variants.length : 1,
+      variantsCount: variants.length || 1,
+      selectedVariantId: selectedVariant?.id
+        ? String(selectedVariant.id)
+        : null,
+      selectedVariantTitle: selectedVariant?.title || null,
+      sku: selectedVariant?.sku || null,
     },
   };
 

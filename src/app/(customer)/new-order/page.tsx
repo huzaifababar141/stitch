@@ -1101,6 +1101,41 @@ function NewOrderContent() {
     ]);
   };
 
+  // Helper: fetch public CORS-enabled Shopify product JSON directly from the user's browser
+  // when server-side fetches are rate-limited (e.g. Cloudflare/Shopify 429 on shared IPs).
+  const tryBrowserShopifyFetch = async (
+    rawUrl: string
+  ): Promise<Record<string, any> | null> => {
+    try {
+      const parsed = new URL(rawUrl);
+      if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+      const match = parsed.pathname.match(/\/products\/([^/?#]+)/);
+      if (!match?.[1]) return null;
+
+      const handle = match[1].replace(/\.(json|js)$/i, '');
+      const jsonEndpoint = `${parsed.origin}/products/${handle}.json`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const resp = await fetch(jsonEndpoint, {
+          mode: 'cors',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!resp.ok) return null;
+        const body = await resp.json();
+        return body?.product && typeof body.product === 'object'
+          ? body.product
+          : null;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    } catch {
+      return null;
+    }
+  };
+
   // Handle URL Link Parsing
   const handleParseUrl = async (overrideUrl?: string) => {
     const targetUrl = (
@@ -1137,7 +1172,51 @@ function NewOrderContent() {
 
       if (res.ok) {
         const json = await res.json();
-        const prod = json.data || json;
+        let prod = json.data || json;
+
+        // If server-side fetch was rate-limited / incomplete on a Shopify product URL,
+        // fetch the public CORS Shopify JSON from the user's browser and let the server normalize & persist it.
+        const isIncomplete =
+          (typeof prod.fallbackTier === 'number' && prod.fallbackTier >= 4) ||
+          prod.priceOriginal === null ||
+          prod.priceOriginal === undefined ||
+          !Array.isArray(prod.images) ||
+          prod.images.length === 0;
+
+        if (isIncomplete && /\/products\/[^/?#]+/i.test(targetUrl)) {
+          const browserShopifyProduct = await tryBrowserShopifyFetch(targetUrl);
+          if (browserShopifyProduct) {
+            const hydrateRes = await fetch('/api/products/parse', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                url: targetUrl,
+                shopifyProduct: browserShopifyProduct,
+              }),
+            });
+            if (hydrateRes.ok) {
+              const hydrateJson = await hydrateRes.json();
+              prod = hydrateJson.data || hydrateJson;
+            }
+          }
+        }
+
+        // If even after fallback we only got a blank Tier 5 slug guess (no images and no price),
+        // show a clear error instead of pretending details were fetched.
+        const isEmptyFallback =
+          prod.fallbackTier >= 5 &&
+          (!Array.isArray(prod.images) || prod.images.length === 0) &&
+          (prod.priceOriginal === null || prod.priceOriginal === undefined);
+
+        if (isEmptyFallback) {
+          setIsFetchingModalOpen(false);
+          setFetchErrorDialog({
+            open: true,
+            message:
+              'This website blocked automatic link fetching or did not expose product details. Please try copying the direct product page URL again or choose a fabric from our in-house stock.',
+          });
+          return;
+        }
 
         // Preload images into cache so thumbnails & main view pop in all at once
         if (Array.isArray(prod.images) && prod.images.length > 0) {
@@ -1791,9 +1870,31 @@ function NewOrderContent() {
         internalNotes: specialInstructions.trim() || undefined,
       };
 
-      // 1. Product Link / ID
+      // 1. Product Link / ID (include externalProduct fallback if parsed while guest so order always imports brand cloth)
       if (parsedProduct?.id) {
         payload.productId = parsedProduct.id;
+      } else if (productUrl.trim() && (parsedProduct || manualTitle.trim())) {
+        payload.externalProduct = {
+          sourceUrl: productUrl.trim(),
+          name:
+            manualTitle.trim() ||
+            parsedProduct?.name ||
+            parsedProduct?.title ||
+            'Unstitched Suit',
+          brand:
+            manualBrand.trim() || parsedProduct?.brand || 'Pakistani Brand',
+          description: parsedProduct?.description || undefined,
+          priceOriginal:
+            manualPrice !== ''
+              ? Number(manualPrice)
+              : (parsedProduct?.priceOriginal ?? null),
+          images: Array.isArray(parsedProduct?.images)
+            ? parsedProduct.images
+            : [],
+          fabricMaterial:
+            manualFabric.trim() || parsedProduct?.fabricMaterial || null,
+          garmentType: prismaGarmentType,
+        };
       }
 
       // 2. Style Preferences

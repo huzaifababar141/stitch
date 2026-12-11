@@ -25,11 +25,13 @@ export class DeliveryService {
     }
 
     if (
+      order.status !== 'in_stitching' &&
+      order.status !== 'payment_confirmed' &&
       order.status !== 'qc_approved' &&
       order.status !== 'stitching_complete'
     ) {
       throw AppError.badRequest(
-        'Order is not ready for delivery (QC must be approved first)'
+        'Order must be In Stitching or Payment Verified before dispatching'
       );
     }
 

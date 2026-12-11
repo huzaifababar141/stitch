@@ -8,6 +8,12 @@ import {
   notifyOrderCancelled,
   notifyOrderStatusChanged,
 } from '@/lib/email/dispatchers';
+import {
+  formatWorkflowOrderStatus,
+  isWorkflowOrderStatus,
+  normalizeToWorkflowStatus,
+  WORKFLOW_ORDER_STATUSES,
+} from '@/lib/constants/order-statuses';
 import { OrderStatus, Prisma } from '@prisma/client';
 
 // ---------------------------------------------------------------------------
@@ -192,10 +198,9 @@ export async function assignOrderToUnit(
   const switchingUnit = order.assignedUnitId && order.assignedUnitId !== unitId;
   const previousTailorId = switchingUnit ? order.assignedTailorId : null;
 
-  const nextStatus: OrderStatus =
-    order.status === 'pending_payment' || order.status === 'payment_confirmed'
-      ? 'assigned'
-      : order.status;
+  // Assigning a tailoring unit never invents an extra "assigned" status;
+  // status only advances to In Stitching once a tailor is assigned.
+  const nextStatus: OrderStatus = order.status;
 
   const updatedOrder = await prisma.$transaction(async (tx) => {
     if (previousTailorId) {
@@ -358,11 +363,9 @@ export async function addAdminNote(
   });
 }
 
-const UNIT_ALLOWED_STATUSES = new Set<OrderStatus>([
-  'in_stitching',
-  'stitching_complete',
-  'qc_pending',
-]);
+const ALLOWED_WORKFLOW_STATUSES = new Set<OrderStatus>(
+  WORKFLOW_ORDER_STATUSES as readonly OrderStatus[]
+);
 
 export async function overrideOrderStatus(
   orderId: string,
@@ -370,6 +373,15 @@ export async function overrideOrderStatus(
   adminId: string,
   options?: { scopedUnitId?: string | null; isSuperAdmin?: boolean }
 ) {
+  if (
+    !isWorkflowOrderStatus(status) ||
+    !ALLOWED_WORKFLOW_STATUSES.has(status)
+  ) {
+    throw AppError.badRequest(
+      'Status must be Payment Verification, Payment Verified, In Stitching, or Dispatched.'
+    );
+  }
+
   const existing = await prisma.order.findUnique({
     where: { id: orderId },
     select: { status: true, assignedUnitId: true, assignedTailorId: true },
@@ -383,19 +395,20 @@ export async function overrideOrderStatus(
     ) {
       throw AppError.forbidden('This order is not assigned to your unit.');
     }
-    if (!UNIT_ALLOWED_STATUSES.has(status)) {
-      throw AppError.forbidden(
-        'Unit managers can only update stitching progress (In Stitching, Stitching Complete, QC Pending).'
-      );
-    }
   }
 
   const completedNow =
-    (status === 'stitching_complete' ||
-      status === 'qc_pending' ||
-      status === 'delivered') &&
+    status === 'dispatched' &&
     existing.status === 'in_stitching' &&
     existing.assignedTailorId;
+
+  const actorLabel = options?.isSuperAdmin ? 'Super Admin' : 'Admin';
+  const statusNote =
+    status === 'payment_confirmed'
+      ? `Payment verified by ${actorLabel}`
+      : status === 'dispatched'
+        ? `Order marked as Dispatched by ${actorLabel}`
+        : `Status updated to ${formatWorkflowOrderStatus(status)} by ${actorLabel}`;
 
   const [updatedOrder] = await prisma.$transaction([
     prisma.order.update({
@@ -408,11 +421,23 @@ export async function overrideOrderStatus(
         fromStatus: existing.status,
         toStatus: status,
         changedById: adminId,
-        notes: options?.isSuperAdmin
-          ? 'Status overridden by Super Admin'
-          : 'Stitching status updated by Unit Manager',
+        notes: statusNote,
       },
     }),
+    ...(status === 'payment_confirmed'
+      ? [
+          prisma.payment.updateMany({
+            where: {
+              orderId,
+              status: { in: ['pending', 'processing'] },
+            },
+            data: {
+              status: 'completed',
+              paidAt: new Date(),
+            },
+          }),
+        ]
+      : []),
     ...(completedNow
       ? [
           prisma.tailorProfile.updateMany({
@@ -821,13 +846,7 @@ export async function getDashboardStats(scopedUnitId?: string | null) {
           deletedAt: null,
           assignedUnitId: scopedUnitId,
           status: {
-            in: [
-              'stitching_complete',
-              'qc_pending',
-              'qc_approved',
-              'dispatched',
-              'delivered',
-            ],
+            in: ['dispatched', 'delivered'],
           },
         },
       }),
@@ -869,19 +888,32 @@ export async function getDashboardStats(scopedUnitId?: string | null) {
     prisma.order.count({ where: { deletedAt: null } }),
     prisma.user.count({ where: { role: 'tailor', isActive: true } }),
     prisma.order.count({
-      where: { status: { in: ['stitching_complete', 'qc_pending'] } },
+      where: { deletedAt: null, status: 'pending_payment' },
     }),
     prisma.user.count({ where: { role: 'customer' } }),
     prisma.order.aggregate({
       _sum: { totalAmount: true },
-      where: { status: 'delivered' },
+      where: {
+        deletedAt: null,
+        status: {
+          in: ['payment_confirmed', 'in_stitching', 'dispatched', 'delivered'],
+        },
+      },
     }),
     prisma.tailoringUnit.count({ where: { isActive: true } }),
     prisma.order.count({
       where: {
         deletedAt: null,
         assignedUnitId: null,
-        status: { notIn: ['cancelled', 'refunded', 'delivered', 'returned'] },
+        status: {
+          notIn: [
+            'dispatched',
+            'cancelled',
+            'refunded',
+            'delivered',
+            'returned',
+          ],
+        },
       },
     }),
     prisma.product.count({
@@ -951,7 +983,18 @@ export async function getOrdersByStatus(scopedUnitId?: string | null) {
       ...(scopedUnitId ? { assignedUnitId: scopedUnitId } : {}),
     },
   });
-  return grouped.map((g) => ({ status: g.status, count: g._count._all }));
+  const totals = new Map<OrderStatus, number>();
+  for (const g of grouped) {
+    const key: OrderStatus =
+      g.status === 'cancelled' || g.status === 'refunded'
+        ? g.status
+        : normalizeToWorkflowStatus(g.status);
+    totals.set(key, (totals.get(key) ?? 0) + g._count._all);
+  }
+  return Array.from(totals.entries()).map(([status, count]) => ({
+    status,
+    count,
+  }));
 }
 
 export async function getTailorPerformance(scopedUnitId?: string | null) {

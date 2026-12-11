@@ -280,10 +280,63 @@ export async function createOrder(customerId: string, data: any) {
     parseMetadata: unknown;
   } | null = null;
   let productSnapshot: Record<string, unknown> = {};
+  let resolvedProductId: string | undefined = data.productId;
 
-  if (data.productId) {
+  // If the customer parsed an external brand link before signing in (no productId yet),
+  // persist or link the imported product record so the brand cloth is never lost from the order.
+  if (!resolvedProductId && data.externalProduct?.sourceUrl) {
+    const ext = data.externalProduct;
+    const normalizedExtUrl = ext.sourceUrl.split('?')[0].split('#')[0];
+    const validFabrics = [
+      'cotton',
+      'lawn',
+      'chiffon',
+      'silk',
+      'linen',
+      'khaddar',
+      'karandi',
+      'organza',
+    ];
+    const fabricEnum =
+      ext.fabricMaterial &&
+      validFabrics.includes(ext.fabricMaterial.toLowerCase())
+        ? (ext.fabricMaterial.toLowerCase() as any)
+        : undefined;
+
+    let linkedProd = await prisma.product.findFirst({
+      where: { normalizedUrl: normalizedExtUrl },
+    });
+
+    if (!linkedProd) {
+      linkedProd = await prisma.product.create({
+        data: {
+          sourceUrl: ext.sourceUrl,
+          normalizedUrl: normalizedExtUrl,
+          name: ext.name.substring(0, 500),
+          brand: (ext.brand || 'Pakistani Brand').substring(0, 200),
+          description: ext.description || 'Imported designer unstitched suit',
+          images: Array.isArray(ext.images) ? ext.images : [],
+          priceOriginal:
+            ext.priceOriginal !== null && ext.priceOriginal !== undefined
+              ? ext.priceOriginal
+              : undefined,
+          currencyOriginal: 'PKR',
+          parseSource: 'external_import',
+          parsedAt: new Date(),
+          createdById: customerId,
+          garmentType: (ext.garmentType ||
+            data.garmentType ||
+            'full_suit') as any,
+          fabricType: fabricEnum,
+        },
+      });
+    }
+    resolvedProductId = linkedProd.id;
+  }
+
+  if (resolvedProductId) {
     const product = await prisma.product.findUnique({
-      where: { id: data.productId },
+      where: { id: resolvedProductId },
       include: {
         unit: {
           select: { id: true, name: true, location: true, isActive: true },
@@ -388,7 +441,7 @@ export async function createOrder(customerId: string, data: any) {
     data: {
       orderNumber,
       customerId,
-      productId: data.productId,
+      productId: resolvedProductId,
       productSnapshot: productSnapshot as any,
       assignedUnitId: linkedUnitId,
       assignedUnitAt: linkedUnitId ? new Date() : null,

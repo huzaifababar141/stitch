@@ -1,25 +1,26 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
-import { useToast } from '@/hooks/use-toast'
+import { useState, useEffect } from 'react';
+import { createBrowserClient } from '@supabase/ssr';
+import { useToast } from '@/hooks/use-toast';
+import { formatWorkflowOrderStatus } from '@/lib/constants/order-statuses';
 
 // Helper to format order status nicely
 function getOrderStatusLabel(status: string) {
-  return status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+  return formatWorkflowOrderStatus(status);
 }
 
 export function useOrderRealtime(orderId: string) {
-  const [orderStatus, setOrderStatus] = useState<string | null>(null)
-  const { toast } = useToast()
+  const [orderStatus, setOrderStatus] = useState<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (!orderId) return
+    if (!orderId) return;
 
     const supabase = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
+    );
 
     const channel = supabase
       .channel(`order-${orderId}`)
@@ -29,25 +30,25 @@ export function useOrderRealtime(orderId: string) {
           event: 'UPDATE',
           schema: 'public',
           table: 'orders',
-          filter: `id=eq.${orderId}`
+          filter: `id=eq.${orderId}`,
         },
         (payload) => {
-          const newStatus = payload.new.status
+          const newStatus = payload.new.status;
           if (newStatus && newStatus !== payload.old.status) {
-            setOrderStatus(newStatus)
+            setOrderStatus(newStatus);
             toast({
               title: 'Order Update',
-              description: `Your order status changed to: ${getOrderStatusLabel(newStatus)}`
-            })
+              description: `Your order status changed to: ${getOrderStatusLabel(newStatus)}`,
+            });
           }
         }
       )
-      .subscribe()
+      .subscribe();
 
     return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [orderId, toast])
+      supabase.removeChannel(channel);
+    };
+  }, [orderId, toast]);
 
-  return { orderStatus }
+  return { orderStatus };
 }

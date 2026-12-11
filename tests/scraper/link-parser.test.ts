@@ -522,5 +522,72 @@ describe('Pakistani E-Commerce Product Scraper & Link Parser Suite', () => {
       expect(invalidResult).toBeDefined();
       expect(invalidResult.fallbackTier).toBe(5);
     });
+
+    it('matches requested ?variant= price & image and detects vendor gender for Zellbury links', async () => {
+      const zellburyUrl =
+        'https://zellbury.com/products/shirt-shalwar-shawl-wuwq1e30083?variant=47247684337711&utm_source=instagram';
+      const product = await extractProductDetails(zellburyUrl, {
+        mockJson: {
+          product: {
+            id: 8564459536431,
+            title: 'Embroidered Shirt Shalwar Shawl - 0083',
+            vendor: 'ZELLBURY WOMEN',
+            product_type: 'Signature Unstitched',
+            tags: 'Signature Unstitched',
+            body_html:
+              '<p>Dyed Embroidered Cotton Satin Shirt - Paste Printed Pashmina Shawl - Dyed Cotton Satin Trouser</p>',
+            variants: [
+              { id: 111111, title: '2 Piece', price: '3290.00', image_id: 1 },
+              {
+                id: 47247684337711,
+                title: '3 Piece',
+                price: '4990.00',
+                sku: '0172635',
+                image_id: 2,
+              },
+            ],
+            images: [
+              {
+                id: 1,
+                src: 'https://cdn.shopify.com/s/files/1/0595/3260/7535/files/WUWQ1E30083_-_1.png',
+              },
+              {
+                id: 2,
+                src: 'https://cdn.shopify.com/s/files/1/0595/3260/7535/files/WUWQ1E30083_-_8.png',
+              },
+            ],
+          },
+        },
+      });
+
+      expect(product.fallbackTier).toBe(1);
+      expect(product.title).toBe('Embroidered Shirt Shalwar Shawl - 0083');
+      expect(product.brand).toBe('Zellbury');
+      expect(product.priceOriginal).toBe(4990);
+      expect(product.gender).toBe('female');
+      expect(product.garmentType).toBe('full_suit');
+      expect(product.fabricMaterial).toBe('cotton');
+      expect(product.images[0]).toContain('WUWQ1E30083_-_8.png');
+      expect(product.images).toHaveLength(2);
+      expect(product.parseMetadata?.selectedVariantId).toBe('47247684337711');
+
+      // Known Pakistani stores that put collection/season names in Shopify's vendor field still display canonical brand
+      const baroque = await extractProductDetails(
+        'https://baroque.pk/products/embroidered-lawn-uf-4401',
+        {
+          mockJson: {
+            product: {
+              title: 'EMBROIDERED LAWN UF-4401',
+              vendor: 'UNSTITCHED',
+              variants: [{ id: 1, price: '6265.00' }],
+              images: [
+                { src: 'https://cdn.shopify.com/s/files/1/uf-4401.jpg' },
+              ],
+            },
+          },
+        }
+      );
+      expect(baroque.brand).toBe('Baroque');
+    });
   });
 });

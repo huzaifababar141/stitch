@@ -278,7 +278,12 @@ function renderKeyValueRows(
 }
 
 function renderProgressBar(activeIndex: 0 | 1 | 2 | 3): string {
-  const steps = ['Confirmed', 'In Stitching', 'Quality Check', 'Dispatched'];
+  const steps = [
+    'Payment Verification',
+    'Payment Verified',
+    'In Stitching',
+    'Dispatched',
+  ];
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; margin: 4px 0 26px 0;">
       <tr>
@@ -469,10 +474,14 @@ export function orderConfirmationEmail(params: {
 }
 
 /* =========================================================================
-   3. CUSTOMER — KEY ORDER MILESTONES (in_stitching, qc_approved, dispatched, delivered)
+   3. CUSTOMER — KEY ORDER MILESTONES (payment_confirmed, in_stitching, dispatched)
    ========================================================================= */
 export type CustomerMilestoneStatus =
-  'in_stitching' | 'qc_approved' | 'dispatched' | 'delivered';
+  | 'payment_confirmed'
+  | 'in_stitching'
+  | 'qc_approved'
+  | 'dispatched'
+  | 'delivered';
 
 export function orderMilestoneEmail(params: {
   orderNumber: string;
@@ -488,6 +497,33 @@ export function orderMilestoneEmail(params: {
   const firstName = params.customerName.trim().split(/\s+/)[0] || 'Customer';
   const trackUrl = `${siteUrl}/track/${encodeURIComponent(params.orderNumber)}`;
 
+  if (params.status === 'payment_confirmed') {
+    return {
+      subject: `Payment Verified — ${params.orderNumber}`,
+      html: renderEmailLayout({
+        preheader: `Payment for order ${params.orderNumber} has been verified.`,
+        refCode: params.orderNumber,
+        eyebrow: 'Payment Update',
+        title: 'Your payment has been verified.',
+        leadHtml: `Thank you, ${escapeHtml(firstName)} — our team has verified payment for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span>. Your suit is now queued for tailor assignment.`,
+        bodyHtml:
+          renderProgressBar(1) +
+          renderKeyValueRows([
+            { label: 'Order Reference', value: params.orderNumber, mono: true },
+            { label: 'Current Stage', value: 'Payment Verified', accent: true },
+            ...(params.garmentLabel
+              ? [{ label: 'Garment', value: params.garmentLabel }]
+              : []),
+            { label: 'Next Step', value: 'In Stitching' },
+          ]),
+        cta: { label: 'Track Order', href: trackUrl },
+        footerNote:
+          'You can manage your order email alerts anytime in Account Settings.',
+      }),
+      text: `Payment Verified — ${params.orderNumber}\n\nThank you, ${firstName}. Your payment has been verified and your order is now queued for tailor assignment (In Stitching).\n\nTrack order: ${trackUrl}`,
+    };
+  }
+
   if (params.status === 'in_stitching') {
     return {
       subject: `Tailoring Started — ${params.orderNumber}`,
@@ -496,22 +532,22 @@ export function orderMilestoneEmail(params: {
         refCode: params.orderNumber,
         eyebrow: 'Production Update',
         title: `Your suit is now in stitching.`,
-        leadHtml: `Good news, ${escapeHtml(firstName)} — your garment for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> is now with our master tailor for precision cutting and stitching.`,
+        leadHtml: `Good news, ${escapeHtml(firstName)} — your garment for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has been assigned to a master tailor and is now in stitching.`,
         bodyHtml:
-          renderProgressBar(1) +
+          renderProgressBar(2) +
           renderKeyValueRows([
             { label: 'Order Reference', value: params.orderNumber, mono: true },
-            { label: 'Current Stage', value: 'Master Stitching' },
+            { label: 'Current Stage', value: 'In Stitching' },
             ...(params.garmentLabel
               ? [{ label: 'Garment', value: params.garmentLabel }]
               : []),
-            { label: 'Next Step', value: '14-Point Quality Inspection' },
+            { label: 'Next Step', value: 'Dispatched' },
           ]),
         cta: { label: 'Track Progress', href: trackUrl },
         footerNote:
           'You can manage your order email alerts anytime in Account Settings.',
       }),
-      text: `Tailoring Started — ${params.orderNumber}\n\nGood news, ${firstName}. Your suit is now in stitching with our master tailor. Next step: 14-Point Quality Inspection.\n\nTrack progress: ${trackUrl}`,
+      text: `Tailoring Started — ${params.orderNumber}\n\nGood news, ${firstName}. Your suit is now in stitching with our master tailor. Next step: Dispatched.\n\nTrack progress: ${trackUrl}`,
     };
   }
 
