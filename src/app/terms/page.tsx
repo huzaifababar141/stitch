@@ -522,7 +522,7 @@ export default function TermsOfServicePage() {
                   <strong>Legal & Compliance:</strong> legal@suidhagaa.com
                 </p>
                 <p>
-                  <strong>Hotline & WhatsApp:</strong> +92 300 1234567
+                  <strong>Hotline & WhatsApp:</strong> +92 321 0225522
                 </p>
                 <p>
                   <strong>Atelier Hours:</strong> Monday – Saturday, 9:00 AM –

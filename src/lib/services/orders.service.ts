@@ -369,6 +369,19 @@ export async function createOrder(customerId: string, data: any) {
   };
 
   const orderNumber = genOrderNum(isInHouseStock);
+  const paymentMethod = data.paymentMethod === 'cod' ? 'cod' : 'bank_transfer';
+  const isCod = paymentMethod === 'cod';
+  if (data.paymentMethod === 'bank_transfer' && !data.paymentProofUrl) {
+    throw AppError.badRequest(
+      'Please upload your bank transfer receipt before placing the order.'
+    );
+  }
+
+  const orderMetadata: Record<string, unknown> = {
+    ...(fabricFee > 0 ? { fabricPrice: fabricFee } : {}),
+    paymentMethod,
+    ...(data.paymentProofUrl ? { paymentProofUrl: data.paymentProofUrl } : {}),
+  };
 
   // Create Order
   const order = await prisma.order.create({
@@ -394,12 +407,27 @@ export async function createOrder(customerId: string, data: any) {
       addonFee: pricing.addonFee,
       discountAmount: pricing.discountAmount,
       totalAmount: pricing.totalAmount,
+      isCod,
       couponId: pricing.couponId,
       internalNotes: data.internalNotes,
-      metadata: fabricFee > 0 ? { fabricPrice: fabricFee } : {},
+      metadata: orderMetadata as any,
       status: 'pending_payment',
     },
   });
+
+  if (paymentMethod === 'bank_transfer' && data.paymentProofUrl) {
+    await prisma.payment.create({
+      data: {
+        orderId: order.id,
+        customerId,
+        amount: pricing.totalAmount,
+        currency: 'PKR',
+        method: 'bank_transfer',
+        status: 'processing',
+        gatewayResponse: { proofUrl: data.paymentProofUrl },
+      },
+    });
+  }
 
   // Decrement in-house stock quantity after successful order creation
   if (isInHouseStock && stockProduct) {

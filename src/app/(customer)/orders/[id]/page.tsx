@@ -446,7 +446,7 @@ export default function OrderTrackingPage() {
           )}
 
           <a
-            href={`https://wa.me/923000000000?text=Hi%2C%20I%20have%20an%20inquiry%20regarding%20my%20Sui%20Dhagaa%20Order%20${order.orderNumber || order.id}`}
+            href={`https://wa.me/923210225522?text=Hi%2C%20I%20have%20an%20inquiry%20regarding%20my%20Sui%20Dhagaa%20Order%20${order.orderNumber || order.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto"

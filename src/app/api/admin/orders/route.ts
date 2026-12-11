@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
     const search = searchParams.get('search');
     const requestedUnitId = searchParams.get('unitId');
+    const date = searchParams.get('date');
 
     // Unit Admin is strictly scoped to orders assigned to their own unit
     if (!actor.isSuperAdmin) {
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
         });
       }
       const result = await listOrders(
-        { status, search, unitId: actor.unit.id },
+        { status, search, unitId: actor.unit.id, date },
         { page, limit }
       );
       return apiSuccess({
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
 
     // Super Admin sees all orders (with optional unitId filter)
     const result = await listOrders(
-      { status, search, unitId: requestedUnitId },
+      { status, search, unitId: requestedUnitId, date },
       { page, limit }
     );
 

@@ -39,6 +39,8 @@ export const createOrderSchema = z.object({
     .optional(),
   couponCode: z.string().optional(),
   internalNotes: z.string().optional(),
+  paymentMethod: z.enum(['bank_transfer', 'cod']).optional(),
+  paymentProofUrl: z.string().min(1).optional(),
   stitchingTier: z
     .enum(['basic', 'standard', 'premium', 'luxury'])
     .optional()

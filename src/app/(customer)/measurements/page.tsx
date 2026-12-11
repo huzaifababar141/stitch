@@ -28,7 +28,6 @@ import {
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -1966,15 +1965,7 @@ export default function MeasurementsStudioPage() {
                         }`}
                       >
                         <label className="text-xs font-bold text-gray-700 block mb-1.5">
-                          <MeasurementLabel
-                            label={field.label}
-                            fieldKey={field.key}
-                            suffix={
-                              <span className="text-[11px] font-semibold text-gray-500">
-                                ({unit === 'inches' ? 'in' : 'cm'})
-                              </span>
-                            }
-                          />
+                          {field.label} ({unit === 'inches' ? 'in' : 'cm'})
                         </label>
                         <Input
                           type="number"
@@ -2008,15 +1999,7 @@ export default function MeasurementsStudioPage() {
                         }`}
                       >
                         <label className="text-xs font-bold text-gray-700 block mb-1.5">
-                          <MeasurementLabel
-                            label={field.label}
-                            fieldKey={field.key}
-                            suffix={
-                              <span className="text-[11px] font-semibold text-gray-500">
-                                ({unit === 'inches' ? 'in' : 'cm'})
-                              </span>
-                            }
-                          />
+                          {field.label} ({unit === 'inches' ? 'in' : 'cm'})
                         </label>
                         <Input
                           type="number"
