@@ -394,5 +394,64 @@ describe('Adversarial API Test Suite: /api/products/parse', () => {
       expect(json.data.priceOriginal).toBe(7490);
       expect(json.data.currencyOriginal).toBe('PKR');
     });
+
+    it('hydrates and persists browser-fetched Shopify JSON payload when supplied', async () => {
+      (getAuthUser as jest.Mock).mockResolvedValue({ id: 'user-auth-123' });
+
+      const zellburyProduct = {
+        id: 8564459536431,
+        title: 'Embroidered Shirt Shalwar Shawl - 0083',
+        vendor: 'ZELLBURY WOMEN',
+        product_type: 'Signature Unstitched',
+        body_html:
+          '<p>Dyed Embroidered Cotton Satin Shirt - Paste Printed Pashmina Shawl</p>',
+        variants: [{ id: 47247684337711, price: '4990.00', sku: '0172635' }],
+        images: [
+          {
+            id: 40999645806639,
+            src: 'https://cdn.shopify.com/s/files/1/0595/3260/7535/files/WUWQ1E30083_-_8.png',
+          },
+        ],
+      };
+
+      (parseProductLink as jest.Mock).mockResolvedValue({
+        id: 'prod-zellbury-1',
+        name: 'Embroidered Shirt Shalwar Shawl - 0083',
+        title: 'Embroidered Shirt Shalwar Shawl - 0083',
+        brand: 'ZELLBURY WOMEN',
+        priceOriginal: 4990,
+        currencyOriginal: 'PKR',
+        description:
+          'Dyed Embroidered Cotton Satin Shirt - Paste Printed Pashmina Shawl',
+        images: [
+          'https://cdn.shopify.com/s/files/1/0595/3260/7535/files/WUWQ1E30083_-_8.png',
+        ],
+        gender: 'female',
+        garmentType: 'full_suit',
+        fabricMaterial: 'cotton',
+        fallbackTier: 1,
+        confidenceScore: 0.95,
+        requiresManualPrice: false,
+      });
+
+      const targetUrl =
+        'https://zellbury.com/products/shirt-shalwar-shawl-wuwq1e30083?variant=47247684337711';
+      const req = createMockRequest({
+        url: targetUrl,
+        shopifyProduct: zellburyProduct,
+      });
+      const res = await POST(req);
+
+      expect(res.status).toBe(200);
+      expect(parseProductLink).toHaveBeenCalledWith(
+        targetUrl,
+        'user-auth-123',
+        { mockJson: { product: zellburyProduct } }
+      );
+      const json = await res.json();
+      expect(json.data.id).toBe('prod-zellbury-1');
+      expect(json.data.priceOriginal).toBe(4990);
+      expect(json.data.fabricMaterial).toBe('cotton');
+    });
   });
 });

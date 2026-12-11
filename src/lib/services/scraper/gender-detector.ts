@@ -102,6 +102,7 @@ export const FEMALE_GARMENT_TOKENS = [
 
 export interface GenderDetectorInput {
   title?: string;
+  brand?: string;
   tags?: string[] | string;
   category?: string;
   url?: string;
@@ -194,18 +195,21 @@ export function detectGenderAndGarment(
     }
   }
 
-  // 3. Check Category / Breadcrumbs (Weight: 3x)
-  if (input.category) {
-    const cat = input.category.toLowerCase();
+  // 3. Check Category / Breadcrumbs & Brand/Vendor (Weight: 3x)
+  const categoryAndBrand = [input.category, input.brand]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  if (categoryAndBrand) {
     for (const regex of MALE_DIRECT_TOKENS) {
-      if (regex.test(cat)) {
+      if (regex.test(categoryAndBrand)) {
         maleScore += 3;
         matchedTerms.push(`cat:${regex.source}`);
         if (primarySource === 'default') primarySource = 'category';
       }
     }
     for (const regex of FEMALE_DIRECT_TOKENS) {
-      if (regex.test(cat)) {
+      if (regex.test(categoryAndBrand)) {
         femaleScore += 3;
         matchedTerms.push(`cat:${regex.source}`);
         if (primarySource === 'default') primarySource = 'category';
@@ -387,5 +391,10 @@ export function detectFabricMaterial(text: string): string | undefined {
   if (/\bboski\b/i.test(lower)) return 'boski';
   if (/\blatha\b/i.test(lower)) return 'latha';
   if (/\bjacquard\b/i.test(lower)) return 'jacquard';
+  if (/\bpashmina\b/i.test(lower)) return 'pashmina';
+  if (/\bcambric\b/i.test(lower)) return 'cambric';
+  if (/\bvelvet\b/i.test(lower)) return 'velvet';
+  if (/\bviscose\b/i.test(lower)) return 'viscose';
+  if (/\bsatin\b/i.test(lower)) return 'satin';
   return undefined;
 }

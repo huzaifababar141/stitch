@@ -3,6 +3,18 @@ import { GarmentType } from '@prisma/client';
 
 export const createOrderSchema = z.object({
   productId: z.string().uuid().optional(),
+  externalProduct: z
+    .object({
+      sourceUrl: z.string().url(),
+      name: z.string().min(1).max(500),
+      brand: z.string().max(200).optional(),
+      description: z.string().max(2000).optional(),
+      priceOriginal: z.number().nonnegative().nullable().optional(),
+      images: z.array(z.string().url()).max(12).optional(),
+      fabricMaterial: z.string().max(100).nullable().optional(),
+      garmentType: z.nativeEnum(GarmentType).optional(),
+    })
+    .optional(),
   garmentType: z.nativeEnum(GarmentType).default('full_suit'),
   garmentSubtype: z.string().optional(),
   gender: z.enum(['female', 'male']).optional().default('female'),
