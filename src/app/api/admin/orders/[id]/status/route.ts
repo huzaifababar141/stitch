@@ -3,7 +3,7 @@ import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { overrideOrderStatus } from '@/lib/services/admin.service';
-import { OrderStatus } from '@prisma/client';
+import { isWorkflowOrderStatus } from '@/lib/constants/order-statuses';
 
 export async function PATCH(
   request: NextRequest,
@@ -17,8 +17,10 @@ export async function PATCH(
     const { id } = await context.params;
     const { status } = await request.json();
 
-    if (!status || !Object.values(OrderStatus).includes(status)) {
-      throw AppError.badRequest('Valid status is required');
+    if (!isWorkflowOrderStatus(status)) {
+      throw AppError.badRequest(
+        'Status must be one of: Payment Verification, Payment Verified, In Stitching, or Dispatched'
+      );
     }
 
     const order = await overrideOrderStatus(id, status, actor.id, {

@@ -19,27 +19,32 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import {
+  formatWorkflowOrderStatus,
+  getWorkflowStepIndex,
+} from '@/lib/constants/order-statuses';
 
 const TRACKING_STEPS = [
-  { id: 'placed', label: 'Order Placed', desc: 'Suit details submitted' },
-  { id: 'payment', label: 'Payment Confirmed', desc: 'Verified & authorized' },
   {
-    id: 'assigned',
-    label: 'Workshop Allocated',
-    desc: 'Master tailor assigned',
+    id: 'pending_payment',
+    label: 'Payment Verification',
+    desc: 'Payment slip submitted & under review',
+  },
+  {
+    id: 'payment_confirmed',
+    label: 'Payment Verified',
+    desc: 'Payment confirmed by our team',
   },
   {
     id: 'in_stitching',
-    label: 'Cutting & Tailoring',
-    desc: 'Active at machine',
+    label: 'In Stitching',
+    desc: 'Tailor assigned & stitching underway',
   },
-  { id: 'qc', label: 'Quality Audit', desc: 'Measurement tolerance pass' },
   {
     id: 'dispatched',
-    label: 'Dispatched via Courier',
-    desc: 'Courier on route',
+    label: 'Dispatched',
+    desc: 'Order completed & dispatched to you',
   },
-  { id: 'delivered', label: 'Delivered', desc: 'Doorstep handover complete' },
 ];
 
 export default function PublicOrderResultPage() {
@@ -76,30 +81,7 @@ export default function PublicOrderResultPage() {
     fetchPublicOrder();
   }, [orderNumber]);
 
-  const getStepIndex = (status: string) => {
-    switch (status) {
-      case 'pending_payment':
-        return 0;
-      case 'payment_confirmed':
-        return 1;
-      case 'assigned':
-        return 2;
-      case 'in_stitching':
-        return 3;
-      case 'stitching_complete':
-      case 'qc_pending':
-      case 'qc_approved':
-        return 4;
-      case 'dispatched':
-      case 'in_transit':
-      case 'out_for_delivery':
-        return 5;
-      case 'delivered':
-        return 6;
-      default:
-        return 3;
-    }
-  };
+  const getStepIndex = (status: string) => getWorkflowStepIndex(status);
 
   if (loading) {
     return (
@@ -207,7 +189,7 @@ export default function PublicOrderResultPage() {
                   {orderNumber.toUpperCase()}
                 </h1>
                 <span className="bg-red-50 text-[#7E153A] text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  {activeStatus.replace(/_/g, ' ')}
+                  {formatWorkflowOrderStatus(activeStatus)}
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">

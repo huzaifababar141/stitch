@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { requireUnitAdmin } from '@/lib/utils/auth';
+import { requireAdminActor, requireUnitAdmin } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
-import { handleApiError } from '@/lib/utils/errors';
+import { handleApiError, AppError } from '@/lib/utils/errors';
 import { listTailors, createTailor } from '@/lib/services/admin.service';
 import { validateBody } from '@/lib/utils/validation';
 import { createTailorSchema } from '@/lib/validations/tailor';
@@ -10,16 +10,22 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const actor = await requireUnitAdmin();
+    const actor = await requireAdminActor();
+    if (!actor.isSuperAdmin && !actor.unit) {
+      throw AppError.forbidden('No tailoring unit is linked to your account.');
+    }
 
     const { searchParams } = new URL(request.url);
     const isActive = searchParams.get('isActive');
     const search = searchParams.get('search');
+    const requestedUnitId = searchParams.get('unitId');
 
     const tailors = await listTailors({
       isActive: isActive === null ? undefined : isActive === 'true',
       search,
-      unitId: actor.unit.id,
+      unitId: actor.isSuperAdmin
+        ? requestedUnitId || undefined
+        : actor.unit!.id,
     });
     return apiSuccess(tailors);
   } catch (error) {

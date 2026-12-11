@@ -283,7 +283,7 @@ export default function AdminDashboardPage() {
           loading={stats.isLoading}
         />
         <KpiCard
-          label="Pending QC"
+          label="Payment Verification"
           value={stats.data?.pendingQC.toLocaleString() ?? '—'}
           icon={ClipboardCheck}
           loading={stats.isLoading}
@@ -295,7 +295,7 @@ export default function AdminDashboardPage() {
           loading={stats.isLoading}
         />
         <KpiCard
-          label="Revenue (delivered)"
+          label="Verified Revenue"
           value={stats.data ? formatCurrency(stats.data.totalRevenue) : '—'}
           icon={Wallet}
           loading={stats.isLoading}

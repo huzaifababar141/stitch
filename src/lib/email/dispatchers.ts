@@ -21,6 +21,7 @@ import {
 } from './templates';
 
 const CUSTOMER_MILESTONES = new Set<OrderStatus>([
+  'payment_confirmed',
   'in_stitching',
   'qc_approved',
   'dispatched',

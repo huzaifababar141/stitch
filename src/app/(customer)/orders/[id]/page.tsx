@@ -33,51 +33,37 @@ import { useToast } from '@/hooks/use-toast';
 import { useOrderRealtime } from '@/hooks/useOrderRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  formatWorkflowOrderStatus,
+  getWorkflowStepIndex,
+} from '@/lib/constants/order-statuses';
 
-// ─── Status Steps Configuration ──────────────────────────────────────────────
+// ─── Status Steps Configuration (4 Clean Stages) ─────────────────────────────
 
 const STATUS_STEPS = [
   {
-    id: 'placed',
-    label: 'Order Placed',
-    desc: 'Suit details & link submitted',
-    icon: FileText,
+    id: 'pending_payment',
+    label: 'Payment Verification',
+    desc: 'Payment slip submitted & under review',
+    icon: Clock,
   },
   {
     id: 'payment_confirmed',
-    label: 'Payment Confirmed',
-    desc: 'Payment received & verified',
+    label: 'Payment Verified',
+    desc: 'Payment confirmed by our team',
     icon: ShieldCheck,
-  },
-  {
-    id: 'assigned',
-    label: 'Assigned to Master',
-    desc: 'Master tailor allocated',
-    icon: User,
   },
   {
     id: 'in_stitching',
     label: 'In Stitching',
-    desc: 'Custom cutting & tailoring underway',
+    desc: 'Tailor assigned & stitching underway',
     icon: Scissors,
   },
   {
-    id: 'quality_check',
-    label: 'Quality Inspection',
-    desc: 'Final measurement QC pass',
-    icon: Sparkles,
-  },
-  {
     id: 'dispatched',
-    label: 'Dispatched via Courier',
-    desc: 'Handed over to courier',
+    label: 'Dispatched',
+    desc: 'Order completed & dispatched to you',
     icon: Truck,
-  },
-  {
-    id: 'delivered',
-    label: 'Delivered',
-    desc: 'Successfully delivered to doorstep',
-    icon: CheckCircle2,
   },
 ];
 
@@ -148,35 +134,7 @@ export default function OrderTrackingPage() {
 
   const activeStatus = realtimeStatus || order?.status || 'pending_payment';
 
-  const getStepIndex = (status: string) => {
-    switch (status) {
-      case 'pending_payment':
-        return 0;
-      case 'payment_confirmed':
-        return 1;
-      case 'assigned':
-        return 2;
-      case 'in_stitching':
-        return 3;
-      case 'stitching_complete':
-      case 'qc_pending':
-      case 'qc_approved':
-        return 4;
-      case 'dispatched':
-      case 'in_transit':
-      case 'out_for_delivery':
-        return 5;
-      case 'delivered':
-        return 6;
-      case 'return_requested':
-      case 'returned':
-        return 6;
-      default:
-        return 0;
-    }
-  };
-
-  const currentStepIdx = getStepIndex(activeStatus);
+  const currentStepIdx = getWorkflowStepIndex(activeStatus);
 
   const handleCancelOrder = async () => {
     const ok = await confirmDialog({
@@ -399,7 +357,7 @@ export default function OrderTrackingPage() {
               {order.orderNumber || order.id.substring(0, 12).toUpperCase()}
             </h1>
             <span className="bg-red-50 text-[#7E153A] text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {activeStatus.replace(/_/g, ' ')}
+              {formatWorkflowOrderStatus(activeStatus)}
             </span>
           </div>
           <p className="text-[11px] sm:text-xs text-gray-500 pl-0 sm:pl-7">
@@ -427,7 +385,7 @@ export default function OrderTrackingPage() {
             </Button>
           )}
 
-          {activeStatus === 'delivered' && (
+          {(activeStatus === 'dispatched' || activeStatus === 'delivered') && (
             <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <Button
                 onClick={() => setIsAlterationModalOpen(true)}

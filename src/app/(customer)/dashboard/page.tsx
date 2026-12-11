@@ -25,8 +25,12 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  getWorkflowStepIndex,
+  normalizeToWorkflowStatus,
+} from '@/lib/constants/order-statuses';
 
-// ─── Status Helpers ───────────────────────────────────────────────────────────
+// ─── Status Helpers (4 Clean Workflow Stages) ─────────────────────────────────
 
 const STATUS_CONFIG: Record<
   string,
@@ -39,88 +43,32 @@ const STATUS_CONFIG: Record<
   }
 > = {
   pending_payment: {
-    label: 'Pending Payment',
+    label: 'Payment Verification',
     color: 'text-amber-700',
     bg: 'bg-amber-50',
     icon: AlertCircle,
-    progress: 15,
+    progress: 25,
   },
   payment_confirmed: {
-    label: 'Payment Confirmed',
-    color: 'text-blue-700',
-    bg: 'bg-blue-50',
-    icon: CheckCircle2,
-    progress: 30,
-  },
-  assigned: {
-    label: 'Assigned to Tailor',
+    label: 'Payment Verified',
     color: 'text-indigo-700',
     bg: 'bg-indigo-50',
-    icon: Scissors,
-    progress: 45,
+    icon: CheckCircle2,
+    progress: 50,
   },
   in_stitching: {
     label: 'In Stitching',
     color: 'text-[#7E153A]',
     bg: 'bg-red-50',
     icon: Scissors,
-    progress: 60,
-  },
-  stitching_complete: {
-    label: 'Stitching Complete',
-    color: 'text-purple-700',
-    bg: 'bg-purple-50',
-    icon: Sparkles,
     progress: 75,
-  },
-  qc_pending: {
-    label: 'Quality & Finishing',
-    color: 'text-purple-700',
-    bg: 'bg-purple-50',
-    icon: Sparkles,
-    progress: 75,
-  },
-  qc_approved: {
-    label: 'Ready for Dispatch',
-    color: 'text-emerald-700',
-    bg: 'bg-emerald-50',
-    icon: CheckCircle2,
-    progress: 85,
   },
   dispatched: {
     label: 'Dispatched',
     color: 'text-emerald-700',
     bg: 'bg-emerald-50',
     icon: Truck,
-    progress: 90,
-  },
-  in_transit: {
-    label: 'In Transit',
-    color: 'text-emerald-700',
-    bg: 'bg-emerald-50',
-    icon: Truck,
-    progress: 92,
-  },
-  out_for_delivery: {
-    label: 'Out for Delivery',
-    color: 'text-emerald-700',
-    bg: 'bg-emerald-50',
-    icon: Truck,
-    progress: 96,
-  },
-  delivered: {
-    label: 'Delivered',
-    color: 'text-green-700',
-    bg: 'bg-green-50',
-    icon: CheckCircle2,
     progress: 100,
-  },
-  return_requested: {
-    label: 'Alteration Requested',
-    color: 'text-amber-700',
-    bg: 'bg-amber-50',
-    icon: Scissors,
-    progress: 90,
   },
   cancelled: {
     label: 'Cancelled',
@@ -132,91 +80,21 @@ const STATUS_CONFIG: Record<
 };
 
 const ORDER_STEPS = [
-  {
-    key: 'placed',
-    label: 'Order Placed',
-    statuses: [
-      'pending_payment',
-      'payment_confirmed',
-      'assigned',
-      'in_stitching',
-      'stitching_complete',
-      'qc_pending',
-      'qc_approved',
-      'dispatched',
-      'in_transit',
-      'out_for_delivery',
-      'delivered',
-      'return_requested',
-    ],
-  },
-  {
-    key: 'assigned',
-    label: 'Assigned to Master',
-    statuses: [
-      'assigned',
-      'in_stitching',
-      'stitching_complete',
-      'qc_pending',
-      'qc_approved',
-      'dispatched',
-      'in_transit',
-      'out_for_delivery',
-      'delivered',
-      'return_requested',
-    ],
-  },
-  {
-    key: 'stitching',
-    label: 'In Stitching',
-    statuses: [
-      'in_stitching',
-      'stitching_complete',
-      'qc_pending',
-      'qc_approved',
-      'dispatched',
-      'in_transit',
-      'out_for_delivery',
-      'delivered',
-      'return_requested',
-    ],
-  },
-  {
-    key: 'qc',
-    label: 'Quality Check',
-    statuses: [
-      'stitching_complete',
-      'qc_pending',
-      'qc_approved',
-      'dispatched',
-      'in_transit',
-      'out_for_delivery',
-      'delivered',
-      'return_requested',
-    ],
-  },
-  {
-    key: 'dispatched',
-    label: 'Dispatched',
-    statuses: [
-      'dispatched',
-      'in_transit',
-      'out_for_delivery',
-      'delivered',
-      'return_requested',
-    ],
-  },
-  {
-    key: 'delivered',
-    label: 'Delivered',
-    statuses: ['delivered', 'return_requested'],
-  },
+  { key: 'pending_payment', label: 'Payment Verification' },
+  { key: 'payment_confirmed', label: 'Payment Verified' },
+  { key: 'in_stitching', label: 'In Stitching' },
+  { key: 'dispatched', label: 'Dispatched' },
 ];
 
+function getStatusConfig(status: string) {
+  if (status === 'cancelled' || status === 'refunded') {
+    return STATUS_CONFIG.cancelled;
+  }
+  return STATUS_CONFIG[normalizeToWorkflowStatus(status)];
+}
+
 function getTimelineForStatus(status: string) {
-  const currentStepIdx = ORDER_STEPS.findLastIndex((step) =>
-    step.statuses.includes(status)
-  );
+  const currentStepIdx = getWorkflowStepIndex(status);
   return ORDER_STEPS.map((step, idx) => ({
     label: step.label,
     done: idx <= currentStepIdx,
@@ -918,8 +796,7 @@ export default function DashboardPage() {
               /* Active Orders List */
               <div className="space-y-4">
                 {activeOrders.map((order) => {
-                  const statusCfg =
-                    STATUS_CONFIG[order.status] || STATUS_CONFIG.in_stitching;
+                  const statusCfg = getStatusConfig(order.status);
                   const StatusIcon = statusCfg.icon;
                   const timeline = getTimelineForStatus(order.status);
                   const progress = statusCfg.progress;

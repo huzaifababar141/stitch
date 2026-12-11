@@ -1,3 +1,8 @@
+import {
+  WORKFLOW_ORDER_STATUSES,
+  normalizeToWorkflowStatus,
+} from '@/lib/constants/order-statuses';
+
 type BadgeVariant =
   | 'default'
   | 'secondary'
@@ -8,20 +13,15 @@ type BadgeVariant =
   | 'outline';
 
 const STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
-  pending_payment: { label: 'Pending Payment', variant: 'warning' },
-  payment_confirmed: { label: 'Payment Confirmed', variant: 'info' },
-  assigned: { label: 'Assigned', variant: 'info' },
-  in_stitching: { label: 'In Stitching', variant: 'info' },
-  stitching_complete: { label: 'Stitching Complete', variant: 'info' },
-  qc_pending: { label: 'QC Pending', variant: 'warning' },
-  qc_approved: { label: 'QC Approved', variant: 'success' },
-  qc_rejected: { label: 'QC Rejected', variant: 'destructive' },
-  dispatched: { label: 'Dispatched', variant: 'info' },
-  in_transit: { label: 'In Transit', variant: 'info' },
-  out_for_delivery: { label: 'Out for Delivery', variant: 'info' },
-  delivered: { label: 'Delivered', variant: 'success' },
-  return_requested: { label: 'Return Requested', variant: 'warning' },
-  returned: { label: 'Returned', variant: 'secondary' },
+  pending_payment: { label: 'Payment Verification', variant: 'warning' },
+  payment_confirmed: { label: 'Payment Verified', variant: 'info' },
+  in_stitching: { label: 'In Stitching', variant: 'default' },
+  dispatched: { label: 'Dispatched', variant: 'success' },
+  // Non-order entity statuses (payments, delivery, legacy cancelled/refunded)
+  pending: { label: 'Pending', variant: 'warning' },
+  processing: { label: 'Processing', variant: 'warning' },
+  completed: { label: 'Completed', variant: 'success' },
+  failed: { label: 'Failed', variant: 'destructive' },
   cancelled: { label: 'Cancelled', variant: 'destructive' },
   refunded: { label: 'Refunded', variant: 'secondary' },
 };
@@ -33,55 +33,52 @@ function titleCase(s: string) {
     .join(' ');
 }
 
-export function formatStatus(status: string): string {
-  return STATUS_META[status]?.label ?? titleCase(status);
-}
-
-export function statusVariant(status: string): BadgeVariant {
-  return STATUS_META[status]?.variant ?? 'secondary';
-}
-
-export const ORDER_STATUSES = [
-  'pending_payment',
-  'payment_confirmed',
+const LEGACY_ORDER_STATUSES = new Set([
   'assigned',
-  'in_stitching',
   'stitching_complete',
-  'dispatched',
+  'qc_pending',
+  'qc_approved',
+  'qc_rejected',
   'in_transit',
   'out_for_delivery',
   'delivered',
   'return_requested',
   'returned',
-  'cancelled',
-  'refunded',
-] as const;
+]);
+
+export function formatStatus(status: string): string {
+  const key = LEGACY_ORDER_STATUSES.has(status)
+    ? normalizeToWorkflowStatus(status)
+    : status;
+  return STATUS_META[key]?.label ?? titleCase(key);
+}
+
+export function statusVariant(status: string): BadgeVariant {
+  const key = LEGACY_ORDER_STATUSES.has(status)
+    ? normalizeToWorkflowStatus(status)
+    : status;
+  return STATUS_META[key]?.variant ?? 'secondary';
+}
+
+export const ORDER_STATUSES = WORKFLOW_ORDER_STATUSES;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-/** Distinct, on-brand hues per status so donut/segmented charts stay legible
- * even when many statuses are present at once. */
+/** Distinct, on-brand hues per workflow status for charts and timelines. */
 const STATUS_HEX: Record<string, string> = {
   pending_payment: '#f59e0b',
   payment_confirmed: '#6366f1',
-  assigned: '#0ea5e9',
-  in_stitching: '#3b82f6',
-  stitching_complete: '#8b5cf6',
-  qc_pending: '#eab308',
-  qc_approved: '#10b981',
-  qc_rejected: '#ef4444',
-  dispatched: '#14b8a6',
-  in_transit: '#06b6d4',
-  out_for_delivery: '#f97316',
-  delivered: '#22c55e',
-  return_requested: '#d97706',
-  returned: '#a1a1aa',
+  in_stitching: '#7E153A',
+  dispatched: '#10b981',
   cancelled: '#dc2626',
   refunded: '#71717a',
 };
 
 export function statusColor(status: string): string {
-  return STATUS_HEX[status] ?? '#9ca3af';
+  const key = LEGACY_ORDER_STATUSES.has(status)
+    ? normalizeToWorkflowStatus(status)
+    : status;
+  return STATUS_HEX[key] ?? '#9ca3af';
 }
 
 const ROLE_META: Record<string, { label: string; variant: BadgeVariant }> = {

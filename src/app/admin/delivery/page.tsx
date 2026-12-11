@@ -24,7 +24,7 @@ export default function AdminDeliveryPage() {
   const qc = useQueryClient();
   const [dispatchingId, setDispatchingId] = useState<string | null>(null);
 
-  const ready = useOrders({ status: 'stitching_complete', page: 1, limit: 30 });
+  const ready = useOrders({ status: 'in_stitching', page: 1, limit: 30 });
   const dispatched = useOrders({ status: 'dispatched', page: 1, limit: 30 });
 
   const handleDispatch = async (orderId: string, orderNumber: string) => {

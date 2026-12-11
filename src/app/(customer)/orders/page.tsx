@@ -17,13 +17,21 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  formatWorkflowOrderStatus,
+  normalizeToWorkflowStatus,
+} from '@/lib/constants/order-statuses';
 
 export default function MyOrdersPage() {
   const { user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<
-    'all' | 'active' | 'delivered' | 'cancelled'
+    | 'all'
+    | 'pending_payment'
+    | 'payment_confirmed'
+    | 'in_stitching'
+    | 'dispatched'
   >('all');
 
   useEffect(() => {
@@ -58,99 +66,61 @@ export default function MyOrdersPage() {
   }, [user, authLoading]);
 
   const getStatusInfo = (status: string) => {
-    switch (status) {
+    if (status === 'cancelled' || status === 'refunded') {
+      return {
+        label: formatWorkflowOrderStatus(status),
+        color: 'bg-gray-100 text-gray-600 border-gray-200',
+      };
+    }
+    const normalized = normalizeToWorkflowStatus(status);
+    switch (normalized) {
       case 'pending_payment':
         return {
-          label: 'Payment Pending',
+          label: 'Payment Verification',
           color: 'bg-amber-50 text-amber-700 border-amber-200',
         };
       case 'payment_confirmed':
         return {
-          label: 'Payment Confirmed',
-          color: 'bg-blue-50 text-blue-700 border-blue-200',
-        };
-      case 'assigned':
-        return {
-          label: 'Assigned to Tailor',
-          color: 'bg-purple-50 text-purple-700 border-purple-200',
+          label: 'Payment Verified',
+          color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         };
       case 'in_stitching':
         return {
           label: 'In Stitching',
           color: 'bg-red-50 text-[#7E153A] border-red-200',
         };
-      case 'stitching_complete':
-        return {
-          label: 'Stitching Complete',
-          color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-        };
-      case 'qc_pending':
-        return {
-          label: 'Quality & Finishing',
-          color: 'bg-orange-50 text-orange-700 border-orange-200',
-        };
-      case 'qc_approved':
-        return {
-          label: 'QC Approved',
-          color: 'bg-teal-50 text-teal-700 border-teal-200',
-        };
       case 'dispatched':
-      case 'in_transit':
-      case 'out_for_delivery':
         return {
-          label: 'Out for Delivery',
-          color: 'bg-sky-50 text-sky-700 border-sky-200',
-        };
-      case 'delivered':
-        return {
-          label: 'Delivered',
-          color: 'bg-green-50 text-green-700 border-green-200',
-        };
-      case 'cancelled':
-      case 'refunded':
-        return {
-          label: 'Cancelled',
-          color: 'bg-gray-100 text-gray-600 border-gray-200',
-        };
-      default:
-        return {
-          label: status?.replace(/_/g, ' ') || 'Processing',
-          color: 'bg-gray-50 text-gray-700 border-gray-200',
+          label: 'Dispatched',
+          color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         };
     }
   };
 
   const safeOrders = Array.isArray(orders) ? orders : [];
 
+  const matchStage = (orderStatus: string, stage: string) =>
+    orderStatus !== 'cancelled' &&
+    orderStatus !== 'refunded' &&
+    normalizeToWorkflowStatus(orderStatus) === stage;
+
   const counts = {
     all: safeOrders.length,
-    active: safeOrders.filter(
-      (o) =>
-        o.status !== 'delivered' &&
-        o.status !== 'cancelled' &&
-        o.status !== 'refunded'
+    pending_payment: safeOrders.filter((o) =>
+      matchStage(o.status, 'pending_payment')
     ).length,
-    delivered: safeOrders.filter((o) => o.status === 'delivered').length,
-    cancelled: safeOrders.filter(
-      (o) => o.status === 'cancelled' || o.status === 'refunded'
+    payment_confirmed: safeOrders.filter((o) =>
+      matchStage(o.status, 'payment_confirmed')
     ).length,
+    in_stitching: safeOrders.filter((o) => matchStage(o.status, 'in_stitching'))
+      .length,
+    dispatched: safeOrders.filter((o) => matchStage(o.status, 'dispatched'))
+      .length,
   };
 
   const filteredOrders = safeOrders.filter((o) => {
-    if (filterStatus === 'active') {
-      return (
-        o.status !== 'delivered' &&
-        o.status !== 'cancelled' &&
-        o.status !== 'refunded'
-      );
-    }
-    if (filterStatus === 'delivered') {
-      return o.status === 'delivered';
-    }
-    if (filterStatus === 'cancelled') {
-      return o.status === 'cancelled' || o.status === 'refunded';
-    }
-    return true;
+    if (filterStatus === 'all') return true;
+    return matchStage(o.status, filterStatus);
   });
 
   return (
@@ -180,9 +150,26 @@ export default function MyOrdersPage() {
           <div className="inline-flex bg-gray-100 p-1 rounded-xl gap-1 shrink-0">
             {[
               { key: 'all', label: 'All Orders', count: counts.all },
-              { key: 'active', label: 'In Production', count: counts.active },
-              { key: 'delivered', label: 'Delivered', count: counts.delivered },
-              { key: 'cancelled', label: 'Cancelled', count: counts.cancelled },
+              {
+                key: 'pending_payment',
+                label: 'Payment Verification',
+                count: counts.pending_payment,
+              },
+              {
+                key: 'payment_confirmed',
+                label: 'Payment Verified',
+                count: counts.payment_confirmed,
+              },
+              {
+                key: 'in_stitching',
+                label: 'In Stitching',
+                count: counts.in_stitching,
+              },
+              {
+                key: 'dispatched',
+                label: 'Dispatched',
+                count: counts.dispatched,
+              },
             ].map((tab) => (
               <button
                 key={tab.key}
