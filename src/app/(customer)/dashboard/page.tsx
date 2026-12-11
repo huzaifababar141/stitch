@@ -1037,7 +1037,7 @@ export default function DashboardPage() {
                         </Link>
 
                         <a
-                          href={`https://wa.me/923000000000?text=Hi%2C%20inquiry%20regarding%20order%20${order.orderNumber || order.id}`}
+                          href={`https://wa.me/923210225522?text=Hi%2C%20inquiry%20regarding%20order%20${order.orderNumber || order.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs font-medium text-gray-500 hover:text-gray-900"

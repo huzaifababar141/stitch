@@ -17,6 +17,7 @@ export interface OrderFilters {
   status?: string;
   search?: string;
   unitId?: string;
+  date?: string;
 }
 
 function ordersUrl(f: OrderFilters) {
@@ -26,6 +27,7 @@ function ordersUrl(f: OrderFilters) {
   if (f.status) p.set('status', f.status);
   if (f.search) p.set('search', f.search);
   if (f.unitId) p.set('unitId', f.unitId);
+  if (f.date) p.set('date', f.date);
   return `/api/admin/orders?${p.toString()}`;
 }
 

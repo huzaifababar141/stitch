@@ -229,7 +229,7 @@ export default function PublicOrderResultPage() {
           </div>
 
           <a
-            href={`https://wa.me/923000000000?text=Hi%2C%20inquiring%20about%20order%20${orderNumber}`}
+            href={`https://wa.me/923210225522?text=Hi%2C%20inquiring%20about%20order%20${orderNumber}`}
             target="_blank"
             rel="noopener noreferrer"
           >

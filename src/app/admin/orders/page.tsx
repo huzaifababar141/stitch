@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, ShoppingBag, Building2, Scissors, Boxes } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,6 +41,7 @@ function AdminOrdersContent() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [unitId, setUnitId] = useState(searchParams.get('unitId') || '');
+  const [date, setDate] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
 
@@ -63,6 +65,7 @@ function AdminOrdersContent() {
     status: status || undefined,
     search: search || undefined,
     unitId: actor.isSuperAdmin ? unitId || undefined : undefined,
+    date: date || undefined,
   });
 
   const orders = data?.orders ?? [];
@@ -132,6 +135,32 @@ function AdminOrdersContent() {
               </option>
             ))}
           </Select>
+        </div>
+
+        <div className="flex items-center gap-2 sm:w-auto">
+          <Input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter orders by date"
+            className="sm:w-44"
+          />
+          {date && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDate('');
+                setPage(1);
+              }}
+            >
+              Clear
+            </Button>
+          )}
         </div>
       </div>
 

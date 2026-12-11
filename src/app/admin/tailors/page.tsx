@@ -263,7 +263,6 @@ interface FormState {
   firstName: string;
   lastName: string;
   email: string;
-  password: string;
   employeeId: string;
   skillLevel: string;
   maxDailyCapacity: string;
@@ -287,7 +286,6 @@ function CreateTailorModal({
     firstName: '',
     lastName: '',
     email: '',
-    password: '',
     employeeId: '',
     skillLevel: 'mid',
     maxDailyCapacity: '3',
@@ -305,10 +303,8 @@ function CreateTailorModal({
       errs.phone = 'Use +923001234567 or 03001234567';
     if (form.firstName.trim().length < 2)
       errs.firstName = 'First name must be at least 2 characters';
-    if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      errs.email = 'Valid login email is required';
-    if (!form.password || form.password.length < 6)
-      errs.password = 'Password must be at least 6 characters';
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+      errs.email = 'Invalid email address';
     const cap = Number(form.maxDailyCapacity);
     if (!Number.isInteger(cap) || cap < 1 || cap > 50)
       errs.maxDailyCapacity = 'Capacity must be 1–50';
@@ -320,8 +316,7 @@ function CreateTailorModal({
         phone: cleanedPhone,
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim() || undefined,
-        email: form.email.trim(),
-        password: form.password,
+        email: form.email.trim() || undefined,
         employeeId: form.employeeId.trim() || undefined,
         skillLevel: form.skillLevel as never,
         maxDailyCapacity: cap,
@@ -404,24 +399,13 @@ function CreateTailorModal({
               />
             </Field>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Login Email" error={errors.email} required>
-              <Input
-                type="email"
-                value={form.email}
-                onChange={(e) => set('email', e.target.value)}
-                placeholder="darzi@suidhagaa.com"
-              />
-            </Field>
-            <Field label="Login Password" error={errors.password} required>
-              <Input
-                type="password"
-                value={form.password}
-                onChange={(e) => set('password', e.target.value)}
-                placeholder="Min 6 characters"
-              />
-            </Field>
-          </div>
+          <Field label="Email (optional)" error={errors.email}>
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => set('email', e.target.value)}
+            />
+          </Field>
         </DialogBody>
         <DialogFooter>
           <Button

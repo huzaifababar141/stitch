@@ -32,9 +32,11 @@ import {
   Upload,
   X,
   Edit2,
+  Copy,
+  Landmark,
 } from 'lucide-react';
+import { BANK_TRANSFER_DETAILS } from '@/lib/constants/contact';
 import { Input } from '@/components/ui/input';
-import { MeasurementLabel } from '@/components/common/MeasurementLabel';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -552,6 +554,14 @@ function NewOrderContent() {
   const [discountApplied, setDiscountApplied] = useState(0);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'cod'>(
+    'bank_transfer'
+  );
+  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [attachingStock, setAttachingStock] = useState<boolean>(() =>
+    Boolean(searchParams.get('productId'))
+  );
 
   // Fetch saved profiles and addresses
   useEffect(() => {
@@ -677,6 +687,7 @@ function NewOrderContent() {
     const productIdParam = searchParams.get('productId');
 
     if (productIdParam) {
+      setAttachingStock(true);
       fetch(`/api/products/${productIdParam}`)
         .then((res) => res.json())
         .then((json) => {
@@ -698,13 +709,20 @@ function NewOrderContent() {
               setGarmentType(prod.garmentType);
             }
 
+            const hasValidTier =
+              tierParam === 'basic' ||
+              tierParam === 'standard' ||
+              tierParam === 'luxury';
+            setCurrentStep(hasValidTier ? 3 : 2);
+
             toast({
               title: 'In-House Fabric Selected',
               description: `"${prod.name}" attached to your tailoring order.`,
             });
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setAttachingStock(false));
     }
 
     if (urlParam) {
@@ -757,7 +775,8 @@ function NewOrderContent() {
             });
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setAttachingStock(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -1612,6 +1631,38 @@ function NewOrderContent() {
     }
   };
 
+  const handleUploadPaymentProof = async (file: File) => {
+    setUploadingProof(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload/payment-proof', {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          json.error?.message || 'Could not upload payment receipt.'
+        );
+      }
+      const url = json.data?.url || json.url;
+      setPaymentProofUrl(url);
+      toast({
+        title: 'Receipt Uploaded',
+        description: 'Your bank transfer proof has been attached.',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Upload Failed',
+        description: err?.message || 'Failed to upload payment receipt.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
   // Place Order Handler with full validation
   const handlePlaceOrder = async () => {
     if (!validateStep1()) {
@@ -1632,6 +1683,14 @@ function NewOrderContent() {
     }
     if (!validateStep5()) {
       setCurrentStep(5);
+      return;
+    }
+    if (paymentMethod === 'bank_transfer' && !paymentProofUrl) {
+      toast({
+        title: 'Payment Receipt Required',
+        description: 'Please upload your payment receipt first.',
+        variant: 'destructive',
+      });
       return;
     }
 
@@ -1724,6 +1783,11 @@ function NewOrderContent() {
         garmentType: prismaGarmentType,
         garmentSubtype: garmentType,
         stitchingTier,
+        paymentMethod,
+        paymentProofUrl:
+          paymentMethod === 'bank_transfer'
+            ? paymentProofUrl || undefined
+            : undefined,
         internalNotes: specialInstructions.trim() || undefined,
       };
 
@@ -4493,31 +4557,24 @@ function NewOrderContent() {
                       {manualBrand || 'Unstitched Fabric'}
                     </p>
                     <div className="pt-1 space-y-0.5 text-[10px] text-gray-500">
-                      <p>
-                        <span className="text-gray-400">Fabric: </span>
-                        <span className="font-semibold text-gray-700">
-                          {manualFabric ||
-                            (gender === 'female'
-                              ? 'Lawn Cotton'
-                              : 'Cotton Mix')}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="text-gray-400">Color: </span>
-                        <span className="font-semibold text-gray-700">
-                          {gender === 'female' ? 'Dusty Pink' : 'Light Blue'}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="text-gray-400">Designs: </span>
-                        <span className="font-semibold text-gray-700">
-                          {stitchMode === 'same_as_image'
-                            ? 'Same as Image'
-                            : stitchMode === 'custom'
-                              ? 'Custom'
-                              : 'Pending Choice'}
-                        </span>
-                      </p>
+                      {manualFabric &&
+                        manualFabric.toLowerCase() !== 'other' && (
+                          <p>
+                            <span className="text-gray-400">Fabric: </span>
+                            <span className="font-semibold text-gray-700 capitalize">
+                              {manualFabric}
+                            </span>
+                          </p>
+                        )}
+                      {Array.isArray(parsedProduct?.colorTags) &&
+                        parsedProduct.colorTags.length > 0 && (
+                          <p>
+                            <span className="text-gray-400">Color: </span>
+                            <span className="font-semibold text-gray-700">
+                              {parsedProduct.colorTags.join(', ')}
+                            </span>
+                          </p>
+                        )}
                     </div>
                   </div>
                 </div>
@@ -5829,18 +5886,11 @@ function NewOrderContent() {
                               className="space-y-1 sm:space-y-1.5"
                             >
                               <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
-                                <MeasurementLabel
-                                  label={field.name}
-                                  fieldKey={field.id}
-                                  suffix={
-                                    <>
-                                      <span className="text-[11px] font-semibold text-gray-500">
-                                        ({unit === 'inches' ? 'in' : 'cm'})
-                                      </span>
-                                      <span className="text-[#7E153A]">*</span>
-                                    </>
-                                  }
-                                />
+                                <span>
+                                  {field.name} (
+                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
+                                  <span className="text-[#7E153A]">*</span>
+                                </span>
                               </label>
                               <Input
                                 type="number"
@@ -5947,18 +5997,11 @@ function NewOrderContent() {
                               className="space-y-1 sm:space-y-1.5"
                             >
                               <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
-                                <MeasurementLabel
-                                  label={field.name}
-                                  fieldKey={field.id}
-                                  suffix={
-                                    <>
-                                      <span className="text-[11px] font-semibold text-gray-500">
-                                        ({unit === 'inches' ? 'in' : 'cm'})
-                                      </span>
-                                      <span className="text-[#7E153A]">*</span>
-                                    </>
-                                  }
-                                />
+                                <span>
+                                  {field.name} (
+                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
+                                  <span className="text-[#7E153A]">*</span>
+                                </span>
                               </label>
                               <Input
                                 type="number"
@@ -6681,14 +6724,153 @@ function NewOrderContent() {
                   </div>
                 </div>
 
-                <div className="bg-red-50/50 p-3.5 rounded-2xl border border-red-100 text-[11px] text-gray-600 space-y-1">
-                  <p className="font-bold text-[#7E153A]">
-                    Doorstep Quality Inspection Included
-                  </p>
-                  <p>
-                    Each stitch is verified by our QC inspector before express
-                    courier dispatch.
-                  </p>
+                {/* Payment Method & Bank Transfer Receipt */}
+                <div className="space-y-3 pt-2 border-t border-gray-100">
+                  <span className="text-xs font-extrabold text-gray-900 block">
+                    Payment Method
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('bank_transfer')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        paymentMethod === 'bank_transfer'
+                          ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                        <Landmark size={13} className="text-[#7E153A]" /> Bank
+                        Transfer
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Meezan Bank
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('cod')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        paymentMethod === 'cod'
+                          ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <span className="text-xs font-bold text-gray-900 block">
+                        Cash on Delivery
+                      </span>
+                      <span className="text-[10px] text-gray-500 block mt-0.5">
+                        Pay on doorstep
+                      </span>
+                    </button>
+                  </div>
+
+                  {paymentMethod === 'bank_transfer' && (
+                    <div className="rounded-2xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-gray-700">
+                          <span className="text-gray-500">Bank Name:</span>
+                          <span className="font-bold text-[#7E153A]">
+                            {BANK_TRANSFER_DETAILS.bankName}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-gray-700">
+                          <span className="text-gray-500">Account Title:</span>
+                          <span className="font-bold">
+                            {BANK_TRANSFER_DETAILS.accountTitle}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-gray-700">
+                          <span className="text-gray-500">Account No:</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-gray-900">
+                              {BANK_TRANSFER_DETAILS.accountNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(
+                                  BANK_TRANSFER_DETAILS.accountNumber
+                                );
+                                toast({
+                                  title: 'Copied',
+                                  description:
+                                    'Meezan Bank account number copied.',
+                                });
+                              }}
+                              className="p-1 rounded-md hover:bg-red-100 text-[#7E153A] cursor-pointer"
+                              title="Copy account number"
+                            >
+                              <Copy size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-red-100/80 space-y-2">
+                        <label className="text-[11px] font-bold text-gray-800 block">
+                          Upload Payment Receipt / Screenshot{' '}
+                          <span className="text-[#7E153A]">*</span>
+                        </label>
+                        {paymentProofUrl ? (
+                          <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-emerald-200">
+                            <img
+                              src={paymentProofUrl}
+                              alt="Payment Receipt"
+                              className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-bold text-emerald-700">
+                                Receipt Uploaded
+                              </p>
+                              <p className="text-[10px] text-gray-500">
+                                Super Admin will verify before stitching.
+                              </p>
+                            </div>
+                            <label className="text-[11px] font-bold text-[#7E153A] hover:underline cursor-pointer shrink-0">
+                              Change
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                disabled={uploadingProof}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadPaymentProof(f);
+                                  e.currentTarget.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+                        ) : (
+                          <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-red-200 bg-white hover:border-[#7E153A] text-xs font-bold text-[#7E153A] cursor-pointer transition-colors">
+                            {uploadingProof ? (
+                              <>
+                                <Loader2 size={14} className="animate-spin" />
+                                Uploading Receipt...
+                              </>
+                            ) : (
+                              <>
+                                <Upload size={14} />
+                                Upload Payment Screenshot (JPG / PNG)
+                              </>
+                            )}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              disabled={uploadingProof}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleUploadPaymentProof(f);
+                                e.currentTarget.value = '';
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -6713,6 +6895,23 @@ function NewOrderContent() {
       </div>
 
       {/* Reference Modals */}
+      <Dialog open={attachingStock} onOpenChange={() => {}}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader className="items-center text-center space-y-3 py-2">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center">
+              <Loader2 size={24} className="animate-spin" />
+            </div>
+            <DialogTitle className="text-base font-extrabold text-gray-900">
+              Attaching Item to Your Order
+            </DialogTitle>
+            <DialogDescription className="text-xs text-gray-500">
+              Loading selected fabric details and preparing your tailoring
+              steps...
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+
       <FetchingDetailsModal
         isOpen={isFetchingModalOpen}
         url={productUrl}

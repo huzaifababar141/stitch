@@ -115,12 +115,12 @@ export default function HelpSupportPage() {
             </div>
           </div>
           <a
-            href="https://wa.me/923000000000"
+            href="https://wa.me/923210225522"
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>+92 300 0000000</span>
+            <span>+92 321 0225522</span>
             <ExternalLink size={12} />
           </a>
         </div>

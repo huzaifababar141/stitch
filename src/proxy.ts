@@ -100,11 +100,6 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    // Tailor routes
-    if (url.startsWith('/tailor') && role !== 'tailor' && !isAdmin) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
-    }
-
     // Delivery routes
     if (url.startsWith('/delivery') && role !== 'delivery_agent' && !isAdmin) {
       return NextResponse.redirect(new URL('/dashboard', request.url));

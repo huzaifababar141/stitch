@@ -90,6 +90,7 @@ export default function AdminOrderDetailPage() {
   const isSuperAdmin = actor.isSuperAdmin;
 
   const { data: order, isLoading, isError } = useOrder(id);
+  const updateStatus = useOverrideStatus(id);
   const [modal, setModal] = useState<ModalKind | null>(null);
 
   if (isLoading) return <OrderDetailSkeleton />;
@@ -461,9 +462,13 @@ export default function AdminOrderDetailPage() {
                 Payments
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
               {order.payments.length === 0 ? (
-                <p className="text-sm text-gray-400">No payments recorded.</p>
+                <p className="text-sm text-gray-400">
+                  {order.isCod
+                    ? 'Cash on Delivery (COD)'
+                    : 'No payments recorded.'}
+                </p>
               ) : (
                 <div className="space-y-2">
                   {order.payments.map((p) => (
@@ -490,6 +495,47 @@ export default function AdminOrderDetailPage() {
                   ))}
                 </div>
               )}
+
+              {(() => {
+                const proofUrl =
+                  ((order as any).metadata?.paymentProofUrl as
+                    string | undefined) ||
+                  ((order.payments?.[0] as any)?.gatewayResponse?.proofUrl as
+                    string | undefined);
+                if (!proofUrl) return null;
+                return (
+                  <div className="space-y-2 border-t border-gray-100 pt-3">
+                    <span className="text-xs font-semibold text-gray-500 block">
+                      Bank Transfer Receipt
+                    </span>
+                    <a
+                      href={proofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] transition-colors bg-gray-50"
+                    >
+                      <img
+                        src={proofUrl}
+                        alt="Bank transfer payment receipt"
+                        className="w-full max-h-56 object-contain"
+                      />
+                    </a>
+                    {isSuperAdmin && order.status === 'pending_payment' && (
+                      <Button
+                        size="sm"
+                        disabled={updateStatus.isPending}
+                        onClick={() => updateStatus.mutate('payment_confirmed')}
+                        className="w-full bg-emerald-700 hover:bg-emerald-800 text-white"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                        {updateStatus.isPending
+                          ? 'Confirming...'
+                          : 'Verify Receipt & Confirm Payment'}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 
