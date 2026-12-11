@@ -27,7 +27,7 @@ export async function executeTier2Fetch(
     };
   }
 
-  const timeoutMs = options?.timeoutMs || 4000;
+  const timeoutMs = options?.timeoutMs || 8000;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 

@@ -37,9 +37,85 @@ export async function executeTier1Shopify(
   }
 
   const handle = productMatch[1].replace(/\.(json|js)$/i, '');
-  const jsonUrl = `${url.origin}/products/${handle}.json`;
+  // Skip Shopify JSON probe for non-Shopify .html product URLs (e.g. SFCC Sapphire / Magento)
+  if (/\.html?$/i.test(handle)) {
+    return {
+      success: false,
+      tier: 1,
+      error: 'URL ends in .html (non-Shopify storefront)',
+    };
+  }
 
+  const jsonUrl = `${url.origin}/products/${handle}.json`;
   const timeoutMs = options?.timeoutMs || 6000;
+
+  const tryPredictiveSearchFallback = async (
+    reason: string
+  ): Promise<TierResult> => {
+    const suggestUrl = `${url.origin}/search/suggest.json?q=${encodeURIComponent(handle)}&resources[type]=product&resources[limit]=5`;
+    const sc = new AbortController();
+    const sid = setTimeout(() => sc.abort(), timeoutMs);
+    try {
+      logger.info(
+        `[Scraper Tier 1] Falling back to Shopify Predictive Search: ${suggestUrl}`
+      );
+      const sRes = await fetch(suggestUrl, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'SuiDhagaa/1.0 (+https://suidhagaa.com)',
+        },
+        signal: sc.signal,
+      });
+      clearTimeout(sid);
+      if (!sRes.ok) {
+        return { success: false, tier: 1, error: reason };
+      }
+      const sCt = sRes.headers.get('content-type') || '';
+      if (!sCt.includes('application/json')) {
+        return { success: false, tier: 1, error: reason };
+      }
+      const sJson = await sRes.json();
+      const candidates = sJson?.resources?.results?.products;
+      if (!Array.isArray(candidates) || candidates.length === 0) {
+        return { success: false, tier: 1, error: reason };
+      }
+      const matched =
+        candidates.find(
+          (item: any) =>
+            String(item?.handle || '').toLowerCase() === handle.toLowerCase()
+        ) || null;
+      if (!matched) {
+        return { success: false, tier: 1, error: reason };
+      }
+      const syntheticProduct = {
+        id: matched.id,
+        title: matched.title,
+        body_html: matched.body || '',
+        vendor: matched.vendor || '',
+        product_type: matched.type || '',
+        handle: matched.handle || handle,
+        tags: matched.tags || [],
+        variants: [
+          {
+            id: url.searchParams.get('variant') || matched.id,
+            price:
+              matched.price ??
+              matched.price_min ??
+              matched.compare_at_price_min,
+            compare_at_price: matched.compare_at_price_min,
+          },
+        ],
+        images: [matched.featured_image?.url, matched.image]
+          .filter(Boolean)
+          .map((src: string) => ({ src })),
+      };
+      return processShopifyJson({ product: syntheticProduct }, url);
+    } catch {
+      clearTimeout(sid);
+      return { success: false, tier: 1, error: reason };
+    }
+  };
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -52,6 +128,11 @@ export async function executeTier1Shopify(
     clearTimeout(timeoutId);
 
     if (!res.ok) {
+      if (res.status === 429 || res.status === 403) {
+        return tryPredictiveSearchFallback(
+          `Shopify endpoint returned HTTP ${res.status}`
+        );
+      }
       return {
         success: false,
         tier: 1,
@@ -80,11 +161,9 @@ export async function executeTier1Shopify(
     return processShopifyJson(json, url);
   } catch (err: any) {
     clearTimeout(timeoutId);
-    return {
-      success: false,
-      tier: 1,
-      error: `Tier 1 Shopify error: ${err.message || String(err)}`,
-    };
+    return tryPredictiveSearchFallback(
+      `Tier 1 Shopify error: ${err.message || String(err)}`
+    );
   }
 }
 
