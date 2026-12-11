@@ -562,7 +562,7 @@ describe('Pakistani E-Commerce Product Scraper & Link Parser Suite', () => {
 
       expect(product.fallbackTier).toBe(1);
       expect(product.title).toBe('Embroidered Shirt Shalwar Shawl - 0083');
-      expect(product.brand).toBe('ZELLBURY WOMEN');
+      expect(product.brand).toBe('Zellbury');
       expect(product.priceOriginal).toBe(4990);
       expect(product.gender).toBe('female');
       expect(product.garmentType).toBe('full_suit');
@@ -570,6 +570,24 @@ describe('Pakistani E-Commerce Product Scraper & Link Parser Suite', () => {
       expect(product.images[0]).toContain('WUWQ1E30083_-_8.png');
       expect(product.images).toHaveLength(2);
       expect(product.parseMetadata?.selectedVariantId).toBe('47247684337711');
+
+      // Known Pakistani stores that put collection/season names in Shopify's vendor field still display canonical brand
+      const baroque = await extractProductDetails(
+        'https://baroque.pk/products/embroidered-lawn-uf-4401',
+        {
+          mockJson: {
+            product: {
+              title: 'EMBROIDERED LAWN UF-4401',
+              vendor: 'UNSTITCHED',
+              variants: [{ id: 1, price: '6265.00' }],
+              images: [
+                { src: 'https://cdn.shopify.com/s/files/1/uf-4401.jpg' },
+              ],
+            },
+          },
+        }
+      );
+      expect(baroque.brand).toBe('Baroque');
     });
   });
 });

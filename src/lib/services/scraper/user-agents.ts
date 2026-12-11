@@ -165,7 +165,7 @@ export function normalizeUrlString(urlStr: string): string {
   }
 }
 
-export function brandFromHostname(hostname: string): string {
+export function knownBrandFromHostname(hostname: string): string | null {
   const cleanHost = hostname.replace(/^www\./, '').toLowerCase();
   if (BRAND_HOSTNAMES[cleanHost]) {
     return BRAND_HOSTNAMES[cleanHost];
@@ -175,8 +175,15 @@ export function brandFromHostname(hostname: string): string {
       return brand;
     }
   }
+  return null;
+}
+
+export function brandFromHostname(hostname: string): string {
+  const known = knownBrandFromHostname(hostname);
+  if (known) return known;
 
   // Fallback: capitalize main domain label
+  const cleanHost = hostname.replace(/^www\./, '').toLowerCase();
   const firstPart = cleanHost.split('.')[0] || 'Designer Brand';
   return firstPart.charAt(0).toUpperCase() + firstPart.slice(1);
 }

@@ -4,6 +4,7 @@ import { ExtractionOptions, ScrapedProduct, TierResult } from '../types';
 import {
   JSON_HEADERS,
   brandFromHostname,
+  knownBrandFromHostname,
   normalizeUrlString,
 } from '../user-agents';
 import { normalizePkrPrice } from '../price-normalizer';
@@ -94,7 +95,12 @@ export function processShopifyJson(json: any, url: URL): TierResult {
   }
 
   const title = (p.title || '').trim();
-  const brand = (p.vendor || brandFromHostname(url.hostname)).trim();
+  const rawVendor = typeof p.vendor === 'string' ? p.vendor.trim() : '';
+  const brand = (
+    knownBrandFromHostname(url.hostname) ||
+    rawVendor ||
+    brandFromHostname(url.hostname)
+  ).trim();
 
   // Price & Variant Selection (match ?variant=<id> in URL if provided)
   const variants = Array.isArray(p.variants) ? p.variants : [];
@@ -148,7 +154,7 @@ export function processShopifyJson(json: any, url: URL): TierResult {
 
   const genderResult = detectGenderAndGarment({
     title,
-    brand,
+    brand: rawVendor || brand,
     tags,
     category,
     url: url.toString(),
