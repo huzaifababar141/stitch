@@ -10,6 +10,8 @@ import {
   extractProductDetails,
 } from '@/lib/services/link-parser.service';
 
+export const preferredRegion = 'sin1';
+
 const parseProductSchema = z.object({
   url: z.string().url('Must be a valid URL'),
   shopifyProduct: z
