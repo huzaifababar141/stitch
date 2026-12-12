@@ -694,5 +694,33 @@ describe('Pakistani E-Commerce Product Scraper & Link Parser Suite', () => {
         'https://houseofzari.example/cdn/hz-100.jpg',
       ]);
     });
+
+    it('detects women floral cambric kurta as female and deduplicates Demandware /dw/image/v2 paths', async () => {
+      const html = `
+        <html>
+          <head>
+            <meta property="og:title" content="Floral V-Neck Kurta" />
+            <meta property="og:description" content="Embroidered | Cambric" />
+            <meta property="product:price:amount" content="3000.00" />
+          </head>
+          <body>
+            <div class="pdp-images">
+              <img src="https://pk.khaadi.com/on/demandware.static/-/Sites-khaadi-master-catalog/default/dw2491a3f7/images/hi-res/1-26-322-a-b1_multi_1.jpg" />
+              <img src="https://pk.khaadi.com/dw/image/v2/BJTG_PRD/on/demandware.static/-/Sites-khaadi-master-catalog/default/dw2491a3f7/images/hi-res/1-26-322-a-b1_multi_1.jpg?sw=400&sh=600" />
+              <img src="https://pk.khaadi.com/on/demandware.static/-/Sites-khaadi-master-catalog/default/dwb93ae988/images/hi-res/1-26-322-a-b1_multi_2.jpg" />
+            </div>
+          </body>
+        </html>
+      `;
+      const product = await extractProductDetails(
+        'https://pk.khaadi.com/floral-v-neck-kurta/1-26-322-A-B1-VG_MULTI.html',
+        { html }
+      );
+      expect(product.brand).toBe('Khaadi');
+      expect(product.priceOriginal).toBe(3000);
+      expect(product.gender).toBe('female');
+      expect(product.fabricMaterial).toBe('cambric');
+      expect(product.images).toHaveLength(2);
+    });
   });
 });

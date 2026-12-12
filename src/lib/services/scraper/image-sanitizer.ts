@@ -191,9 +191,10 @@ export function sanitizeAndUpgradeImages(
       upgradedUrl = upgradeDemandwareImageUrl(upgradedUrl);
     }
 
-    // Canonical key for deduplication (strip transient cache-buster query params like ?v=...)
+    // Canonical key for deduplication (strip transient cache-buster query params and Demandware /dw/image/v2/<site> resize prefix)
     const dedupKey = upgradedUrl
       .split('?')[0]
+      .replace(/\/dw\/image\/v2\/[^/]+(?=\/on\/demandware\.static\/)/i, '')
       .replace(/_[0-9]+x[0-9]*\./, '.')
       .toLowerCase();
 
