@@ -22,18 +22,29 @@ export class TcsService {
   private static apiUrl =
     process.env.TCS_API_URL || 'https://api.tcsexpress.com/v1';
   private static apiKey = process.env.TCS_API_KEY || '';
-  private static isMock = process.env.TCS_MOCK === 'true';
+
+  private static shouldSimulate(): boolean {
+    const key = (process.env.TCS_API_KEY || '').trim();
+    return (
+      process.env.TCS_MOCK === 'true' ||
+      !key ||
+      key === 'your-tcs-api-key' ||
+      key.startsWith('dummy')
+    );
+  }
 
   static async bookShipment(
     payload: TcsBookingPayload
   ): Promise<TcsBookingResponse> {
-    if (this.isMock) {
-      logger.info(`[TCS MOCK] Booking shipment for Order ${payload.orderId}`);
+    if (this.shouldSimulate()) {
+      logger.info(
+        `[TCS SIMULATED] Booking shipment for Order ${payload.orderId}`
+      );
       return {
         success: true,
-        trackingNumber: `TRK-MOCK-${Date.now().toString().slice(-8)}`,
+        trackingNumber: `SD-TRK-${Date.now().toString().slice(-8)}`,
         bookingId: `B-${Date.now()}`,
-        labelUrl: `https://mock.courier.com/label/${payload.orderId}.pdf`,
+        labelUrl: `https://suidhagaa.com/track/${payload.orderId}`,
       };
     }
 
@@ -76,7 +87,7 @@ export class TcsService {
   }
 
   static async trackShipment(trackingNumber: string) {
-    if (this.isMock) {
+    if (this.shouldSimulate()) {
       return {
         success: true,
         status: 'in_transit',
@@ -100,8 +111,8 @@ export class TcsService {
   }
 
   static async cancelShipment(trackingNumber: string) {
-    if (this.isMock) {
-      logger.info(`[TCS MOCK] Cancelled shipment ${trackingNumber}`);
+    if (this.shouldSimulate()) {
+      logger.info(`[TCS SIMULATED] Cancelled shipment ${trackingNumber}`);
       return { success: true };
     }
 

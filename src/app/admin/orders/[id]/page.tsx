@@ -516,11 +516,16 @@ export default function AdminOrderDetailPage() {
               )}
 
               {(() => {
-                const proofUrl =
+                const rawProofUrl =
                   ((order as any).metadata?.paymentProofUrl as
                     string | undefined) ||
                   ((order.payments?.[0] as any)?.gatewayResponse?.proofUrl as
                     string | undefined);
+                const proofUrl =
+                  typeof rawProofUrl === 'string' &&
+                  /^(https?:\/\/|\/uploads\/)/i.test(rawProofUrl)
+                    ? rawProofUrl
+                    : null;
                 if (!proofUrl) return null;
                 return (
                   <div className="space-y-2 border-t border-gray-100 pt-3">

@@ -172,18 +172,40 @@ export async function notifyOrderCreated(
 
     // 2a. Customer Order Confirmation Receipt (always sent — mandatory transactional receipt)
     if (order.customer.email) {
+      const metaObj = (order.metadata as Record<string, unknown>) || {};
+      const snapObj = (order.productSnapshot as Record<string, unknown>) || {};
+      const fabricFee =
+        typeof metaObj.fabricPrice === 'number'
+          ? metaObj.fabricPrice
+          : snapObj.isInHouseStock && snapObj.priceOriginal
+            ? Number(snapObj.priceOriginal)
+            : 0;
+      const tierRaw =
+        typeof styleSnap.stitchingTier === 'string'
+          ? styleSnap.stitchingTier.toLowerCase()
+          : 'standard';
+      const turnaroundLabel =
+        tierRaw === 'luxury'
+          ? '5 working days'
+          : tierRaw === 'basic'
+            ? '7–10 working days'
+            : '6–8 working days';
+
       const receipt = orderConfirmationEmail({
         orderNumber: order.orderNumber,
         customerName,
         garmentLabel,
         productName: order.product?.name ?? null,
         styleSummary: styleSummary || null,
+        fabricFee,
         stitchingFee: Number(order.stitchingFee),
+        addonFee: Number(order.addonFee || 0),
         deliveryFee: Number(order.deliveryFee),
         discountAmount: Number(order.discountAmount || 0),
         totalAmount: Number(order.totalAmount),
         paymentMethod: 'Bank Transfer (Meezan Bank)',
         deliveryAddress: addressLine,
+        turnaroundLabel,
       });
 
       tasks.push(

@@ -175,6 +175,43 @@ export function extractOwnedDesignReferenceKey(
   return { key, isLocalFallback };
 }
 
+export function extractOwnedPaymentProofKey(
+  userId: string,
+  url: string,
+  customPublicUrl: string = r2PublicUrl
+): { key: string; isLocalFallback: boolean } | null {
+  const sanitizedUserId = userId.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!sanitizedUserId || typeof url !== 'string') return null;
+
+  const normalizedPublic = customPublicUrl.replace(/\/$/, '');
+  const r2Prefix = `${normalizedPublic}/`;
+  const localPrefix = '/uploads/';
+
+  let key = '';
+  let isLocalFallback = false;
+
+  if (url.startsWith(r2Prefix)) {
+    key = url.slice(r2Prefix.length);
+  } else if (url.startsWith(localPrefix)) {
+    key = url.slice(localPrefix.length);
+    isLocalFallback = true;
+  } else {
+    return null;
+  }
+
+  if (key.includes('..')) return null;
+
+  const expectedPrefix = `payment-proofs/${sanitizedUserId}/`;
+  if (!key.startsWith(expectedPrefix)) return null;
+
+  const fileName = key.slice(expectedPrefix.length);
+  if (!/^\d+_[a-f0-9-]{8,36}\.(jpg|png|webp)$/i.test(fileName)) {
+    return null;
+  }
+
+  return { key, isLocalFallback };
+}
+
 export async function deleteDesignReferencesForUser(
   userId: string,
   urls: string[]

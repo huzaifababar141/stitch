@@ -18,6 +18,10 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+} from '@/lib/constants/contact';
 
 function WhatsAppIcon({
   size = 20,
@@ -87,7 +91,7 @@ export default function HelpSupportPage() {
         </div>
 
         <a
-          href="https://wa.me/923000000000?text=Hi%20Sui%20Dhagaa%20Support%2C%20I%20need%20assistance%20with%20my%20order"
+          href={`${SUPPORT_WHATSAPP_URL}?text=Hi%20Sui%20Dhagaa%20Support%2C%20I%20need%20assistance%20with%20my%20order`}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full sm:w-auto shrink-0"
@@ -115,12 +119,12 @@ export default function HelpSupportPage() {
             </div>
           </div>
           <a
-            href="https://wa.me/923210225522"
+            href={SUPPORT_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>+92 321 0225522</span>
+            <span>{SUPPORT_PHONE_DISPLAY}</span>
             <ExternalLink size={12} />
           </a>
         </div>

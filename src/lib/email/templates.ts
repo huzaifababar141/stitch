@@ -353,18 +353,23 @@ export function orderConfirmationEmail(params: {
   garmentLabel: string;
   productName?: string | null;
   styleSummary?: string | null;
+  fabricFee?: number;
   stitchingFee: number;
+  addonFee?: number;
   deliveryFee: number;
   discountAmount?: number;
   totalAmount: number;
   paymentMethod?: string;
   deliveryAddress?: string | null;
+  turnaroundLabel?: string;
 }): RenderedEmail {
   const siteUrl = getSiteUrl();
   const firstName = params.customerName.trim().split(/\s+/)[0] || 'Customer';
   const trackUrl = `${siteUrl}/track/${encodeURIComponent(params.orderNumber)}`;
   const paymentLabel = params.paymentMethod || 'Bank Transfer';
+  const turnaroundText = params.turnaroundLabel || '6–8 working days';
 
+  const hasFabricFee = Boolean(params.fabricFee && params.fabricFee > 0);
   const primaryTitle = params.productName || params.garmentLabel;
   const subDetail = [
     params.productName ? params.garmentLabel : null,
@@ -372,6 +377,33 @@ export function orderConfirmationEmail(params: {
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const fabricRow = hasFabricFee
+    ? `
+      <tr>
+        <td class="em-border" style="padding: 14px 0; border-bottom: 1px solid #ECE7E0; vertical-align: top;">
+          <div class="em-ink" style="font-size: 13.5px; font-weight: 500; color: #141416;">${escapeHtml(primaryTitle)} (In-House Fabric)</div>
+        </td>
+        <td align="right" class="em-ink em-border" style="padding: 14px 0; border-bottom: 1px solid #ECE7E0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 500; color: #141416; white-space: nowrap; vertical-align: top;">
+          ${formatPkr(params.fabricFee!)}
+        </td>
+      </tr>
+    `
+    : '';
+
+  const addonRow =
+    params.addonFee && params.addonFee > 0
+      ? `
+        <tr>
+          <td class="em-ink-secondary em-border" style="padding: 12px 0; border-bottom: 1px solid #ECE7E0; font-size: 13.5px; color: #52525B;">
+            Stitching Add-Ons
+          </td>
+          <td align="right" class="em-ink-secondary em-border" style="padding: 12px 0; border-bottom: 1px solid #ECE7E0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; color: #52525B; white-space: nowrap;">
+            ${formatPkr(params.addonFee)}
+          </td>
+        </tr>
+      `
+      : '';
 
   const discountRow =
     params.discountAmount && params.discountAmount > 0
@@ -404,13 +436,20 @@ export function orderConfirmationEmail(params: {
               Estimated Dispatch
             </div>
             <div class="em-ink-secondary" style="font-size: 13px; line-height: 1.6; color: #52525B;">
-              5–7 working days<br/>7-day complimentary alteration
+              ${escapeHtml(turnaroundText)}<br/>7-day complimentary alteration
             </div>
           </td>
         </tr>
       </table>
     `
     : '';
+
+  const stitchingTitle = hasFabricFee
+    ? `Custom Tailoring — ${params.garmentLabel}`
+    : primaryTitle;
+  const stitchingSubDetail = hasFabricFee
+    ? params.styleSummary || ''
+    : subDetail;
 
   const ledgerHtml = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
@@ -422,12 +461,13 @@ export function orderConfirmationEmail(params: {
           Amount
         </th>
       </tr>
+      ${fabricRow}
       <tr>
         <td class="em-border" style="padding: 14px 0; border-bottom: 1px solid #ECE7E0; vertical-align: top;">
-          <div class="em-ink" style="font-size: 13.5px; font-weight: 500; color: #141416;">${escapeHtml(primaryTitle)}</div>
+          <div class="em-ink" style="font-size: 13.5px; font-weight: 500; color: #141416;">${escapeHtml(stitchingTitle)}</div>
           ${
-            subDetail
-              ? `<div class="em-ink-muted" style="font-size: 12px; color: #78757A; margin-top: 3px;">${escapeHtml(subDetail)}</div>`
+            stitchingSubDetail
+              ? `<div class="em-ink-muted" style="font-size: 12px; color: #78757A; margin-top: 3px;">${escapeHtml(stitchingSubDetail)}</div>`
               : ''
           }
         </td>
@@ -435,6 +475,7 @@ export function orderConfirmationEmail(params: {
           ${formatPkr(params.stitchingFee)}
         </td>
       </tr>
+      ${addonRow}
       <tr>
         <td class="em-ink-secondary em-border" style="padding: 12px 0; border-bottom: 1px solid #ECE7E0; font-size: 13.5px; color: #52525B;">
           Doorstep Courier Delivery
@@ -469,7 +510,7 @@ export function orderConfirmationEmail(params: {
       footerNote:
         'You received this receipt because an order was placed on your Sui Dhagaa account.',
     }),
-    text: `Order Confirmation — ${params.orderNumber}\n\nThank you for your order, ${firstName}.\n\nItem: ${primaryTitle}${subDetail ? ` (${subDetail})` : ''}\nStitching: ${formatPkr(params.stitchingFee)}\nDelivery: ${formatPkr(params.deliveryFee)}${params.discountAmount ? `\nDiscount: -${formatPkr(params.discountAmount)}` : ''}\nTotal Payable (${paymentLabel}): ${formatPkr(params.totalAmount)}${params.deliveryAddress ? `\nDelivery Address: ${params.deliveryAddress}` : ''}\n\nTrack your order: ${trackUrl}`,
+    text: `Order Confirmation — ${params.orderNumber}\n\nThank you for your order, ${firstName}.\n\nItem: ${primaryTitle}${subDetail ? ` (${subDetail})` : ''}${hasFabricFee ? `\nFabric: ${formatPkr(params.fabricFee!)}` : ''}\nStitching: ${formatPkr(params.stitchingFee)}${params.addonFee && params.addonFee > 0 ? `\nAdd-Ons: ${formatPkr(params.addonFee)}` : ''}\nDelivery: ${formatPkr(params.deliveryFee)}${params.discountAmount ? `\nDiscount: -${formatPkr(params.discountAmount)}` : ''}\nTotal Payable (${paymentLabel}): ${formatPkr(params.totalAmount)}${params.deliveryAddress ? `\nDelivery Address: ${params.deliveryAddress}` : ''}\n\nTrack your order: ${trackUrl}`,
   };
 }
 
