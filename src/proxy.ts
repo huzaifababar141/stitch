@@ -43,6 +43,7 @@ export async function proxy(request: NextRequest) {
   const isApiRoute = url.startsWith('/api/');
   const isPublicRoute =
     url === '/' ||
+    url.startsWith('/reset-password') ||
     url.startsWith('/terms') ||
     url.startsWith('/privacy') ||
     url.startsWith('/stock') ||

@@ -37,12 +37,12 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 2. Fetch delivered orders that haven't been reviewed yet
+    // 2. Fetch completed (dispatched / delivered) orders that haven't been reviewed yet
     const reviewedOrderIds = userReviews.map((r) => r.orderId);
     const unreviewedOrders = await prisma.order.findMany({
       where: {
         customerId: user.id,
-        status: 'delivered',
+        status: { in: ['dispatched', 'delivered'] },
         id: { notIn: reviewedOrderIds },
       },
       select: {

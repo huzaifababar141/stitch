@@ -52,7 +52,18 @@ export const createOrderSchema = z.object({
   couponCode: z.string().optional(),
   internalNotes: z.string().optional(),
   paymentMethod: z.literal('bank_transfer').optional().default('bank_transfer'),
-  paymentProofUrl: z.string().min(1).optional(),
+  paymentProofUrl: z
+    .string()
+    .min(1)
+    .max(2048)
+    .refine(
+      (u) =>
+        u.startsWith('https://') ||
+        u.startsWith('http://') ||
+        u.startsWith('/uploads/'),
+      'Invalid payment receipt URL'
+    )
+    .optional(),
   stitchingTier: z
     .enum(['basic', 'standard', 'premium', 'luxury'])
     .optional()
@@ -63,10 +74,18 @@ export const cancelOrderSchema = z.object({
   reason: z.string().min(5, 'Reason must be at least 5 characters long'),
 });
 
-export const submitFeedbackSchema = z.object({
-  rating: z.number().min(1).max(5),
-  comments: z.string().optional(),
-  fitRating: z.number().min(1).max(5).optional(),
-  fabricQualityRating: z.number().min(1).max(5).optional(),
-  deliveryRating: z.number().min(1).max(5).optional(),
-});
+export const submitFeedbackSchema = z
+  .object({
+    overallRating: z.number().int().min(1).max(5).optional(),
+    rating: z.number().int().min(1).max(5).optional(),
+    fitRating: z.number().int().min(1).max(5).optional(),
+    qualityRating: z.number().int().min(1).max(5).optional(),
+    fabricQualityRating: z.number().int().min(1).max(5).optional(),
+    deliveryRating: z.number().int().min(1).max(5).optional(),
+    measurementRating: z.number().int().min(1).max(5).optional(),
+    comment: z.string().max(2000).optional(),
+    comments: z.string().max(2000).optional(),
+  })
+  .refine((d) => typeof (d.overallRating ?? d.rating) === 'number', {
+    message: 'Overall rating (1-5) is required',
+  });

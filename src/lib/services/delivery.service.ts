@@ -108,6 +108,19 @@ export class DeliveryService {
         },
       });
 
+      if (order.assignedTailorId && order.status === 'in_stitching') {
+        await tx.tailorProfile?.updateMany({
+          where: {
+            userId: order.assignedTailorId,
+            currentActiveOrders: { gt: 0 },
+          },
+          data: {
+            currentActiveOrders: { decrement: 1 },
+            totalOrdersCompleted: { increment: 1 },
+          },
+        });
+      }
+
       return delivery;
     });
 
@@ -185,12 +198,14 @@ export class DeliveryService {
     });
 
     if (status === 'delivered') {
-      await NotificationsService.notifyCustomerOrderStatus({
-        customerId: delivery.order.customerId,
-        orderId,
-        orderNumber: delivery.order.orderNumber,
-        status: 'delivered',
-      });
+      if (delivery.order?.customerId) {
+        await NotificationsService.notifyCustomerOrderStatus({
+          customerId: delivery.order.customerId,
+          orderId,
+          orderNumber: delivery.order.orderNumber,
+          status: 'delivered',
+        });
+      }
       void notifyOrderStatusChanged(orderId, 'delivered');
     }
 

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError } from '@/lib/utils/errors';
-import { requireRole } from '@/lib/utils/auth';
+import { requireSuperAdmin } from '@/lib/utils/auth';
 import { DeliveryService } from '@/lib/services/delivery.service';
 import { DeliveryStatus } from '@prisma/client';
 import { validateBody } from '@/lib/utils/validation';
@@ -17,14 +17,14 @@ export async function PATCH(
   context: { params: Promise<{ orderId: string }> }
 ) {
   try {
-    const user = await requireRole('admin', 'super_admin');
+    const actor = await requireSuperAdmin();
     const { orderId } = await context.params;
     const body = await validateBody(request, statusSchema);
 
     const delivery = await DeliveryService.updateStatus(
       orderId,
       body.status,
-      user.id,
+      actor.id,
       body.notes
     );
 

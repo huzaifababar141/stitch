@@ -12,6 +12,7 @@ import {
 } from '@/lib/constants/pricing';
 import {
   extractOwnedDesignReferenceKey,
+  extractOwnedPaymentProofKey,
   deleteDesignReferencesForUser,
   MAX_DESIGN_PHOTO_COUNT,
 } from '@/lib/storage/r2';
@@ -440,6 +441,11 @@ export async function createOrder(customerId: string, data: any) {
       'Please upload your bank transfer receipt before placing the order.'
     );
   }
+  if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
+    throw AppError.badRequest(
+      'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
+    );
+  }
 
   const orderMetadata: Record<string, unknown> = {
     ...(fabricFee > 0 ? { fabricPrice: fabricFee } : {}),
@@ -565,33 +571,6 @@ export async function createOrder(customerId: string, data: any) {
         },
       },
     });
-  }
-
-  // Trigger tailor assignment background job via Edge Function
-  if (
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-  ) {
-    setTimeout(async () => {
-      try {
-        logger.info(
-          `Triggering assignment edge function for order ${order.id}`
-        );
-        await fetch(
-          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/assign-tailor`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-            },
-            body: JSON.stringify({ orderId: order.id }),
-          }
-        );
-      } catch (e) {
-        logger.error(`Edge function assign-tailor failed for ${order.id}`, e);
-      }
-    }, 0);
   }
 
   // Emit Realtime Event
@@ -734,9 +713,9 @@ export async function submitFeedback(
     throw AppError.notFound('Order not found');
   }
 
-  if (order.status !== 'delivered') {
+  if (!['dispatched', 'delivered'].includes(order.status)) {
     throw AppError.badRequest(
-      'Feedback can only be submitted for delivered orders'
+      'Feedback can only be submitted once your order has been dispatched'
     );
   }
 
@@ -747,11 +726,41 @@ export async function submitFeedback(
     throw AppError.badRequest('Feedback already submitted for this order');
   }
 
+  const resolvedOverall = Number(
+    feedbackData.overallRating ?? feedbackData.rating ?? 5
+  );
+  const resolvedComment =
+    typeof feedbackData.comment === 'string'
+      ? feedbackData.comment.trim() || null
+      : typeof feedbackData.comments === 'string'
+        ? feedbackData.comments.trim() || null
+        : null;
+
   const feedback = await prisma.orderFeedback.create({
     data: {
-      ...feedbackData,
       orderId,
       customerId,
+      tailorId: order.assignedTailorId ?? null,
+      overallRating: resolvedOverall,
+      fitRating:
+        typeof feedbackData.fitRating === 'number'
+          ? feedbackData.fitRating
+          : resolvedOverall,
+      qualityRating:
+        typeof feedbackData.qualityRating === 'number'
+          ? feedbackData.qualityRating
+          : typeof feedbackData.fabricQualityRating === 'number'
+            ? feedbackData.fabricQualityRating
+            : resolvedOverall,
+      deliveryRating:
+        typeof feedbackData.deliveryRating === 'number'
+          ? feedbackData.deliveryRating
+          : null,
+      measurementRating:
+        typeof feedbackData.measurementRating === 'number'
+          ? feedbackData.measurementRating
+          : null,
+      comment: resolvedComment,
     },
   });
 
