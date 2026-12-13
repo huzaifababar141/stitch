@@ -17,12 +17,7 @@ export type OrderStatus =
   | 'refunded';
 
 export type UserRole =
-  | 'customer'
-  | 'admin'
-  | 'tailor'
-  | 'qc_inspector'
-  | 'delivery_agent'
-  | 'super_admin';
+  'customer' | 'admin' | 'tailor' | 'qc_inspector' | 'super_admin';
 
 export type TailorSkillLevel = 'junior' | 'mid' | 'master';
 export type CouponType = 'percentage' | 'fixed_amount' | 'free_delivery';

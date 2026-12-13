@@ -5,6 +5,7 @@ import { DeliveryStatus } from '@prisma/client';
 import { supabaseAdmin } from '../supabase/admin';
 import { logger } from '../utils/logger';
 import { notifyOrderStatusChanged } from '../email/dispatchers';
+import { NotificationsService } from './notifications.service';
 
 export class DeliveryService {
   /**
@@ -25,13 +26,13 @@ export class DeliveryService {
     }
 
     if (
-      order.status !== 'in_stitching' &&
-      order.status !== 'payment_confirmed' &&
-      order.status !== 'qc_approved' &&
-      order.status !== 'stitching_complete'
+      !order.assignedTailorId ||
+      (order.status !== 'in_stitching' &&
+        order.status !== 'qc_approved' &&
+        order.status !== 'stitching_complete')
     ) {
       throw AppError.badRequest(
-        'Order must be In Stitching or Payment Verified before dispatching'
+        'Assign a tailor and move the order to In Stitching before dispatching.'
       );
     }
 
@@ -54,7 +55,7 @@ export class DeliveryService {
       customerAddress: order.deliveryAddress.addressLine1,
       customerCity: order.deliveryAddress.city,
       weight: 1.5,
-      codAmount: order.totalAmount.toNumber(),
+      codAmount: 0,
     });
 
     if (!bookingResult.success) {
@@ -110,6 +111,14 @@ export class DeliveryService {
       return delivery;
     });
 
+    await NotificationsService.notifyCustomerOrderStatus({
+      customerId: order.customerId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      status: 'dispatched',
+      trackingNumber: result.trackingNumber,
+    });
+
     void notifyOrderStatusChanged(order.id, 'dispatched', {
       trackingNumber: result.trackingNumber,
       courierName: result.courierName,
@@ -129,6 +138,11 @@ export class DeliveryService {
   ) {
     const delivery = await prisma.delivery.findUnique({
       where: { orderId },
+      include: {
+        order: {
+          select: { customerId: true, orderNumber: true },
+        },
+      },
     });
 
     if (!delivery) {
@@ -171,6 +185,12 @@ export class DeliveryService {
     });
 
     if (status === 'delivered') {
+      await NotificationsService.notifyCustomerOrderStatus({
+        customerId: delivery.order.customerId,
+        orderId,
+        orderNumber: delivery.order.orderNumber,
+        status: 'delivered',
+      });
       void notifyOrderStatusChanged(orderId, 'delivered');
     }
 
@@ -188,6 +208,11 @@ export class DeliveryService {
   ) {
     const delivery = await prisma.delivery.findUnique({
       where: { orderId },
+      include: {
+        order: {
+          select: { customerId: true, orderNumber: true },
+        },
+      },
     });
 
     if (!delivery) {

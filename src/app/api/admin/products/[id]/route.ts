@@ -93,6 +93,11 @@ export async function PUT(
             },
           }
         : {}),
+      ...(validated.customStitchingPrices === null
+        ? { customStitchingPrices: null }
+        : validated.customStitchingPrices
+          ? { customStitchingPrices: validated.customStitchingPrices }
+          : {}),
     };
 
     const isUnitEdit = !actor.isSuperAdmin;

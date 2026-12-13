@@ -109,3 +109,35 @@ export function formatWorkflowOrderStatus(status: string): string {
   const meta = WORKFLOW_ORDER_STEPS.find((s) => s.value === normalized);
   return meta?.label ?? 'Payment Verification';
 }
+
+export function validateWorkflowStatusTransition(
+  currentStatus: string,
+  nextStatus: WorkflowOrderStatus,
+  hasTailor: boolean
+): { allowed: boolean; reason?: string; shortReason?: string } {
+  if (
+    (nextStatus === 'in_stitching' || nextStatus === 'dispatched') &&
+    !hasTailor
+  ) {
+    return {
+      allowed: false,
+      reason:
+        'Assign a tailor first before moving this order to In Stitching or Dispatched.',
+      shortReason: 'Assign a tailor first',
+    };
+  }
+
+  const currentIdx = getWorkflowStepIndex(currentStatus);
+  const nextIdx = getWorkflowStepIndex(nextStatus);
+
+  if (nextIdx > currentIdx + 1) {
+    return {
+      allowed: false,
+      reason:
+        'Orders must progress in sequence: Payment Verification -> Payment Verified -> In Stitching -> Dispatched.',
+      shortReason: 'Follow status sequence',
+    };
+  }
+
+  return { allowed: true };
+}

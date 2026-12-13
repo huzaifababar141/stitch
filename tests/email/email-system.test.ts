@@ -172,7 +172,6 @@ describe('Sui Dhagaa Email System', () => {
             status: 'dispatched',
             courierName: 'TCS Express',
             trackingNumber: 'TCS-784512093',
-            codAmount: 8450,
             city: 'Lahore',
           }),
       ],

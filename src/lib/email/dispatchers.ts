@@ -182,7 +182,7 @@ export async function notifyOrderCreated(
         deliveryFee: Number(order.deliveryFee),
         discountAmount: Number(order.discountAmount || 0),
         totalAmount: Number(order.totalAmount),
-        paymentMethod: order.isCod ? 'Cash on Delivery' : 'Online Payment',
+        paymentMethod: 'Bank Transfer (Meezan Bank)',
         deliveryAddress: addressLine,
       });
 
@@ -352,7 +352,6 @@ export async function notifyOrderStatusChanged(
       trackingNumber:
         extra?.trackingNumber ?? order.delivery?.trackingNumber ?? null,
       courierName: extra?.courierName ?? order.delivery?.courierName ?? null,
-      codAmount: order.isCod ? Number(order.totalAmount) : null,
       city: order.deliveryAddress?.city ?? null,
     });
 

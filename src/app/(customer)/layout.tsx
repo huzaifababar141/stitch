@@ -13,7 +13,6 @@ import {
   HelpCircle,
   Settings,
   Gift,
-  Bell,
   ShoppingCart,
   LogOut,
   Menu,
@@ -28,6 +27,7 @@ import { useEffect, useState } from 'react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { LogoNeedle } from '@/components/illustrations/LogoNeedle';
 import { SidebarPromoCard } from '@/components/illustrations/SidebarPromoCard';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 export default function CustomerLayout({
   children,
@@ -252,12 +252,7 @@ export default function CustomerLayout({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <button
-              className="relative text-gray-600 hover:text-gray-900 transition-colors p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
-              title="Notifications"
-            >
-              <Bell size={18} />
-            </button>
+            <NotificationBell portal="customer" />
 
             <Link
               href="/orders"

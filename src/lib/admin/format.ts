@@ -86,7 +86,6 @@ const ROLE_META: Record<string, { label: string; variant: BadgeVariant }> = {
   admin: { label: 'Admin', variant: 'default' },
   tailor: { label: 'Tailor', variant: 'info' },
   qc_inspector: { label: 'QC Inspector', variant: 'warning' },
-  delivery_agent: { label: 'Delivery Agent', variant: 'info' },
   super_admin: { label: 'Super Admin', variant: 'default' },
 };
 
@@ -102,7 +101,6 @@ export const USER_ROLES = [
   'customer',
   'admin',
   'tailor',
-  'delivery_agent',
   'super_admin',
 ] as const;
 

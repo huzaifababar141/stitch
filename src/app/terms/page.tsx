@@ -255,10 +255,9 @@ export default function TermsOfServicePage() {
                   (piping, laces, custom lining, canvas structuring).
                 </li>
                 <li>
-                  <strong>Payment Methods:</strong> We accept online
-                  debit/credit cards, direct bank wire transfer, JazzCash,
-                  Easypaisa, and Cash on Delivery (COD) for eligible order
-                  brackets within covered postal zones.
+                  <strong>Payment Methods:</strong> We accept direct Bank
+                  Transfer (Meezan Bank) with verified payment receipt upload at
+                  checkout.
                 </li>
                 <li>
                   <strong>Order Confirmation:</strong> An order is deemed

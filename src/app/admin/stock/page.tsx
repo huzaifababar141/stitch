@@ -39,6 +39,10 @@ import {
   MEN_GARMENTS,
   ALL_CATEGORIES,
 } from '@/lib/constants/stock-garments';
+import {
+  extractCustomStitchingPrices,
+  getStitchingTiers,
+} from '@/lib/constants/pricing';
 
 interface ProductItem {
   id: string;
@@ -69,6 +73,11 @@ interface ProductItem {
     sku?: string;
     season?: string;
     rejectionNote?: string;
+    customStitchingPrices?: {
+      basic?: number;
+      standard?: number;
+      luxury?: number;
+    } | null;
     specifications?: {
       shirtFabric?: string;
       dupattaFabric?: string;
@@ -154,6 +163,14 @@ function AdminStockContent() {
     'Dyed Cambric Cotton 2.5 Meters'
   );
   const [formInStock, setFormInStock] = useState(true);
+  const [formStitchingPriceMode, setFormStitchingPriceMode] = useState<
+    'default' | 'custom'
+  >('default');
+  const [formCustomBasic, setFormCustomBasic] = useState<number | ''>(2099);
+  const [formCustomStandard, setFormCustomStandard] = useState<number | ''>(
+    2500
+  );
+  const [formCustomLuxury, setFormCustomLuxury] = useState<number | ''>(3000);
 
   const fetchSeqRef = useRef(0);
 
@@ -304,6 +321,10 @@ function AdminStockContent() {
     setFormDupattaFabric('Printed Chiffon 2.5 Meters');
     setFormTrouserFabric('Dyed Cambric Cotton 2.5 Meters');
     setFormInStock(true);
+    setFormStitchingPriceMode('default');
+    setFormCustomBasic('');
+    setFormCustomStandard('');
+    setFormCustomLuxury('');
     setIsModalOpen(true);
   };
 
@@ -315,10 +336,11 @@ function AdminStockContent() {
     setFormDescription(p.description || '');
     setFormImages(Array.isArray(p.images) ? (p.images as string[]) : []);
     setFormPrice(Number(p.priceOriginal || 0));
-    setFormGender((p.parseMetadata?.gender as any) || 'female');
-    setFormGarmentSubtype(
-      p.parseMetadata?.garmentSubtype || p.garmentType || 'full_suit'
-    );
+    const resolvedGender = (p.parseMetadata?.gender as any) || 'female';
+    const resolvedSubtype =
+      p.parseMetadata?.garmentSubtype || p.garmentType || 'full_suit';
+    setFormGender(resolvedGender);
+    setFormGarmentSubtype(resolvedSubtype);
     setFormFabricType(p.fabricType || 'lawn');
     setFormPiecesCount(p.parseMetadata?.piecesCount || '3 Piece');
     setFormStockQty(p.parseMetadata?.stockQuantity ?? 10);
@@ -328,6 +350,41 @@ function AdminStockContent() {
     setFormDupattaFabric(p.parseMetadata?.specifications?.dupattaFabric || '');
     setFormTrouserFabric(p.parseMetadata?.specifications?.trouserFabric || '');
     setFormInStock(p.isActive && p.parseMetadata?.inStock !== false);
+
+    const existingCustom = extractCustomStitchingPrices(p.parseMetadata);
+    const defaultTiers = getStitchingTiers(
+      resolvedGender === 'male' ? 'male' : 'female',
+      resolvedSubtype
+    );
+    if (existingCustom) {
+      setFormStitchingPriceMode('custom');
+      setFormCustomBasic(
+        existingCustom.basic ??
+          defaultTiers.find((t) => t.key === 'basic')?.price ??
+          0
+      );
+      setFormCustomStandard(
+        existingCustom.standard ??
+          defaultTiers.find((t) => t.key === 'standard')?.price ??
+          0
+      );
+      setFormCustomLuxury(
+        existingCustom.luxury ??
+          defaultTiers.find((t) => t.key === 'luxury')?.price ??
+          0
+      );
+    } else {
+      setFormStitchingPriceMode('default');
+      setFormCustomBasic(
+        defaultTiers.find((t) => t.key === 'basic')?.price ?? 2099
+      );
+      setFormCustomStandard(
+        defaultTiers.find((t) => t.key === 'standard')?.price ?? 2500
+      );
+      setFormCustomLuxury(
+        defaultTiers.find((t) => t.key === 'luxury')?.price ?? 3000
+      );
+    }
     setIsModalOpen(true);
   };
 
@@ -372,6 +429,23 @@ function AdminStockContent() {
       });
       return;
     }
+    if (
+      formStitchingPriceMode === 'custom' &&
+      (formCustomBasic === '' ||
+        formCustomStandard === '' ||
+        formCustomLuxury === '' ||
+        Number(formCustomBasic) < 0 ||
+        Number(formCustomStandard) < 0 ||
+        Number(formCustomLuxury) < 0)
+    ) {
+      toast({
+        title: 'Validation Error',
+        description:
+          'Please enter valid stitching prices (0 or more) for Basic, Standard, and Luxury.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -405,6 +479,14 @@ function AdminStockContent() {
           dupattaFabric: formDupattaFabric.trim() || undefined,
           trouserFabric: formTrouserFabric.trim() || undefined,
         },
+        customStitchingPrices:
+          formStitchingPriceMode === 'custom'
+            ? {
+                basic: Number(formCustomBasic),
+                standard: Number(formCustomStandard),
+                luxury: Number(formCustomLuxury),
+              }
+            : null,
       };
 
       const url = editingProduct
@@ -1190,6 +1272,153 @@ function AdminStockContent() {
                     />
                   </div>
                 </div>
+
+                {/* Per-Stock Stitching Prices (Default vs Customize) */}
+                {(() => {
+                  const previewTiers = getStitchingTiers(
+                    formGender === 'male' ? 'male' : 'female',
+                    formGarmentSubtype
+                  );
+                  const defBasic =
+                    previewTiers.find((t) => t.key === 'basic')?.price ?? 0;
+                  const defStd =
+                    previewTiers.find((t) => t.key === 'standard')?.price ?? 0;
+                  const defLux =
+                    previewTiers.find((t) => t.key === 'luxury')?.price ?? 0;
+
+                  return (
+                    <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <label className="font-bold text-gray-800 block">
+                            Stitching Prices for This Stock
+                          </label>
+                          <p className="text-[11px] text-gray-500">
+                            Use category defaults or customize Basic, Standard
+                            &amp; Luxury rates for this article only.
+                          </p>
+                        </div>
+                        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setFormStitchingPriceMode('default')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                              formStitchingPriceMode === 'default'
+                                ? 'bg-[#7E153A] text-white'
+                                : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                          >
+                            Default
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (formCustomBasic === '')
+                                setFormCustomBasic(defBasic);
+                              if (formCustomStandard === '')
+                                setFormCustomStandard(defStd);
+                              if (formCustomLuxury === '')
+                                setFormCustomLuxury(defLux);
+                              setFormStitchingPriceMode('custom');
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                              formStitchingPriceMode === 'custom'
+                                ? 'bg-[#7E153A] text-white'
+                                : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                          >
+                            Customize
+                          </button>
+                        </div>
+                      </div>
+
+                      {formStitchingPriceMode === 'default' ? (
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700 bg-white border border-gray-200/80 rounded-xl px-3.5 py-2.5">
+                          <span className="font-semibold text-gray-500">
+                            Default Rates:
+                          </span>
+                          <span className="font-mono font-bold">
+                            Basic PKR {defBasic.toLocaleString()}
+                          </span>
+                          <span className="text-gray-300">·</span>
+                          <span className="font-mono font-bold">
+                            Standard PKR {defStd.toLocaleString()}
+                          </span>
+                          <span className="text-gray-300">·</span>
+                          <span className="font-mono font-bold">
+                            Luxury PKR {defLux.toLocaleString()}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-gray-700">
+                                Basic Stitching (PKR) *
+                              </label>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={formCustomBasic}
+                                onChange={(e) =>
+                                  setFormCustomBasic(
+                                    e.target.value === ''
+                                      ? ''
+                                      : Math.max(0, Number(e.target.value))
+                                  )
+                                }
+                                className="h-9 text-xs rounded-xl font-mono font-bold bg-white"
+                                required
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-gray-700">
+                                Standard Stitching (PKR) *
+                              </label>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={formCustomStandard}
+                                onChange={(e) =>
+                                  setFormCustomStandard(
+                                    e.target.value === ''
+                                      ? ''
+                                      : Math.max(0, Number(e.target.value))
+                                  )
+                                }
+                                className="h-9 text-xs rounded-xl font-mono font-bold bg-white"
+                                required
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-bold text-gray-700">
+                                Luxury Designer (PKR) *
+                              </label>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={formCustomLuxury}
+                                onChange={(e) =>
+                                  setFormCustomLuxury(
+                                    e.target.value === ''
+                                      ? ''
+                                      : Math.max(0, Number(e.target.value))
+                                  )
+                                }
+                                className="h-9 text-xs rounded-xl font-mono font-bold bg-white"
+                                required
+                              />
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-[#7E153A] font-medium">
+                            These custom stitching prices will show only for
+                            this specific stock item.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Color Tags */}
                 <div className="space-y-2">

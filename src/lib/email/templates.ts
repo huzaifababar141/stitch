@@ -363,7 +363,7 @@ export function orderConfirmationEmail(params: {
   const siteUrl = getSiteUrl();
   const firstName = params.customerName.trim().split(/\s+/)[0] || 'Customer';
   const trackUrl = `${siteUrl}/track/${encodeURIComponent(params.orderNumber)}`;
-  const paymentLabel = params.paymentMethod || 'Cash on Delivery';
+  const paymentLabel = params.paymentMethod || 'Bank Transfer';
 
   const primaryTitle = params.productName || params.garmentLabel;
   const subDetail = [
@@ -490,7 +490,6 @@ export function orderMilestoneEmail(params: {
   garmentLabel?: string;
   trackingNumber?: string | null;
   courierName?: string | null;
-  codAmount?: number | null;
   city?: string | null;
 }): RenderedEmail {
   const siteUrl = getSiteUrl();
@@ -600,15 +599,6 @@ export function orderMilestoneEmail(params: {
             },
           ]
         : []),
-      ...(params.codAmount != null
-        ? [
-            {
-              label: 'Total / COD Amount',
-              value: formatPkr(params.codAmount),
-              mono: true,
-            },
-          ]
-        : []),
       ...(params.city ? [{ label: 'Destination', value: params.city }] : []),
     ];
 
@@ -630,7 +620,7 @@ export function orderMilestoneEmail(params: {
         footerNote:
           'You can manage your order email alerts anytime in Account Settings.',
       }),
-      text: `Order Dispatched — ${params.orderNumber}\n\nYour suit has been dispatched via ${params.courierName || 'our courier partner'}.${params.trackingNumber ? `\nTracking Number: ${params.trackingNumber}` : ''}${params.codAmount != null ? `\nAmount: ${formatPkr(params.codAmount)}` : ''}\n\nTrack shipment: ${trackUrl}`,
+      text: `Order Dispatched — ${params.orderNumber}\n\nYour suit has been dispatched via ${params.courierName || 'our courier partner'}.${params.trackingNumber ? `\nTracking Number: ${params.trackingNumber}` : ''}\n\nTrack shipment: ${trackUrl}`,
     };
   }
 

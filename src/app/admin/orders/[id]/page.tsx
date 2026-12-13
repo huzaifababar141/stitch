@@ -42,6 +42,11 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useAdminActor } from '@/components/admin/AdminActorContext';
 import { MeasurementLabel } from '@/components/common/MeasurementLabel';
+import { groupMeasurementSnapshot } from '@/lib/constants/measurement-labels';
+import {
+  validateWorkflowStatusTransition,
+  type WorkflowOrderStatus,
+} from '@/lib/constants/order-statuses';
 import {
   useOrder,
   useAssignUnit,
@@ -138,7 +143,6 @@ export default function AdminOrderDetailPage() {
               {order.priorityLevel > 0 && (
                 <Badge variant="warning">Priority {order.priorityLevel}</Badge>
               )}
-              {order.isCod && <Badge variant="secondary">COD</Badge>}
             </div>
             <p className="mt-1 text-sm text-gray-500">
               {formatStatus(order.garmentType)} · Placed{' '}
@@ -169,18 +173,24 @@ export default function AdminOrderDetailPage() {
                 {order.assignedUnit ? 'Reassign Unit' : 'Assign to Unit'}
               </Button>
             )}
-            {!isClosed && (
+            {!isClosed && order.status !== 'dispatched' && (
               <Button
                 size="sm"
                 className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
+                disabled={order.status === 'pending_payment'}
+                title={
+                  order.status === 'pending_payment'
+                    ? 'Confirm payment first before assigning a tailor'
+                    : undefined
+                }
                 onClick={() => setModal('assign')}
               >
                 <Scissors className="mr-2 h-4 w-4" />
                 {order.assignedTailor ? 'Reassign tailor' : 'Assign tailor'}
               </Button>
             )}
-            {(order.status === 'in_stitching' ||
-              order.status === 'payment_confirmed') &&
+            {order.status === 'in_stitching' &&
+              Boolean(order.assignedTailor) &&
               !isClosed && (
                 <Button
                   size="sm"
@@ -285,6 +295,10 @@ export default function AdminOrderDetailPage() {
             title="Measurements"
             snapshot={order.measurementSnapshot}
             isMeasurement
+            garmentHint={
+              ((order.styleSnapshot as Record<string, unknown> | null)
+                ?.garmentSubtype as string | undefined) || order.garmentType
+            }
           />
           <SnapshotCard title="Style details" snapshot={order.styleSnapshot} />
           <SnapshotCard title="Product" snapshot={order.productSnapshot} />
@@ -473,11 +487,7 @@ export default function AdminOrderDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {order.payments.length === 0 ? (
-                <p className="text-sm text-gray-400">
-                  {order.isCod
-                    ? 'Cash on Delivery (COD)'
-                    : 'No payments recorded.'}
-                </p>
+                <p className="text-sm text-gray-400">No payments recorded.</p>
               ) : (
                 <div className="space-y-2">
                   {order.payments.map((p) => (
@@ -636,6 +646,7 @@ export default function AdminOrderDetailPage() {
         <StatusModal
           orderId={id}
           current={order.status}
+          hasTailor={Boolean(order.assignedTailor)}
           isSuperAdmin={isSuperAdmin}
           onClose={() => setModal(null)}
         />
@@ -750,11 +761,82 @@ function SnapshotEntries({
   snapshot,
   columns = 2,
   isMeasurement = false,
+  garmentHint,
 }: {
   snapshot: Record<string, unknown>;
   columns?: 1 | 2;
   isMeasurement?: boolean;
+  garmentHint?: string | null;
 }) {
+  if (isMeasurement) {
+    const { groups, profileLabel } = groupMeasurementSnapshot(
+      snapshot,
+      garmentHint
+    );
+    if (groups.length === 0 && !profileLabel) {
+      return <p className="text-sm text-gray-400">—</p>;
+    }
+    return (
+      <div className="space-y-4">
+        {profileLabel && (
+          <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600">
+            <span className="font-medium text-gray-500">Profile:</span>
+            <span className="font-semibold text-gray-800">{profileLabel}</span>
+          </div>
+        )}
+        {groups.map((group) => (
+          <div
+            key={group.id}
+            className="rounded-xl border border-gray-200/80 bg-gray-50/40 p-3.5 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-200/70 pb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                {group.titleEn}
+              </span>
+              <span
+                dir="rtl"
+                lang="ur"
+                className="text-sm font-semibold text-[#7E153A] leading-relaxed"
+              >
+                {group.titleUr}
+              </span>
+            </div>
+            <div
+              className={
+                columns === 1
+                  ? 'grid grid-cols-1 gap-y-2'
+                  : 'grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2'
+              }
+            >
+              {group.entries.map((entry) => {
+                const rawVal = renderValue(entry.value);
+                const isNumeric =
+                  typeof entry.value === 'number' ||
+                  (typeof entry.value === 'string' &&
+                    entry.value.trim() !== '' &&
+                    !isNaN(Number(entry.value)));
+                const formatted = isNumeric ? `${rawVal}"` : rawVal;
+                return (
+                  <div
+                    key={entry.key}
+                    className="flex items-start justify-between gap-4 border-b border-gray-200/50 pb-1.5 text-sm last:border-b-0"
+                  >
+                    <span className="max-w-[65%] text-gray-600">
+                      <MeasurementLabel fromSnapshotKey fieldKey={entry.key} />
+                    </span>
+                    <span className="min-w-0 break-words text-right font-semibold text-gray-900">
+                      {formatted}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   const entries = flatten(snapshot).filter(
     ([, v]) =>
       v !== null &&
@@ -776,13 +858,7 @@ function SnapshotEntries({
           key={k}
           className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
         >
-          <span className="max-w-[65%] text-gray-600">
-            {isMeasurement ? (
-              <MeasurementLabel fromSnapshotKey fieldKey={k} />
-            ) : (
-              formatKey(k)
-            )}
-          </span>
+          <span className="max-w-[65%] text-gray-600">{formatKey(k)}</span>
           <span className="min-w-0 break-words text-right font-medium text-gray-800">
             {renderValue(v)}
           </span>
@@ -796,10 +872,12 @@ function SnapshotCard({
   title,
   snapshot,
   isMeasurement = false,
+  garmentHint,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
   isMeasurement?: boolean;
+  garmentHint?: string | null;
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
 
@@ -819,7 +897,11 @@ function SnapshotCard({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <SnapshotEntries snapshot={snapshot} isMeasurement={isMeasurement} />
+        <SnapshotEntries
+          snapshot={snapshot}
+          isMeasurement={isMeasurement}
+          garmentHint={garmentHint}
+        />
         {galleryImages.length > 0 && (
           <div className="space-y-2 border-t border-gray-100 pt-3">
             <span className="text-xs font-semibold text-gray-500 block">
@@ -1222,22 +1304,32 @@ function NoteModal({
 function StatusModal({
   orderId,
   current,
+  hasTailor,
   onClose,
 }: {
   orderId: string;
   current: string;
+  hasTailor: boolean;
   isSuperAdmin?: boolean;
   onClose: () => void;
 }) {
   const override = useOverrideStatus(orderId);
   const allowedStatuses = ORDER_STATUSES;
-  const [status, setStatus] = useState<string>(
-    (allowedStatuses as readonly string[]).includes(current)
-      ? current
-      : allowedStatuses[0]
+  const initialStatus =
+    current === 'in_stitching' && !hasTailor
+      ? 'payment_confirmed'
+      : (allowedStatuses as readonly string[]).includes(current)
+        ? current
+        : allowedStatuses[0];
+  const [status, setStatus] = useState<string>(initialStatus);
+  const selectedCheck = validateWorkflowStatusTransition(
+    current,
+    status as WorkflowOrderStatus,
+    hasTailor
   );
 
   const submit = () => {
+    if (!selectedCheck.allowed) return;
     if (status === current) return onClose();
     override.mutate(status, { onSuccess: onClose });
   };
@@ -1260,12 +1352,26 @@ function StatusModal({
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {allowedStatuses.map((s) => (
-              <option key={s} value={s}>
-                {formatStatus(s)}
-              </option>
-            ))}
+            {allowedStatuses.map((s) => {
+              const check = validateWorkflowStatusTransition(
+                current,
+                s as WorkflowOrderStatus,
+                hasTailor
+              );
+              return (
+                <option key={s} value={s} disabled={!check.allowed}>
+                  {formatStatus(s)}
+                  {!check.allowed && check.shortReason
+                    ? ` (${check.shortReason})`
+                    : ''}
+                </option>
+              );
+            })}
           </Select>
+          <p className="mt-2 text-xs text-gray-500">
+            Statuses progress in sequence. Assign a tailor to move to In
+            Stitching and unlock Dispatched.
+          </p>
         </DialogBody>
         <DialogFooter>
           <Button
@@ -1275,7 +1381,10 @@ function StatusModal({
           >
             Cancel
           </Button>
-          <Button onClick={submit} disabled={override.isPending}>
+          <Button
+            onClick={submit}
+            disabled={override.isPending || !selectedCheck.allowed}
+          >
             {override.isPending ? 'Updating…' : 'Update status'}
           </Button>
         </DialogFooter>

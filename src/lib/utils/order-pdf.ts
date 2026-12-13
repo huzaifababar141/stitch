@@ -1,6 +1,9 @@
 'use client';
 
-import { splitMeasurementSnapshotKey } from '@/lib/constants/measurement-labels';
+import {
+  groupMeasurementSnapshot,
+  splitMeasurementSnapshotKey,
+} from '@/lib/constants/measurement-labels';
 
 const SKIP_KEYS = new Set([
   'id',
@@ -21,6 +24,8 @@ const SKIP_KEYS = new Set([
   'images',
   'notes',
   'unit',
+  'version',
+  'label',
 ]);
 
 function esc(value: unknown): string {
@@ -114,7 +119,14 @@ export function downloadOrderPdf(
     unknown
   >;
 
-  const measurementRows = normalizeEntries(measurement, '"', true);
+  const garmentHint =
+    (typeof style.garmentSubtype === 'string' && style.garmentSubtype) ||
+    (typeof order.garmentType === 'string' && order.garmentType) ||
+    undefined;
+  const { groups: measurementGroups, profileLabel } = groupMeasurementSnapshot(
+    measurement,
+    garmentHint
+  );
   const styleRows = normalizeEntries(style);
   const referenceImages = Array.isArray(style.referenceImages)
     ? style.referenceImages.filter(
@@ -182,7 +194,7 @@ export function downloadOrderPdf(
               ? `<tr><td>Discount</td><td class="num">- PKR ${Number(order.discountAmount).toLocaleString()}</td></tr>`
               : ''
           }
-          <tr class="total-row"><td>Total Amount (${order.isCod ? 'Cash on Delivery' : 'Online'})</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
+          <tr class="total-row"><td>Total Amount (Bank Transfer)</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
         </table>
       </div>
     `
@@ -222,6 +234,11 @@ export function downloadOrderPdf(
     .box-sub { font-size: 11px; color: #4B5563; margin-top: 2px; }
     .section { margin-top: 18px; page-break-inside: avoid; }
     .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #7E153A; border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; margin-bottom: 10px; }
+    .profile-pill { display: inline-block; font-size: 11px; font-weight: 600; color: #4B5563; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+    .meas-group { border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 12px; background: #FAFAFA; margin-bottom: 12px; page-break-inside: avoid; }
+    .meas-group:last-child { margin-bottom: 0; }
+    .meas-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #E5E7EB; padding-bottom: 6px; margin-bottom: 9px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: #111827; }
+    .meas-group-title .kv-urdu { font-size: 13.5px; font-weight: 700; color: #7E153A; }
     .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .kv-cell { border: 1px solid #E5E7EB; border-radius: 8px; padding: 7px 10px; background: #FFFFFF; }
     .kv-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 10.5px; font-weight: 700; color: #4B5563; }
@@ -280,7 +297,35 @@ export function downloadOrderPdf(
 
   <div class="section">
     <div class="section-title">Body Measurements (Inches)</div>
-    ${renderKvGrid(measurementRows, true)}
+    ${profileLabel ? `<div class="profile-pill">Profile: ${esc(profileLabel)}</div>` : ''}
+    ${
+      measurementGroups.length === 0
+        ? '<p class="muted">No measurements recorded.</p>'
+        : measurementGroups
+            .map((group) => {
+              const rows = group.entries.map((entry) => {
+                const v = entry.value;
+                const valStr = Array.isArray(v)
+                  ? v.map((x) => String(x)).join(', ')
+                  : typeof v === 'boolean'
+                    ? v
+                      ? 'Yes'
+                      : 'No'
+                    : `${v}${!isNaN(Number(v)) ? '"' : ''}`;
+                return { label: entry.key, value: valStr };
+              });
+              return `
+                <div class="meas-group">
+                  <div class="meas-group-title">
+                    <span>${esc(group.titleEn)}</span>
+                    <span class="kv-urdu" dir="rtl" lang="ur">${esc(group.titleUr)}</span>
+                  </div>
+                  ${renderKvGrid(rows, true)}
+                </div>
+              `;
+            })
+            .join('')
+    }
   </div>
 
   <div class="section">
