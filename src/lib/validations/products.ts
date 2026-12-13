@@ -39,6 +39,14 @@ export const createProductSchema = z.object({
     })
     .passthrough()
     .optional(),
+  customStitchingPrices: z
+    .object({
+      basic: z.number().min(0, 'Basic stitching price must be 0 or more'),
+      standard: z.number().min(0, 'Standard stitching price must be 0 or more'),
+      luxury: z.number().min(0, 'Luxury stitching price must be 0 or more'),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const updateProductSchema = createProductSchema.partial();

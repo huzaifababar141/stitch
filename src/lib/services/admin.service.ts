@@ -8,10 +8,12 @@ import {
   notifyOrderCancelled,
   notifyOrderStatusChanged,
 } from '@/lib/email/dispatchers';
+import { NotificationsService } from '@/lib/services/notifications.service';
 import {
   formatWorkflowOrderStatus,
   isWorkflowOrderStatus,
   normalizeToWorkflowStatus,
+  validateWorkflowStatusTransition,
   WORKFLOW_ORDER_STATUSES,
 } from '@/lib/constants/order-statuses';
 import { OrderStatus, Prisma } from '@prisma/client';
@@ -199,8 +201,12 @@ export async function assignOrderToUnit(
   const previousTailorId = switchingUnit ? order.assignedTailorId : null;
 
   // Assigning a tailoring unit never invents an extra "assigned" status;
-  // status only advances to In Stitching once a tailor is assigned.
-  const nextStatus: OrderStatus = order.status;
+  // status only advances to In Stitching once a tailor is assigned, and resets
+  // to Payment Verified if unit reassignment clears the assigned tailor.
+  const nextStatus: OrderStatus =
+    switchingUnit && order.status === 'in_stitching'
+      ? 'payment_confirmed'
+      : order.status;
 
   const updatedOrder = await prisma.$transaction(async (tx) => {
     if (previousTailorId) {
@@ -237,6 +243,13 @@ export async function assignOrderToUnit(
   });
 
   await emitOrderEvent(orderId, 'unit_assigned', { unitId: unit.id });
+  await NotificationsService.notifyUnitOrderAssigned({
+    orderId: updatedOrder.id,
+    orderNumber: updatedOrder.orderNumber,
+    managerUserId: unit.manager.id,
+    unitName: unit.name,
+    garmentType: updatedOrder.garmentType,
+  });
   void notifyOrderAssignedToUnit(orderId, unit.id);
   return updatedOrder;
 }
@@ -248,6 +261,21 @@ export async function assignTailor(
   scopedUnitId?: string | null
 ) {
   const order = await getOrder(orderId, scopedUnitId);
+
+  if (order.status === 'pending_payment') {
+    throw AppError.badRequest(
+      'Confirm payment first before assigning a tailor.'
+    );
+  }
+  if (
+    ['dispatched', 'delivered', 'cancelled', 'refunded', 'returned'].includes(
+      order.status
+    )
+  ) {
+    throw AppError.badRequest(
+      'Cannot assign a tailor after the order has been dispatched or closed.'
+    );
+  }
 
   const tailor = await prisma.user.findFirst({
     where: { id: tailorId, role: 'tailor', isActive: true },
@@ -313,6 +341,12 @@ export async function assignTailor(
   await emitOrderEvent(orderId, 'assigned', { tailorId });
 
   if (order.status !== 'in_stitching') {
+    await NotificationsService.notifyCustomerOrderStatus({
+      customerId: updatedOrder.customerId,
+      orderId: updatedOrder.id,
+      orderNumber: updatedOrder.orderNumber,
+      status: 'in_stitching',
+    });
     void notifyOrderStatusChanged(orderId, 'in_stitching');
   }
 
@@ -397,6 +431,17 @@ export async function overrideOrderStatus(
     }
   }
 
+  const transition = validateWorkflowStatusTransition(
+    existing.status,
+    status,
+    Boolean(existing.assignedTailorId)
+  );
+  if (!transition.allowed) {
+    throw AppError.badRequest(
+      transition.reason || 'Invalid order status transition.'
+    );
+  }
+
   const completedNow =
     status === 'dispatched' &&
     existing.status === 'in_stitching' &&
@@ -456,6 +501,12 @@ export async function overrideOrderStatus(
 
   await emitOrderEvent(orderId, 'status_override', { status });
   if (status !== existing.status) {
+    await NotificationsService.notifyCustomerOrderStatus({
+      customerId: updatedOrder.customerId,
+      orderId: updatedOrder.id,
+      orderNumber: updatedOrder.orderNumber,
+      status,
+    });
     void notifyOrderStatusChanged(orderId, status);
   }
   return updatedOrder;
@@ -506,6 +557,13 @@ export async function cancelOrder(
   ]);
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
+  await NotificationsService.notifyCustomerOrderStatus({
+    customerId: updatedOrder.customerId,
+    orderId: updatedOrder.id,
+    orderNumber: updatedOrder.orderNumber,
+    status: 'cancelled',
+    reason,
+  });
   void notifyOrderCancelled(orderId, reason, 'admin');
   return updatedOrder;
 }

@@ -12,7 +12,6 @@ import {
   Truck,
   TrendingUp,
   Settings,
-  Bell,
   LogOut,
   Scissors,
   Menu,
@@ -27,6 +26,7 @@ import { useAdminRealtime } from '@/hooks/useAdminRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { AdminActorProvider } from '@/components/admin/AdminActorContext';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import type { AdminActorDTO } from '@/lib/admin/types';
 
 interface NavItem {
@@ -498,16 +498,7 @@ export default function AdminLayout({
                 </span>
               )}
 
-              <button
-                onClick={resetNewOrdersCount}
-                className="relative p-2 text-gray-500 hover:text-[#7E153A] hover:bg-red-50 rounded-xl transition-all"
-                title="Live Realtime Alerts"
-              >
-                <Bell size={18} />
-                {newOrdersCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#7E153A] rounded-full ring-2 ring-white" />
-                )}
-              </button>
+              <NotificationBell portal="admin" onOpen={resetNewOrdersCount} />
 
               <div className="h-6 w-px bg-gray-200" />
 

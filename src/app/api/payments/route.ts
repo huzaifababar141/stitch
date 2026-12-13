@@ -18,7 +18,6 @@ export async function GET(request: NextRequest) {
             orderNumber: true,
             totalAmount: true,
             status: true,
-            isCod: true,
             createdAt: true,
           },
         },
@@ -26,7 +25,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 2. Also fetch orders that might be COD without a separate payment record yet
+    // 2. Also fetch orders that do not have a separate payment record yet
     const orders = await prisma.order.findMany({
       where: {
         customerId: user.id,
@@ -36,9 +35,6 @@ export async function GET(request: NextRequest) {
         orderNumber: true,
         totalAmount: true,
         status: true,
-        isCod: true,
-        codCollected: true,
-        codCollectedAt: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -56,7 +52,6 @@ export async function GET(request: NextRequest) {
         status: p.status,
         date: p.paidAt || p.createdAt,
         gatewayTxId: p.gatewayTransactionId || null,
-        isCod: false,
       })),
       ...orders
         .filter((o) => !payments.some((p) => p.orderId === o.id))
@@ -66,16 +61,13 @@ export async function GET(request: NextRequest) {
           orderNumber: o.orderNumber,
           amount: Number(o.totalAmount),
           currency: 'PKR',
-          method: o.isCod ? 'cod' : 'bank_transfer',
+          method: 'bank_transfer',
           status:
-            o.codCollected ||
-            o.status === 'payment_confirmed' ||
-            o.status === 'delivered'
+            o.status === 'payment_confirmed' || o.status === 'delivered'
               ? 'completed'
               : 'pending',
-          date: o.codCollectedAt || o.createdAt,
+          date: o.createdAt,
           gatewayTxId: null,
-          isCod: o.isCod,
         })),
     ];
 

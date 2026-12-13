@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
+  extractCustomStitchingPrices,
   getStitchingTiers,
   formatPKR,
   type StitchingTierKey,
@@ -144,7 +145,12 @@ export default function ArticleDetailPage() {
   const genderKey = (meta.gender === 'male' ? 'male' : 'female') as
     'male' | 'female';
   const garmentKey = meta.garmentSubtype || product.garmentType || 'full_suit';
-  const stitchingTiers = getStitchingTiers(genderKey, garmentKey);
+  const customStitchingPrices = extractCustomStitchingPrices(meta);
+  const stitchingTiers = getStitchingTiers(
+    genderKey,
+    garmentKey,
+    customStitchingPrices
+  );
   const activeTierInfo =
     stitchingTiers.find((t) => t.key === selectedTier) ||
     stitchingTiers[1] ||
@@ -345,6 +351,10 @@ export default function ArticleDetailPage() {
                     );
                   })}
                 </div>
+
+                <p className="text-[11px] text-gray-600 leading-relaxed pt-0.5">
+                  {activeTierInfo.desc}
+                </p>
               </div>
 
               {/* Total Calculation Display */}

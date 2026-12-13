@@ -5,7 +5,11 @@ import { GarmentType, OrderStatus } from '@prisma/client';
 import { logger } from '@/lib/utils/logger';
 import crypto from 'crypto';
 
-import { calculateStitchingFee } from '@/lib/constants/pricing';
+import {
+  calculateStitchingFee,
+  extractCustomStitchingPrices,
+  type CustomStitchingPrices,
+} from '@/lib/constants/pricing';
 import {
   extractOwnedDesignReferenceKey,
   deleteDesignReferencesForUser,
@@ -15,6 +19,7 @@ import {
   notifyOrderCancelled,
   notifyOrderCreated,
 } from '@/lib/email/dispatchers';
+import { NotificationsService } from '@/lib/services/notifications.service';
 
 export function genOrderNum(isInHouseStock: boolean = false): string {
   const prefix = isInHouseStock ? 'STK' : 'ORD';
@@ -29,7 +34,8 @@ export async function calculateTotal(
   stitchingTier: string = 'standard',
   gender: string = 'female',
   garmentSubtype?: string,
-  fabricFee: number = 0
+  fabricFee: number = 0,
+  customStitchingPrices?: CustomStitchingPrices
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -41,7 +47,8 @@ export async function calculateTotal(
   const stitchingFee = calculateStitchingFee(
     gender === 'male' ? 'male' : 'female',
     garmentSubtype || garmentType,
-    stitchingTier
+    stitchingTier,
+    customStitchingPrices
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
@@ -275,6 +282,7 @@ export async function createOrder(customerId: string, data: any) {
   let linkedUnitId: string | null = null;
   let isInHouseStock = false;
   let fabricFee = 0;
+  let customStitchingPrices: CustomStitchingPrices = null;
   let stockProduct: {
     id: string;
     parseMetadata: unknown;
@@ -362,6 +370,9 @@ export async function createOrder(customerId: string, data: any) {
           );
         }
         fabricFee = Number(product.priceOriginal || 0);
+        customStitchingPrices = extractCustomStitchingPrices(
+          product.parseMetadata
+        );
         stockProduct = { id: product.id, parseMetadata: product.parseMetadata };
       }
 
@@ -400,7 +411,8 @@ export async function createOrder(customerId: string, data: any) {
     stitchingTier,
     gender,
     garmentSubtype,
-    fabricFee
+    fabricFee,
+    customStitchingPrices
   );
 
   const fullStyleSnapshot = {
@@ -422,9 +434,8 @@ export async function createOrder(customerId: string, data: any) {
   };
 
   const orderNumber = genOrderNum(isInHouseStock);
-  const paymentMethod = data.paymentMethod === 'cod' ? 'cod' : 'bank_transfer';
-  const isCod = paymentMethod === 'cod';
-  if (data.paymentMethod === 'bank_transfer' && !data.paymentProofUrl) {
+  const paymentMethod = 'bank_transfer';
+  if (!data.paymentProofUrl) {
     throw AppError.badRequest(
       'Please upload your bank transfer receipt before placing the order.'
     );
@@ -460,7 +471,7 @@ export async function createOrder(customerId: string, data: any) {
       addonFee: pricing.addonFee,
       discountAmount: pricing.discountAmount,
       totalAmount: pricing.totalAmount,
-      isCod,
+      isCod: false,
       couponId: pricing.couponId,
       internalNotes: data.internalNotes,
       metadata: orderMetadata as any,
@@ -468,7 +479,7 @@ export async function createOrder(customerId: string, data: any) {
     },
   });
 
-  if (paymentMethod === 'bank_transfer' && data.paymentProofUrl) {
+  if (data.paymentProofUrl) {
     await prisma.payment.create({
       data: {
         orderId: order.id,
@@ -585,6 +596,15 @@ export async function createOrder(customerId: string, data: any) {
 
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
+
+  // Create in-app notifications for Super Admins (and auto-assigned Unit Admin if any)
+  await NotificationsService.notifySuperAdminsNewOrder({
+    orderId: order.id,
+    orderNumber,
+    customerName: address.fullName || 'Customer',
+    totalAmount: Number(pricing.totalAmount),
+    assignedUnitId: linkedUnitId,
+  });
 
   // Non-blocking transactional emails (customer receipt + HQ alert + unit/referral alerts)
   void notifyOrderCreated(order.id, {

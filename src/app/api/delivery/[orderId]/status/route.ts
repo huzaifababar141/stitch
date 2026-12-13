@@ -17,7 +17,7 @@ export async function PATCH(
   context: { params: Promise<{ orderId: string }> }
 ) {
   try {
-    const user = await requireRole('delivery_agent', 'admin', 'super_admin');
+    const user = await requireRole('admin', 'super_admin');
     const { orderId } = await context.params;
     const body = await validateBody(request, statusSchema);
 

@@ -99,11 +99,6 @@ export async function proxy(request: NextRequest) {
         new URL('/admin/login?error=forbidden', request.url)
       );
     }
-
-    // Delivery routes
-    if (url.startsWith('/delivery') && role !== 'delivery_agent' && !isAdmin) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
-    }
   }
 
   return supabaseResponse;

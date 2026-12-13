@@ -58,7 +58,7 @@ export default function HelpSupportPage() {
     },
     {
       q: 'Which payment methods are accepted?',
-      a: 'We accept Cash on Delivery (COD) across Pakistan, JazzCash, EasyPaisa, Raast, and all major Visa/Mastercard debit and credit cards via secure 256-bit encrypted checkout.',
+      a: 'We accept direct Bank Transfer to our official Meezan Bank account. Simply transfer the order total and upload your payment receipt during checkout for quick verification.',
     },
     {
       q: 'How can I track my tailoring order progression?',

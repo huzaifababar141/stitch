@@ -6,7 +6,6 @@ import {
   CreditCard,
   ShieldCheck,
   Smartphone,
-  Wallet,
   CheckCircle2,
   Download,
   Receipt,
@@ -38,12 +37,12 @@ export default function PaymentsPage() {
 
   const methods = [
     {
-      id: 'cod',
-      title: 'Cash on Delivery (COD)',
-      desc: 'Pay cash to courier upon doorstep suit delivery.',
-      icon: Wallet,
+      id: 'bank_transfer',
+      title: 'Bank Transfer (Meezan Bank)',
+      desc: 'Direct transfer to our official Meezan Bank account with receipt verification.',
+      icon: Building,
       isDefault: true,
-      badge: 'Most Popular',
+      badge: 'Active',
     },
     {
       id: 'jazzcash',
@@ -93,8 +92,6 @@ export default function PaymentsPage() {
 
   const formatMethod = (method: string) => {
     switch (method?.toLowerCase()) {
-      case 'cod':
-        return 'Cash on Delivery';
       case 'jazzcash':
         return 'JazzCash Mobile';
       case 'easypaisa':
@@ -103,7 +100,7 @@ export default function PaymentsPage() {
       case 'card':
         return 'Debit / Credit Card';
       case 'bank_transfer':
-        return 'Direct Bank Transfer';
+        return 'Bank Transfer (Meezan Bank)';
       default:
         return 'Online Checkout';
     }
@@ -239,7 +236,7 @@ export default function PaymentsPage() {
           </div>
           <p className="text-xs text-gray-500 max-w-xl leading-relaxed">
             Manage your payment methods, download official PDF tax invoices, and
-            track your cash on delivery order settlements.
+            track your bank transfer receipts and order payments.
           </p>
         </div>
 
@@ -263,14 +260,14 @@ export default function PaymentsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white rounded-2xl border border-gray-100 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
           <div className="w-9 h-9 rounded-xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
-            <Wallet size={18} />
+            <Building size={18} />
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-extrabold text-gray-900 truncate">
-              Cash on Delivery (COD)
+              Bank Transfer (Meezan Bank)
             </h4>
             <p className="text-[11px] text-gray-500 truncate">
-              Inspect suit at doorstep before paying
+              Fast verification via payment receipt upload
             </p>
           </div>
         </div>
@@ -485,7 +482,7 @@ export default function PaymentsPage() {
                         ? 'Paid'
                         : tx.status === 'refunded'
                           ? 'Refunded'
-                          : 'COD / Pending'}
+                          : 'Pending Verification'}
                     </span>
 
                     {tx.orderId && (

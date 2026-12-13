@@ -18,15 +18,6 @@ export async function GET(
         statusHistory: {
           orderBy: { createdAt: 'desc' },
         },
-        deliveryAgent: {
-          select: {
-            id: true,
-            email: true,
-            role: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
       },
     });
 
@@ -36,11 +27,7 @@ export async function GET(
 
     // Role checks: non-staff users can only view delivery for their own order
     const role = await resolveUserRole(user);
-    if (
-      role !== 'admin' &&
-      role !== 'super_admin' &&
-      role !== 'delivery_agent'
-    ) {
+    if (role !== 'admin' && role !== 'super_admin') {
       const order = await prisma.order.findUnique({
         where: { id: orderId },
         select: { customerId: true },

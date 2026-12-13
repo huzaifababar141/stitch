@@ -64,6 +64,7 @@ import {
 import {
   FEMALE_GARMENTS,
   MENS_GARMENTS,
+  extractCustomStitchingPrices,
   getStitchingTiers,
   calculateStitchingFee,
   formatPKR,
@@ -554,9 +555,6 @@ function NewOrderContent() {
   const [discountApplied, setDiscountApplied] = useState(0);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'cod'>(
-    'bank_transfer'
-  );
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [attachingStock, setAttachingStock] = useState<boolean>(() =>
@@ -1654,7 +1652,14 @@ function NewOrderContent() {
           : "Men's Shalwar Kameez";
 
   // Pricing Calculation
-  const currentTiers = getStitchingTiers(gender, garmentType);
+  const customStitchingPrices = extractCustomStitchingPrices(
+    parsedProduct?.parseMetadata
+  );
+  const currentTiers = getStitchingTiers(
+    gender,
+    garmentType,
+    customStitchingPrices
+  );
   const currentTierObj =
     currentTiers.find((t) => t.key === stitchingTier) || currentTiers[0];
   const suitFabricPrice = Number(
@@ -1662,7 +1667,12 @@ function NewOrderContent() {
   );
   const stitchingFee = currentTierObj
     ? currentTierObj.price
-    : calculateStitchingFee(gender, garmentType, stitchingTier);
+    : calculateStitchingFee(
+        gender,
+        garmentType,
+        stitchingTier,
+        customStitchingPrices
+      );
   const deliveryFee = 150;
   const grandTotal =
     suitFabricPrice + stitchingFee + deliveryFee - discountApplied;
@@ -1765,7 +1775,7 @@ function NewOrderContent() {
       setCurrentStep(5);
       return;
     }
-    if (paymentMethod === 'bank_transfer' && !paymentProofUrl) {
+    if (!paymentProofUrl) {
       toast({
         title: 'Payment Receipt Required',
         description: 'Please upload your payment receipt first.',
@@ -1863,11 +1873,8 @@ function NewOrderContent() {
         garmentType: prismaGarmentType,
         garmentSubtype: garmentType,
         stitchingTier,
-        paymentMethod,
-        paymentProofUrl:
-          paymentMethod === 'bank_transfer'
-            ? paymentProofUrl || undefined
-            : undefined,
+        paymentMethod: 'bank_transfer',
+        paymentProofUrl: paymentProofUrl || undefined,
         internalNotes: specialInstructions.trim() || undefined,
       };
 
@@ -2847,25 +2854,31 @@ function NewOrderContent() {
                           : 'border-gray-200 hover:border-gray-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3 w-full">
-                        <div className="space-y-2">
-                          <h4 className="font-extrabold text-sm text-gray-900 leading-snug">
-                            {tier.name}
-                          </h4>
-                          <span className="inline-flex items-center text-[11px] font-semibold text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                            {tier.days}
-                          </span>
+                      <div className="space-y-3 w-full">
+                        <div className="flex items-start justify-between gap-3 w-full">
+                          <div className="space-y-2">
+                            <h4 className="font-extrabold text-sm text-gray-900 leading-snug">
+                              {tier.name}
+                            </h4>
+                            <span className="inline-flex items-center text-[11px] font-semibold text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                              {tier.days}
+                            </span>
+                          </div>
+
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                              isSelected
+                                ? 'border-[#7E153A] bg-[#7E153A] text-white'
+                                : 'border-gray-300 bg-white'
+                            }`}
+                          >
+                            {isSelected && <Check size={11} strokeWidth={3} />}
+                          </div>
                         </div>
 
-                        <div
-                          className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
-                            isSelected
-                              ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                              : 'border-gray-300 bg-white'
-                          }`}
-                        >
-                          {isSelected && <Check size={11} strokeWidth={3} />}
-                        </div>
+                        <p className="text-xs text-gray-500 leading-relaxed">
+                          {tier.desc}
+                        </p>
                       </div>
 
                       <div className="border-t border-gray-100 pt-3.5 w-full">
@@ -3233,9 +3246,20 @@ function NewOrderContent() {
 
                   {/* Master Tailor Notes */}
                   <div className="space-y-1.5 pt-2 border-t border-gray-100">
-                    <label className="text-xs font-bold text-gray-700">
+                    <label className="text-xs font-bold text-gray-700 block">
                       Special Instructions (Optional)
                     </label>
+                    <p
+                      className={`text-[11px] ${
+                        stitchingTier === 'basic'
+                          ? 'text-amber-700 font-medium'
+                          : 'text-gray-500'
+                      }`}
+                    >
+                      {stitchingTier === 'basic'
+                        ? 'Basic tier covers plain stitching only (nothing additional such as lace is provided).'
+                        : 'Want anything additional like lace? Write it below — extra charges will be included.'}
+                    </p>
                     <textarea
                       rows={2}
                       placeholder="e.g. Keep extra margin in seams."
@@ -4579,10 +4603,21 @@ function NewOrderContent() {
 
                   {/* Master Tailor Notes */}
                   <div className="space-y-1.5 pt-2 border-t border-gray-100">
-                    <label className="text-xs font-bold text-gray-700">
+                    <label className="text-xs font-bold text-gray-700 block">
                       Special Stitching Instructions for Master Tailor
                       (Optional)
                     </label>
+                    <p
+                      className={`text-[11px] ${
+                        stitchingTier === 'basic'
+                          ? 'text-amber-700 font-medium'
+                          : 'text-gray-500'
+                      }`}
+                    >
+                      {stitchingTier === 'basic'
+                        ? 'Basic tier covers plain stitching only (nothing additional such as lace is provided).'
+                        : 'Want anything additional like lace? Write it below — extra charges will be included.'}
+                    </p>
                     <textarea
                       rows={2}
                       placeholder="e.g. Please keep 2 inches extra fabric inside side seams. Attach lace on sleeve borders."
@@ -6828,135 +6863,78 @@ function NewOrderContent() {
 
                 {/* Payment Method & Bank Transfer Receipt */}
                 <div className="space-y-3 pt-2 border-t border-gray-100">
-                  <span className="text-xs font-extrabold text-gray-900 block">
-                    Payment Method
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('bank_transfer')}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        paymentMethod === 'bank_transfer'
-                          ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20'
-                          : 'border-gray-200 bg-white hover:border-gray-300'
-                      }`}
-                    >
-                      <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                        <Landmark size={13} className="text-[#7E153A]" /> Bank
-                        Transfer
-                      </span>
-                      <span className="text-[10px] text-gray-500 block mt-0.5">
-                        Meezan Bank
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('cod')}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        paymentMethod === 'cod'
-                          ? 'border-[#7E153A] bg-red-50/40 ring-1 ring-[#7E153A]/20'
-                          : 'border-gray-200 bg-white hover:border-gray-300'
-                      }`}
-                    >
-                      <span className="text-xs font-bold text-gray-900 block">
-                        Cash on Delivery
-                      </span>
-                      <span className="text-[10px] text-gray-500 block mt-0.5">
-                        Pay on doorstep
-                      </span>
-                    </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-gray-900">
+                      Payment Method
+                    </span>
+                    <span className="text-[11px] font-bold text-[#7E153A] flex items-center gap-1.5">
+                      <Landmark size={13} /> Bank Transfer — Meezan Bank
+                    </span>
                   </div>
 
-                  {paymentMethod === 'bank_transfer' && (
-                    <div className="rounded-2xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-gray-700">
-                          <span className="text-gray-500">Bank Name:</span>
-                          <span className="font-bold text-[#7E153A]">
-                            {BANK_TRANSFER_DETAILS.bankName}
+                  <div className="rounded-2xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-gray-700">
+                        <span className="text-gray-500">Bank Name:</span>
+                        <span className="font-bold text-[#7E153A]">
+                          {BANK_TRANSFER_DETAILS.bankName}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-gray-700">
+                        <span className="text-gray-500">Account Title:</span>
+                        <span className="font-bold">
+                          {BANK_TRANSFER_DETAILS.accountTitle}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-gray-700">
+                        <span className="text-gray-500">Account No:</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-bold text-gray-900">
+                            {BANK_TRANSFER_DETAILS.accountNumber}
                           </span>
-                        </div>
-                        <div className="flex justify-between text-gray-700">
-                          <span className="text-gray-500">Account Title:</span>
-                          <span className="font-bold">
-                            {BANK_TRANSFER_DETAILS.accountTitle}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 text-gray-700">
-                          <span className="text-gray-500">Account No:</span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-bold text-gray-900">
-                              {BANK_TRANSFER_DETAILS.accountNumber}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(
-                                  BANK_TRANSFER_DETAILS.accountNumber
-                                );
-                                toast({
-                                  title: 'Copied',
-                                  description:
-                                    'Meezan Bank account number copied.',
-                                });
-                              }}
-                              className="p-1 rounded-md hover:bg-red-100 text-[#7E153A] cursor-pointer"
-                              title="Copy account number"
-                            >
-                              <Copy size={12} />
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                BANK_TRANSFER_DETAILS.accountNumber
+                              );
+                              toast({
+                                title: 'Copied',
+                                description:
+                                  'Meezan Bank account number copied.',
+                              });
+                            }}
+                            className="p-1 rounded-md hover:bg-red-100 text-[#7E153A] cursor-pointer"
+                            title="Copy account number"
+                          >
+                            <Copy size={12} />
+                          </button>
                         </div>
                       </div>
+                    </div>
 
-                      <div className="pt-2 border-t border-red-100/80 space-y-2">
-                        <label className="text-[11px] font-bold text-gray-800 block">
-                          Upload Payment Receipt / Screenshot{' '}
-                          <span className="text-[#7E153A]">*</span>
-                        </label>
-                        {paymentProofUrl ? (
-                          <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-emerald-200">
-                            <img
-                              src={paymentProofUrl}
-                              alt="Payment Receipt"
-                              className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-bold text-emerald-700">
-                                Receipt Uploaded
-                              </p>
-                              <p className="text-[10px] text-gray-500">
-                                Super Admin will verify before stitching.
-                              </p>
-                            </div>
-                            <label className="text-[11px] font-bold text-[#7E153A] hover:underline cursor-pointer shrink-0">
-                              Change
-                              <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                className="hidden"
-                                disabled={uploadingProof}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) handleUploadPaymentProof(f);
-                                  e.currentTarget.value = '';
-                                }}
-                              />
-                            </label>
+                    <div className="pt-2 border-t border-red-100/80 space-y-2">
+                      <label className="text-[11px] font-bold text-gray-800 block">
+                        Upload Payment Receipt / Screenshot{' '}
+                        <span className="text-[#7E153A]">*</span>
+                      </label>
+                      {paymentProofUrl ? (
+                        <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-emerald-200">
+                          <img
+                            src={paymentProofUrl}
+                            alt="Payment Receipt"
+                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-bold text-emerald-700">
+                              Receipt Uploaded
+                            </p>
+                            <p className="text-[10px] text-gray-500">
+                              Super Admin will verify before stitching.
+                            </p>
                           </div>
-                        ) : (
-                          <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-red-200 bg-white hover:border-[#7E153A] text-xs font-bold text-[#7E153A] cursor-pointer transition-colors">
-                            {uploadingProof ? (
-                              <>
-                                <Loader2 size={14} className="animate-spin" />
-                                Uploading Receipt...
-                              </>
-                            ) : (
-                              <>
-                                <Upload size={14} />
-                                Upload Payment Screenshot (JPG / PNG)
-                              </>
-                            )}
+                          <label className="text-[11px] font-bold text-[#7E153A] hover:underline cursor-pointer shrink-0">
+                            Change
                             <input
                               type="file"
                               accept="image/jpeg,image/png,image/webp"
@@ -6969,10 +6947,35 @@ function NewOrderContent() {
                               }}
                             />
                           </label>
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-red-200 bg-white hover:border-[#7E153A] text-xs font-bold text-[#7E153A] cursor-pointer transition-colors">
+                          {uploadingProof ? (
+                            <>
+                              <Loader2 size={14} className="animate-spin" />
+                              Uploading Receipt...
+                            </>
+                          ) : (
+                            <>
+                              <Upload size={14} />
+                              Upload Payment Screenshot (JPG / PNG)
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            disabled={uploadingProof}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleUploadPaymentProof(f);
+                              e.currentTarget.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
 
