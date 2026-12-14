@@ -92,6 +92,12 @@ export async function storeObjectBuffer(params: {
     return `${r2PublicUrl}/${r2Key}`;
   }
 
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+    throw AppError.internal(
+      'Cloudflare R2 storage is not configured. Set CLOUDFLARE_R2_ACCOUNT_ID, CLOUDFLARE_R2_ACCESS_KEY_ID, and CLOUDFLARE_R2_SECRET_ACCESS_KEY.'
+    );
+  }
+
   const segments = r2Key.split('/').filter(Boolean);
   const fileName = segments.pop()!;
   const uploadDir = path.join(process.cwd(), 'public', 'uploads', ...segments);

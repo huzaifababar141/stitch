@@ -72,7 +72,7 @@ export default function LoginPage() {
         toast({
           title: 'Email Not Confirmed',
           description:
-            'Please check your email inbox for the verification link, or disable "Confirm email" in your Supabase Auth settings to log in immediately.',
+            'Please verify your email address using the link sent to your inbox before signing in.',
           variant: 'destructive',
         });
       } else {

@@ -132,7 +132,7 @@ export default function MyOrdersPage() {
             My Tailoring Orders
           </h1>
           <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-            Track active stitching progress, courier milestones, and past
+            Track active stitching progress, order milestones, and past
             completed suits
           </p>
         </div>

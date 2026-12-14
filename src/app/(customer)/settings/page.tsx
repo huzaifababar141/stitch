@@ -11,11 +11,9 @@ import {
   CheckCircle2,
   Loader2,
   LogOut,
-  MessageSquare,
   Lock,
   Sparkles,
   Check,
-  Smartphone,
   Calendar,
   Heart,
 } from 'lucide-react';
@@ -38,8 +36,6 @@ export default function SettingsPage() {
 
   // Notification toggles
   const [emailNotifications, setEmailNotifications] = useState(true);
-  const [whatsappNotifications, setWhatsappNotifications] = useState(true);
-  const [smsNotifications, setSmsNotifications] = useState(true);
   const [marketingNotifications, setMarketingNotifications] = useState(true);
 
   const loadProfile = useCallback(async () => {
@@ -65,8 +61,6 @@ export default function SettingsPage() {
           const meta = profile.metadata || {};
           if (meta.notifications) {
             setEmailNotifications(meta.notifications.email !== false);
-            setWhatsappNotifications(meta.notifications.whatsapp !== false);
-            setSmsNotifications(meta.notifications.sms !== false);
             setMarketingNotifications(meta.notifications.marketing !== false);
           }
         }
@@ -119,8 +113,6 @@ export default function SettingsPage() {
           metadata: {
             notifications: {
               email: emailNotifications,
-              whatsapp: whatsappNotifications,
-              sms: smsNotifications,
               marketing: marketingNotifications,
             },
           },
@@ -399,9 +391,9 @@ export default function SettingsPage() {
                       </h4>
                     </div>
                     <p className="text-[11px] text-gray-500 pl-8 leading-relaxed">
-                      Receive email updates when stitching starts, 14-point QC
-                      passes, courier dispatches, and delivery completes.
-                      (Receipts and security notices are always sent.)
+                      Receive email updates when payment is verified, stitching
+                      starts, and your order is dispatched. (Receipts and
+                      security notices are always sent.)
                     </p>
                   </div>
                   <input
@@ -409,54 +401,6 @@ export default function SettingsPage() {
                     aria-label="Email Order Milestone Alerts"
                     checked={emailNotifications}
                     onChange={(e) => setEmailNotifications(e.target.checked)}
-                    className="w-5 h-5 accent-[#7E153A] cursor-pointer shrink-0 mt-1 sm:mt-0"
-                  />
-                </div>
-
-                {/* WhatsApp Alerts */}
-                <div className="flex items-start sm:items-center justify-between p-3.5 sm:p-4 bg-gray-50/80 rounded-2xl border border-gray-100 gap-3">
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <MessageSquare size={13} />
-                      </span>
-                      <h4 className="text-xs font-bold text-gray-900 truncate">
-                        WhatsApp Order Milestone Alerts
-                      </h4>
-                    </div>
-                    <p className="text-[11px] text-gray-500 pl-8 leading-relaxed">
-                      Instant WhatsApp updates when master tailor starts
-                      cutting, stitching finishes, and rider is dispatched.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={whatsappNotifications}
-                    onChange={(e) => setWhatsappNotifications(e.target.checked)}
-                    className="w-5 h-5 accent-[#7E153A] cursor-pointer shrink-0 mt-1 sm:mt-0"
-                  />
-                </div>
-
-                {/* SMS Alerts */}
-                <div className="flex items-start sm:items-center justify-between p-3.5 sm:p-4 bg-gray-50/80 rounded-2xl border border-gray-100 gap-3">
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <Smartphone size={13} />
-                      </span>
-                      <h4 className="text-xs font-bold text-gray-900 truncate">
-                        SMS Courier Delivery Tracking
-                      </h4>
-                    </div>
-                    <p className="text-[11px] text-gray-500 pl-8 leading-relaxed">
-                      Receive SMS when courier rider is out for delivery with
-                      live tracking code.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={smsNotifications}
-                    onChange={(e) => setSmsNotifications(e.target.checked)}
                     className="w-5 h-5 accent-[#7E153A] cursor-pointer shrink-0 mt-1 sm:mt-0"
                   />
                 </div>

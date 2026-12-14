@@ -9,7 +9,6 @@ import {
   ShoppingBag,
   Users,
   ShieldCheck,
-  Truck,
   TrendingUp,
   Settings,
   LogOut,
@@ -38,10 +37,7 @@ interface NavItem {
 const SUPER_ADMIN_ONLY_PREFIXES = [
   '/admin/units',
   '/admin/users',
-  '/admin/coupons',
   '/admin/analytics',
-  '/admin/qc',
-  '/admin/delivery',
   '/admin/settings',
 ];
 
@@ -53,7 +49,6 @@ const SUPER_ADMIN_NAV: NavItem[] = [
   { icon: ShoppingBag, label: 'Orders Control', href: '/admin/orders' },
   { icon: Boxes, label: 'Stock / Inventory', href: '/admin/stock' },
   { icon: Users, label: 'Users & Roles', href: '/admin/users' },
-  { icon: Truck, label: 'Courier Delivery Sync', href: '/admin/delivery' },
   { icon: TrendingUp, label: 'Revenue Analytics', href: '/admin/analytics' },
 ];
 

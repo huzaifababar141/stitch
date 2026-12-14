@@ -14,6 +14,7 @@ export interface StitchingTierInfo {
   price: number;
   days: string;
   desc: string;
+  highlights: string[];
 }
 
 export interface GarmentPricingOption {
@@ -127,17 +128,47 @@ export const TIER_METADATA: Record<
   basic: {
     name: 'Basic Stitching',
     days: '7-10 Days',
-    desc: 'Plain stitching only — nothing additional (such as lace or extras) is provided.',
+    desc: 'Plain stitching with clean standard finishing.',
   },
   standard: {
     name: 'Standard Stitching',
     days: '6-8 Days',
-    desc: 'For anything additional like lace, write it in the stitching notepad — extra charges will be included.',
+    desc: 'Customized fit and style options with enhanced finishing.',
   },
   luxury: {
     name: 'Luxury Designer',
     days: '5 Days',
-    desc: 'Priority 5-day delivery. For anything additional like lace, write it in the stitching notepad — extra charges will be included.',
+    desc: 'Priority 5-day craftsmanship with designer finishing.',
+  },
+};
+
+const FEMALE_TIER_HIGHLIGHTS: Record<StitchingTierKey, string[]> = {
+  basic: ['Plain stitching only', 'No lace or extras included'],
+  standard: ['Custom neck, sleeves & fit', 'Lace / extras billed if added'],
+  luxury: ['Priority 5-day delivery', 'Lace / extras billed if added'],
+};
+
+const MENS_TIER_HIGHLIGHTS: Record<
+  string,
+  Record<StitchingTierKey, string[]>
+> = {
+  full_suit: {
+    basic: ['Simple standard design', 'Clean everyday finishing'],
+    standard: ['Customized fitting', 'Collar, cuff & style options'],
+    luxury: ['Exclusive designer details', 'Premium finish & precise fit'],
+  },
+  pant_coat: {
+    basic: ['Classic coat style', 'Standard lapel & regular pockets'],
+    standard: ['Customized tailored fit', 'Lapel, pocket & trouser options'],
+    luxury: ['Bespoke-style tailoring', 'Refined build & detailed finish'],
+  },
+  waistcoat: {
+    basic: ['Standard collar & buttons', 'Regular pockets & neat stitch'],
+    standard: [
+      'Custom collar, button & pockets',
+      'Enhanced lining & finishing',
+    ],
+    luxury: ['Designer styling accents', 'Premium finishing details'],
   },
 };
 
@@ -186,11 +217,18 @@ export function getStitchingTiers(
       customVal >= 0
         ? customVal
         : garment.tiers[key];
+    const highlights =
+      gender === 'male'
+        ? (MENS_TIER_HIGHLIGHTS[garment.key] || MENS_TIER_HIGHLIGHTS.full_suit)[
+            key
+          ]
+        : FEMALE_TIER_HIGHLIGHTS[key];
     return {
       key,
       name: TIER_METADATA[key].name,
       days: TIER_METADATA[key].days,
-      desc: TIER_METADATA[key].desc,
+      desc: highlights.join(' · '),
+      highlights,
       price: resolvedPrice,
     };
   });

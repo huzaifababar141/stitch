@@ -1,22 +1,16 @@
 /**
- * Seed / promote an admin for TailorLink.pk.
+ * Seed / promote a Super Admin for Sui Dhagaa.
  *
- * Supports two login methods:
- *   • EMAIL + PASSWORD  → logs in at /admin/login  (recommended for admins)
- *   • PHONE + OTP        → logs in via the OTP flow  (legacy / customer-style)
+ * Logs in via EMAIL + PASSWORD at /admin/login.
  *
  * Role authority lives in Supabase `app_metadata` (service-role-only, not
  * user-editable). This script creates — or promotes an existing — auth user,
  * stamps `app_metadata.role = 'super_admin'` (and mirrors it into
- * user_metadata so the login page's client-side role check also passes), and
- * keeps the `public.users` record in sync so the app's data layer sees the admin.
+ * user_metadata), and keeps the `public.users` record in sync so the app's
+ * data layer sees the admin.
  *
  * Usage:
- *   # Email admin (logs in at /admin/login with email + password):
- *   npm run seed:admin -- admin@tailorlink.pk "StrongPass#123" "Super" "Admin"
- *
- *   # Phone admin (logs in via OTP):
- *   npm run seed:admin -- +923001234567 "Super" "Admin"
+ *   npm run seed:admin -- admin@suidhagaa.com "StrongPass#123" "Super" "Admin"
  *
  * Env alternatives: SEED_ADMIN_EMAIL / SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD,
  * SEED_ADMIN_FIRST_NAME, SEED_ADMIN_LAST_NAME.
@@ -48,9 +42,8 @@ const identifier =
 
 if (!identifier) {
   fail(
-    'Provide an admin email or phone, e.g.\n' +
-      '  npm run seed:admin -- admin@tailorlink.pk "StrongPass#123" "Super" "Admin"\n' +
-      '  npm run seed:admin -- +923001234567 "Super" "Admin"'
+    'Provide an admin email, e.g.\n' +
+      '  npm run seed:admin -- admin@suidhagaa.com "StrongPass#123" "Super" "Admin"'
   )
 }
 
@@ -124,7 +117,7 @@ async function seedEmailAdmin() {
   if (!password || password.length < 8) {
     fail(
       'Email admins need a password (min 8 chars). Usage:\n' +
-        '  npm run seed:admin -- admin@tailorlink.pk "StrongPass#123" "Super" "Admin"'
+        '  npm run seed:admin -- admin@suidhagaa.com "StrongPass#123" "Super" "Admin"'
     )
   }
 

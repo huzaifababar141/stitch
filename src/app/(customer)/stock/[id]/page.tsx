@@ -352,9 +352,17 @@ export default function ArticleDetailPage() {
                   })}
                 </div>
 
-                <p className="text-[11px] text-gray-600 leading-relaxed pt-0.5">
-                  {activeTierInfo.desc}
-                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {activeTierInfo.highlights.map((item) => (
+                    <span
+                      key={item}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-700 bg-gray-50 border border-gray-200/80 px-2.5 py-1 rounded-full"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#7E153A] shrink-0" />
+                      {item}
+                    </span>
+                  ))}
+                </div>
               </div>
 
               {/* Total Calculation Display */}

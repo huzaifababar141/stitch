@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
     },
     {
       id: 'production-delivery',
-      title: '7. Turnaround Timelines & Courier Delivery',
+      title: '7. Turnaround Timelines & Doorstep Delivery',
     },
     { id: 'cancellations-refunds', title: '8. Cancellation & Refund Policy' },
     { id: 'customer-conduct', title: '9. User Accounts & Customer Conduct' },
@@ -381,35 +381,33 @@ export default function TermsOfServicePage() {
             {/* Section 7 */}
             <section id="production-delivery" className="space-y-3">
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
-                7. Turnaround Timelines & Courier Delivery
+                7. Turnaround Timelines &amp; Doorstep Delivery
               </h2>
               <p>
-                Standard bespoke production requires{' '}
-                <strong>5 to 7 business days</strong> from the date fabric and
-                measurements are verified. Formal wedding suiting and heavy
-                hand-embellished wear require{' '}
-                <strong>10 to 14 business days</strong>.
+                Estimated bespoke production depends on your selected stitching
+                tier from payment verification and confirmed measurements:{' '}
+                <strong>Basic Stitching (7–10 days)</strong>,{' '}
+                <strong>Standard Stitching (6–8 days)</strong>, and{' '}
+                <strong>Luxury Designer (5 days)</strong>.
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
-                  <strong>Dispatch & Tracking:</strong> Upon clearing our
-                  24-point QC audit, orders are dispatched with real-time
-                  tracking numbers provided via SMS, WhatsApp, and your
-                  dashboard at{' '}
+                  <strong>Platform Status Updates:</strong> Follow all 4
+                  platform stages live — Payment Verification, Payment Verified,
+                  In Stitching, and Dispatched — directly in your dashboard or
+                  at{' '}
                   <Link
                     href="/track"
                     className="text-[#7E153A] font-bold hover:underline"
                   >
-                    suidhagaa.com/track
+                    /track
                   </Link>
                   .
                 </li>
                 <li>
-                  <strong>Courier Transit:</strong> Domestic transit via premium
-                  couriers (TCS, Leopards, CallCourier) typically requires 24 to
-                  48 hours for major urban centers (Lahore, Karachi, Islamabad,
-                  Rawalpindi, Faisalabad) and 3 to 4 business days for
-                  peripheral territories.
+                  <strong>Doorstep Delivery:</strong> Completed garments are
+                  delivered across Pakistan to your saved delivery address upon
+                  dispatch.
                 </li>
               </ul>
             </section>
