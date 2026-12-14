@@ -30,13 +30,6 @@ export async function GET(
         assignedUnit: {
           select: { name: true, city: true },
         },
-        delivery: {
-          select: {
-            courierName: true,
-            trackingNumber: true,
-            status: true,
-          },
-        },
         statusHistory: {
           orderBy: { createdAt: 'desc' },
           take: 10,
@@ -61,7 +54,6 @@ export async function GET(
       updatedAt: order.updatedAt,
       estimatedDeliveryDate: order.estimatedDeliveryDate,
       assignedUnit: order.assignedUnit,
-      delivery: order.delivery,
       statusHistory: order.statusHistory,
       productSnapshot: {
         name: rawProduct.name || null,

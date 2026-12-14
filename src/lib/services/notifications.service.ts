@@ -325,9 +325,7 @@ export class NotificationsService {
     } else if (params.status === 'in_stitching') {
       body = `Great news! A master tailor is now stitching your order ${params.orderNumber}.`;
     } else if (params.status === 'dispatched') {
-      body = params.trackingNumber
-        ? `Your order ${params.orderNumber} has been dispatched. Tracking #${params.trackingNumber}.`
-        : `Your order ${params.orderNumber} has been dispatched and is on its way.`;
+      body = `Your order ${params.orderNumber} has been completed and dispatched for doorstep delivery.`;
     } else if (params.status === 'delivered') {
       body = `Your order ${params.orderNumber} has been delivered. Thank you for choosing Sui Dhagaa!`;
     } else if (params.status === 'cancelled') {

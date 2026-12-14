@@ -429,6 +429,11 @@ export async function overrideOrderStatus(
     ) {
       throw AppError.forbidden('This order is not assigned to your unit.');
     }
+    if (status === 'payment_confirmed') {
+      throw AppError.forbidden(
+        'Only Super Admin can verify HQ bank transfer payments.'
+      );
+    }
   }
 
   const transition = validateWorkflowStatusTransition(

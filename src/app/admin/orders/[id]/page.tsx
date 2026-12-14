@@ -48,6 +48,13 @@ import {
   type WorkflowOrderStatus,
 } from '@/lib/constants/order-statuses';
 import {
+  formatAddressSnapshotEntries,
+  formatGarmentDisplay,
+  formatProductSnapshotEntries,
+  formatStitchingTierDisplay,
+  formatStyleSnapshotEntries,
+} from '@/lib/utils/order-display';
+import {
   useOrder,
   useAssignUnit,
   useAssignTailor,
@@ -145,24 +152,40 @@ export default function AdminOrderDetailPage() {
               )}
             </div>
             <p className="mt-1 text-sm text-gray-500">
-              {formatStatus(order.garmentType)} · Placed{' '}
-              {formatDateTime(order.createdAt)}
+              {formatGarmentDisplay(
+                (order.styleSnapshot as Record<string, unknown> | null)
+                  ?.garmentSubtype,
+                order.garmentType,
+                (order.styleSnapshot as Record<string, unknown> | null)?.gender
+              )}
+              {formatStitchingTierDisplay(
+                (order.styleSnapshot as Record<string, unknown> | null)
+                  ?.stitchingTier
+              )
+                ? ` · ${formatStitchingTierDisplay(
+                    (order.styleSnapshot as Record<string, unknown> | null)
+                      ?.stitchingTier
+                  )}`
+                : ''}{' '}
+              · Placed {formatDateTime(order.createdAt)}
             </p>
           </div>
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            {order.status === 'pending_payment' && !isClosed && (
-              <Button
-                size="sm"
-                disabled={updateStatus.isPending}
-                onClick={() => updateStatus.mutate('payment_confirmed')}
-                className="bg-emerald-700 hover:bg-emerald-800 text-white"
-              >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
-              </Button>
-            )}
+            {isSuperAdmin &&
+              order.status === 'pending_payment' &&
+              !isClosed && (
+                <Button
+                  size="sm"
+                  disabled={updateStatus.isPending}
+                  onClick={() => updateStatus.mutate('payment_confirmed')}
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white"
+                >
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
+                </Button>
+              )}
             {isSuperAdmin && (
               <Button
                 size="sm"
@@ -300,8 +323,16 @@ export default function AdminOrderDetailPage() {
                 ?.garmentSubtype as string | undefined) || order.garmentType
             }
           />
-          <SnapshotCard title="Style details" snapshot={order.styleSnapshot} />
-          <SnapshotCard title="Product" snapshot={order.productSnapshot} />
+          <SnapshotCard
+            title="Style details"
+            snapshot={order.styleSnapshot}
+            variant="style"
+          />
+          <SnapshotCard
+            title="Product"
+            snapshot={order.productSnapshot}
+            variant="product"
+          />
 
           <Timeline order={order} />
         </div>
@@ -433,45 +464,25 @@ export default function AdminOrderDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5">
-              {order.delivery ? (
-                <>
-                  <InfoRow label="Courier" value={order.delivery.courierName} />
-                  <InfoRow
-                    label="Status"
-                    value={formatStatus(order.delivery.status)}
-                  />
-                  {order.delivery.trackingNumber && (
-                    <InfoRow
-                      label="Tracking"
-                      value={order.delivery.trackingNumber}
-                    />
-                  )}
-                  {order.delivery.estimatedDelivery && (
-                    <InfoRow
-                      label="ETA"
-                      value={formatDate(order.delivery.estimatedDelivery)}
-                    />
-                  )}
-                  {order.delivery.deliveredAt && (
-                    <InfoRow
-                      label="Delivered"
-                      value={formatDateTime(order.delivery.deliveredAt)}
-                    />
-                  )}
-                </>
-              ) : order.estimatedDeliveryDate ? (
+              <InfoRow label="Status" value={formatStatus(order.status)} />
+              {order.estimatedDeliveryDate && (
                 <InfoRow
                   label="Est. delivery"
                   value={formatDate(order.estimatedDeliveryDate)}
                 />
-              ) : (
-                <p className="text-sm text-gray-400">No delivery record yet.</p>
+              )}
+              {order.delivery?.deliveredAt && (
+                <InfoRow
+                  label="Delivered"
+                  value={formatDateTime(order.delivery.deliveredAt)}
+                />
               )}
               {order.deliveryAddressSnapshot && (
                 <div className="mt-3 border-t border-gray-100 pt-3">
                   <SnapshotEntries
                     snapshot={order.deliveryAddressSnapshot}
                     columns={1}
+                    variant="address"
                   />
                 </div>
               )}
@@ -544,7 +555,7 @@ export default function AdminOrderDetailPage() {
                         className="w-full max-h-56 object-contain"
                       />
                     </a>
-                    {order.status === 'pending_payment' && (
+                    {isSuperAdmin && order.status === 'pending_payment' && (
                       <Button
                         size="sm"
                         disabled={updateStatus.isPending}
@@ -767,12 +778,50 @@ function SnapshotEntries({
   columns = 2,
   isMeasurement = false,
   garmentHint,
+  variant,
 }: {
   snapshot: Record<string, unknown>;
   columns?: 1 | 2;
   isMeasurement?: boolean;
   garmentHint?: string | null;
+  variant?: 'style' | 'product' | 'address';
 }) {
+  if (variant) {
+    const cleanEntries =
+      variant === 'style'
+        ? formatStyleSnapshotEntries(snapshot, {
+            includeSpecialInstructions: true,
+          })
+        : variant === 'product'
+          ? formatProductSnapshotEntries(snapshot)
+          : formatAddressSnapshotEntries(snapshot);
+
+    if (cleanEntries.length === 0) {
+      return <p className="text-sm text-gray-400">—</p>;
+    }
+    return (
+      <div
+        className={
+          columns === 1
+            ? 'grid grid-cols-1 gap-y-2'
+            : 'grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2'
+        }
+      >
+        {cleanEntries.map((item) => (
+          <div
+            key={item.label}
+            className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
+          >
+            <span className="max-w-[55%] text-gray-600">{item.label}</span>
+            <span className="min-w-0 break-words text-right font-medium text-gray-900">
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (isMeasurement) {
     const { groups, profileLabel } = groupMeasurementSnapshot(
       snapshot,
@@ -878,11 +927,13 @@ function SnapshotCard({
   snapshot,
   isMeasurement = false,
   garmentHint,
+  variant,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
   isMeasurement?: boolean;
   garmentHint?: string | null;
+  variant?: 'style' | 'product' | 'address';
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
 
@@ -906,6 +957,7 @@ function SnapshotCard({
           snapshot={snapshot}
           isMeasurement={isMeasurement}
           garmentHint={garmentHint}
+          variant={variant}
         />
         {galleryImages.length > 0 && (
           <div className="space-y-2 border-t border-gray-100 pt-3">
@@ -1310,6 +1362,7 @@ function StatusModal({
   orderId,
   current,
   hasTailor,
+  isSuperAdmin,
   onClose,
 }: {
   orderId: string;
@@ -1322,7 +1375,9 @@ function StatusModal({
   const allowedStatuses = ORDER_STATUSES;
   const initialStatus =
     current === 'in_stitching' && !hasTailor
-      ? 'payment_confirmed'
+      ? isSuperAdmin
+        ? 'payment_confirmed'
+        : current
       : (allowedStatuses as readonly string[]).includes(current)
         ? current
         : allowedStatuses[0];
@@ -1332,9 +1387,10 @@ function StatusModal({
     status as WorkflowOrderStatus,
     hasTailor
   );
+  const isBlockedForRole = !isSuperAdmin && status === 'payment_confirmed';
 
   const submit = () => {
-    if (!selectedCheck.allowed) return;
+    if (!selectedCheck.allowed || isBlockedForRole) return;
     if (status === current) return onClose();
     override.mutate(status, { onSuccess: onClose });
   };
@@ -1363,12 +1419,17 @@ function StatusModal({
                 s as WorkflowOrderStatus,
                 hasTailor
               );
+              const superAdminOnlyBlocked =
+                !isSuperAdmin && s === 'payment_confirmed';
+              const disabled = !check.allowed || superAdminOnlyBlocked;
               return (
-                <option key={s} value={s} disabled={!check.allowed}>
+                <option key={s} value={s} disabled={disabled}>
                   {formatStatus(s)}
-                  {!check.allowed && check.shortReason
-                    ? ` (${check.shortReason})`
-                    : ''}
+                  {superAdminOnlyBlocked
+                    ? ' (Super Admin only)'
+                    : !check.allowed && check.shortReason
+                      ? ` (${check.shortReason})`
+                      : ''}
                 </option>
               );
             })}
@@ -1388,7 +1449,9 @@ function StatusModal({
           </Button>
           <Button
             onClick={submit}
-            disabled={override.isPending || !selectedCheck.allowed}
+            disabled={
+              override.isPending || !selectedCheck.allowed || isBlockedForRole
+            }
           >
             {override.isPending ? 'Updating…' : 'Update status'}
           </Button>

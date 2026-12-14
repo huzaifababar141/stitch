@@ -1,6 +1,8 @@
 export interface DesignOption {
   name: string;
   image: string;
+  extraPrice?: number;
+  priceLabel?: string;
 }
 
 export const WOMEN_COLLARS: DesignOption[] = [
@@ -89,36 +91,160 @@ export const MEN_SHALWARS: DesignOption[] = [
 ];
 
 export const FROCK_NECKLINES: DesignOption[] = [
-  { name: 'Round', image: '/images/tailor/frock_neck_round_v2.png' },
-  { name: 'V-Neck', image: '/images/tailor/frock_neck_v_v2.png' },
-  { name: 'Square', image: '/images/tailor/frock_neck_square_v2.png' },
-  { name: 'Boat', image: '/images/tailor/frock_neck_boat_v2.png' },
-  { name: 'Keyhole', image: '/images/tailor/frock_neck_keyhole_v2.png' },
+  {
+    name: 'Round',
+    image: '/images/tailor/frock_neck_round_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'V-Neck',
+    image: '/images/tailor/frock_neck_v_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Square',
+    image: '/images/tailor/frock_neck_square_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Boat',
+    image: '/images/tailor/frock_neck_boat_v2.png',
+    extraPrice: 200,
+  },
+  {
+    name: 'Keyhole',
+    image: '/images/tailor/frock_neck_keyhole_v2.png',
+    extraPrice: 300,
+  },
 ];
 
 export const FROCK_SLEEVES: DesignOption[] = [
-  { name: 'Full', image: '/images/tailor/frock_sleeve_full_v2.png' },
-  { name: '3/4', image: '/images/tailor/frock_sleeve_threequarter_v2.png' },
-  { name: 'Bell', image: '/images/tailor/frock_sleeve_bell_v2.png' },
-  { name: 'Belt', image: '/images/tailor/frock_sleeve_belt_v2.png' },
-  { name: 'Puff', image: '/images/tailor/frock_sleeve_puff_v2.png' },
+  {
+    name: 'Full',
+    image: '/images/tailor/frock_sleeve_full_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: '3/4',
+    image: '/images/tailor/frock_sleeve_threequarter_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Bell',
+    image: '/images/tailor/frock_sleeve_bell_v2.png',
+    extraPrice: 300,
+  },
+  {
+    name: 'Detailed Bell',
+    image: '/images/tailor/w_cuff_bell_v2.png',
+    extraPrice: 400,
+  },
+  {
+    name: 'Puff',
+    image: '/images/tailor/frock_sleeve_puff_v2.png',
+    extraPrice: 500,
+  },
 ];
 
 export const FROCK_STYLES: DesignOption[] = [
-  { name: 'A-Line', image: '/images/tailor/frock_style_aline_v2.png' },
-  { name: 'Straight', image: '/images/tailor/frock_style_straight_v2.png' },
-  { name: 'Flared', image: '/images/tailor/frock_style_flared_v2.png' },
-  { name: 'Anarkali', image: '/images/tailor/frock_style_anarkali_v2.png' },
-  { name: 'Tiered', image: '/images/tailor/frock_style_tiered_v2.png' },
+  {
+    name: 'A-Line',
+    image: '/images/tailor/frock_style_aline_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Straight',
+    image: '/images/tailor/frock_style_straight_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Flared',
+    image: '/images/tailor/frock_style_flared_v2.png',
+    extraPrice: 700,
+  },
+  {
+    name: 'Anarkali',
+    image: '/images/tailor/frock_style_anarkali_v2.png',
+    extraPrice: 1200,
+  },
+  {
+    name: 'Tiered',
+    image: '/images/tailor/frock_style_tiered_v2.png',
+    extraPrice: 1500,
+  },
 ];
 
 export const FROCK_DAMANS: DesignOption[] = [
-  { name: 'Straight', image: '/images/tailor/frock_daman_straight_v2.png' },
-  { name: 'Curved', image: '/images/tailor/frock_daman_curved_v2.png' },
-  { name: 'Scalloped', image: '/images/tailor/frock_daman_scalloped_v2.png' },
-  { name: 'High-Low', image: '/images/tailor/frock_daman_highlow_v2.png' },
-  { name: 'Round', image: '/images/tailor/frock_daman_round_v2.png' },
+  {
+    name: 'Straight',
+    image: '/images/tailor/frock_daman_straight_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Curved',
+    image: '/images/tailor/frock_daman_curved_v2.png',
+    extraPrice: 200,
+  },
+  {
+    name: 'Scalloped',
+    image: '/images/tailor/frock_daman_scalloped_v2.png',
+    extraPrice: 500,
+  },
+  {
+    name: 'High-Low',
+    image: '/images/tailor/frock_daman_highlow_v2.png',
+    extraPrice: 400,
+  },
+  {
+    name: 'Round',
+    image: '/images/tailor/frock_daman_round_v2.png',
+    extraPrice: 200,
+  },
 ];
+
+export function calculateFrockAddonFee(params: {
+  neckStyle?: string | null;
+  sleeveStyle?: string | null;
+  frockStyle?: string | null;
+  damanStyle?: string | null;
+  stitchMode?: string | null;
+}): {
+  neckExtra: number;
+  sleeveExtra: number;
+  frockStyleExtra: number;
+  damanExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image') {
+    return {
+      neckExtra: 0,
+      sleeveExtra: 0,
+      frockStyleExtra: 0,
+      damanExtra: 0,
+      total: 0,
+    };
+  }
+
+  const neckExtra =
+    FROCK_NECKLINES.find((o) => o.name === params.neckStyle)?.extraPrice ?? 0;
+  const sleeveExtra =
+    params.sleeveStyle === 'Sleeveless'
+      ? 0
+      : (FROCK_SLEEVES.find((o) => o.name === params.sleeveStyle)?.extraPrice ??
+        0);
+  const frockStyleExtra =
+    FROCK_STYLES.find((o) => o.name === params.frockStyle)?.extraPrice ?? 0;
+  const damanExtra =
+    FROCK_DAMANS.find((o) => o.name === params.damanStyle)?.extraPrice ?? 0;
+
+  return {
+    neckExtra,
+    sleeveExtra,
+    frockStyleExtra,
+    damanExtra,
+    total: neckExtra + sleeveExtra + frockStyleExtra + damanExtra,
+  };
+}
 
 export const WAISTCOAT_COLLARS: DesignOption[] = [
   {

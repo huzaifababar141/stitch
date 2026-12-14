@@ -259,13 +259,13 @@ export default function DashboardPage() {
   // Derived Stats
   const activeOrders = orders.filter(
     (o) =>
+      o.status !== 'dispatched' &&
       o.status !== 'delivered' &&
       o.status !== 'cancelled' &&
       o.status !== 'refunded'
   );
   const defaultMeasurement =
     measurementProfiles.find((m) => m.isDefault) || measurementProfiles[0];
-  const referralCredit = profile?.metadata?.referralCredit || 0;
 
   if (authLoading || loadingData) {
     return (
@@ -875,16 +875,6 @@ export default function DashboardPage() {
                               <Clock size={11} className="shrink-0" />
                               Placed: {placedDate}
                             </span>
-                            {order.delivery?.trackingNumber && (
-                              <>
-                                <span>·</span>
-                                <span className="flex items-center gap-1 text-[#7E153A] font-semibold">
-                                  <Truck size={11} className="shrink-0" />
-                                  {order.delivery.courierName ||
-                                    'Courier'}: {order.delivery.trackingNumber}
-                                </span>
-                              </>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -946,7 +936,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               {/* Men's Wear */}
               <Link
-                href="/new-order?category=men"
+                href="/new-order?gender=male"
                 className="bg-[#FDF3F3] border border-[#FBE6E6] rounded-2xl p-4 flex flex-col justify-between hover:shadow-xs hover:border-[#F7D2D2] transition-all group"
               >
                 <div className="w-10 h-10 mb-3 text-[#7E153A] group-hover:scale-105 transition-transform">
@@ -988,7 +978,7 @@ export default function DashboardPage() {
 
               {/* Women's Wear */}
               <Link
-                href="/new-order?category=women"
+                href="/new-order?gender=female"
                 className="bg-[#FDF5F7] border border-[#FCECF0] rounded-2xl p-4 flex flex-col justify-between hover:shadow-xs hover:border-[#F8D9E1] transition-all group"
               >
                 <div className="w-10 h-10 mb-3 text-[#7E153A] group-hover:scale-105 transition-transform">

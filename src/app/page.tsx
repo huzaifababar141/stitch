@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { SOCIAL_LINKS } from '@/lib/constants/contact';
 import {
   ArrowRight,
   Link2,
@@ -192,7 +193,7 @@ function SocialLinks({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3 md:gap-4 shrink-0">
       <a
-        href="https://instagram.com"
+        href={SOCIAL_LINKS.instagram}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Instagram"
@@ -210,7 +211,7 @@ function SocialLinks({ compact = false }: { compact?: boolean }) {
         </svg>
       </a>
       <a
-        href="https://facebook.com"
+        href={SOCIAL_LINKS.facebook}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Facebook"
@@ -220,7 +221,7 @@ function SocialLinks({ compact = false }: { compact?: boolean }) {
         </svg>
       </a>
       <a
-        href="https://tiktok.com"
+        href={SOCIAL_LINKS.tiktok}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="TikTok"
@@ -230,43 +231,28 @@ function SocialLinks({ compact = false }: { compact?: boolean }) {
         </svg>
       </a>
       <a
-        href="https://youtube.com"
+        href={SOCIAL_LINKS.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="YouTube"
+        aria-label="WhatsApp"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
-          <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.2V8.8l5.3 3.2-5.3 3.2z" />
-        </svg>
-      </a>
-      <a
-        href="https://linkedin.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="LinkedIn"
-      >
-        <svg viewBox="0 0 24 24" fill="currentColor" className={iconCls}>
-          <path d="M6.94 8.5H3.56V19.5h3.38V8.5zM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92zM20.44 13.02c0-3.04-1.62-4.77-4.08-4.77-1.88 0-2.72 1.03-3.19 1.76V8.5H9.8c.04.99 0 11 0 11h3.37v-6.14c0-.33.02-.66.12-.89.26-.66.86-1.34 1.86-1.34 1.31 0 1.84 1 1.84 2.47V19.5h3.45v-6.48z" />
+          <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.18-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 2a10 10 0 0 0-8.5 15.27L2 22l4.86-1.52A10 10 0 1 0 12.05 2zm0 18.2a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-2.88.9.94-2.8-.2-.31a8.2 8.2 0 1 1 6.62 3.54z" />
         </svg>
       </a>
     </div>
   );
 }
 
-function ImagePlaceholderBox({
-  className = '',
-  label,
-}: {
-  className?: string;
-  label: string;
-}) {
-  return (
-    <div
-      role="img"
-      aria-label={label}
-      className={`bg-[#EFE1D3] border border-[#DEC9B5] select-none ${className}`}
-    />
-  );
+function getInitials(name: string): string {
+  const parts = name
+    .replace(/[^a-zA-Z\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'SD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export default function Home() {
@@ -409,8 +395,20 @@ export default function Home() {
               </Link>
             </nav>
 
-            {/* Right CTA + Mobile Hamburger */}
-            <div className="flex items-center gap-1.5 md:gap-2 shrink-0 md:-mr-3 lg:-mr-6">
+            {/* Right CTA + Desktop Quick Links + Mobile Hamburger */}
+            <div className="flex items-center gap-1.5 md:gap-3 shrink-0 md:-mr-3 lg:-mr-6">
+              <Link
+                href="/track"
+                className="hidden md:inline-flex items-center text-[12.5px] font-medium text-[#4D342C] hover:text-[#720625] transition-colors whitespace-nowrap"
+              >
+                Track Order
+              </Link>
+              <Link
+                href="/login"
+                className="hidden md:inline-flex items-center rounded-full border border-[#DEC9B5] hover:border-[#720625] text-[#5B1124] px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
+              >
+                Sign In
+              </Link>
               <Link
                 href="/new-order"
                 className="inline-flex items-center gap-1 md:gap-1.5 rounded-full bg-[#720625] hover:bg-[#5A041D] text-white px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-medium tracking-wide transition-colors shadow-xs whitespace-nowrap"
@@ -821,10 +819,12 @@ export default function Home() {
                 key={t.author}
                 className="bg-[#FAF2EA] border border-[#EBDCD0] rounded-lg md:rounded-xl px-2 md:px-4 py-2.5 md:py-4 flex items-start gap-2 md:gap-3.5 min-w-0"
               >
-                <ImagePlaceholderBox
-                  label={`${t.author} Avatar Placeholder`}
-                  className="w-7 h-7 md:w-11 md:h-11 rounded-full shrink-0"
-                />
+                <div
+                  aria-hidden="true"
+                  className="w-7 h-7 md:w-11 md:h-11 rounded-full shrink-0 bg-[#F4DFD0] border border-[#E0C3AD] text-[#720625] flex items-center justify-center font-serif font-semibold text-[10px] md:text-sm tracking-wide select-none"
+                >
+                  {getInitials(t.author)}
+                </div>
                 <div className="min-w-0">
                   <p className="text-[8px] md:text-[12.5px] text-[#3E312E] leading-snug">
                     {t.quote}
@@ -918,6 +918,20 @@ export default function Home() {
                 className="hover:text-[#720625] transition-colors"
               >
                 FAQ
+              </Link>
+              <span className="text-[#C9B6A4]">|</span>
+              <Link
+                href="/terms"
+                className="hover:text-[#720625] transition-colors"
+              >
+                Terms
+              </Link>
+              <span className="text-[#C9B6A4]">|</span>
+              <Link
+                href="/privacy"
+                className="hover:text-[#720625] transition-colors"
+              >
+                Privacy
               </Link>
               <span className="text-[#C9B6A4]">|</span>
               <a

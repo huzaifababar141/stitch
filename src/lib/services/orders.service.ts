@@ -10,6 +10,7 @@ import {
   extractCustomStitchingPrices,
   type CustomStitchingPrices,
 } from '@/lib/constants/pricing';
+import { calculateFrockAddonFee } from '@/lib/constants/customizations';
 import {
   extractOwnedDesignReferenceKey,
   extractOwnedPaymentProofKey,
@@ -36,7 +37,8 @@ export async function calculateTotal(
   gender: string = 'female',
   garmentSubtype?: string,
   fabricFee: number = 0,
-  customStitchingPrices?: CustomStitchingPrices
+  customStitchingPrices?: CustomStitchingPrices,
+  addonFeeInput: number = 0
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -53,7 +55,7 @@ export async function calculateTotal(
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
-  const addonFee = 0;
+  const addonFee = Math.max(0, Number(addonFeeInput) || 0);
 
   const discountAmount = 0;
   const couponId = null;
@@ -209,7 +211,7 @@ export async function createOrder(customerId: string, data: any) {
   let style = null;
   if (data.styleConfigId) {
     style = await prisma.styleConfiguration.findFirst({
-      where: { id: data.styleConfigId },
+      where: { id: data.styleConfigId, userId: customerId, deletedAt: null },
     });
   }
 
@@ -403,6 +405,22 @@ export async function createOrder(customerId: string, data: any) {
   const garmentSubtype =
     (data as any).garmentSubtype ||
     (data.stylePreferences as any)?.garmentSubtype;
+  const stitchMode = (data.stylePreferences as any)?.stitchMode || 'custom';
+
+  const frockAddonFee =
+    gender === 'female' &&
+    garmentSubtype === 'frock_maxi' &&
+    stitchMode === 'custom'
+      ? calculateFrockAddonFee({
+          neckStyle:
+            data.stylePreferences?.neckStyle ||
+            data.stylePreferences?.collarStyle,
+          sleeveStyle: data.stylePreferences?.sleeveStyle,
+          frockStyle: (data.stylePreferences as any)?.frockStyle,
+          damanStyle: data.stylePreferences?.damanStyle,
+          stitchMode,
+        }).total
+      : 0;
 
   const pricing = await calculateTotal(
     data.garmentType,
@@ -413,7 +431,8 @@ export async function createOrder(customerId: string, data: any) {
     gender,
     garmentSubtype,
     fabricFee,
-    customStitchingPrices
+    customStitchingPrices,
+    frockAddonFee
   );
 
   const fullStyleSnapshot = {
@@ -421,13 +440,14 @@ export async function createOrder(customerId: string, data: any) {
     gender,
     stitchingTier,
     garmentSubtype,
-    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
+    stitchMode,
     referenceImages: Array.isArray(style.referenceImages)
       ? style.referenceImages
       : [],
     collarStyle: data.stylePreferences?.collarStyle,
     pocketStyle: data.stylePreferences?.pocketStyle,
     damanStyle: data.stylePreferences?.damanStyle,
+    frockStyle: (data.stylePreferences as any)?.frockStyle,
     trouserStyle: data.stylePreferences?.trouserStyle,
     neckStyle: data.stylePreferences?.neckStyle,
     sleeveStyle: data.stylePreferences?.sleeveStyle,
@@ -519,60 +539,6 @@ export async function createOrder(customerId: string, data: any) {
     });
   }
 
-  if (pricing.couponId) {
-    await prisma.couponUsage.create({
-      data: {
-        couponId: pricing.couponId,
-        userId: customerId,
-        orderId: order.id,
-        discountApplied: pricing.discountAmount,
-      },
-    });
-    await prisma.coupon.update({
-      where: { id: pricing.couponId },
-      data: { usedCount: { increment: 1 } },
-    });
-  }
-
-  if (pricing.referrerId) {
-    // Record referral in database
-    await prisma.referral.upsert({
-      where: { refereeId: customerId },
-      update: {
-        qualifyingOrderId: order.id,
-        rewardAmount: 500,
-        rewardGiven: true,
-        rewardGivenAt: new Date(),
-      },
-      create: {
-        referrerId: pricing.referrerId,
-        refereeId: customerId,
-        referralCode: data.couponCode.trim().toUpperCase(),
-        qualifyingOrderId: order.id,
-        rewardAmount: 500,
-        rewardGiven: true,
-        rewardGivenAt: new Date(),
-      },
-    });
-
-    // Award tailoring credit to referrer metadata
-    const referrer = await prisma.user.findUnique({
-      where: { id: pricing.referrerId },
-      select: { metadata: true },
-    });
-    const meta = (referrer?.metadata as Record<string, any>) || {};
-    const currentCredit = Number(meta.referralCredit || 0);
-    await prisma.user.update({
-      where: { id: pricing.referrerId },
-      data: {
-        metadata: {
-          ...meta,
-          referralCredit: currentCredit + 500,
-        },
-      },
-    });
-  }
-
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
 
@@ -585,11 +551,8 @@ export async function createOrder(customerId: string, data: any) {
     assignedUnitId: linkedUnitId,
   });
 
-  // Non-blocking transactional emails (customer receipt + HQ alert + unit/referral alerts)
-  void notifyOrderCreated(order.id, {
-    referrerId: pricing.referrerId,
-    referralReward: 500,
-  });
+  // Non-blocking transactional emails (customer receipt + HQ alert + unit alert)
+  void notifyOrderCreated(order.id);
 
   return order;
 }

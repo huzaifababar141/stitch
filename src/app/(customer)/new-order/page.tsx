@@ -34,6 +34,7 @@ import {
   Edit2,
   Copy,
   Landmark,
+  Clock,
 } from 'lucide-react';
 import { BANK_TRANSFER_DETAILS } from '@/lib/constants/contact';
 import { Input } from '@/components/ui/input';
@@ -95,6 +96,7 @@ import {
   FROCK_SLEEVES,
   FROCK_STYLES,
   FROCK_DAMANS,
+  calculateFrockAddonFee,
 } from '@/lib/constants/customizations';
 
 // ─── Main New Order Wizard Content ──────────────────────────────────────────
@@ -551,9 +553,6 @@ function NewOrderContent() {
   const [customLandmark, setCustomLandmark] = useState('');
 
   // ── Step 5: Pricing & Submission ──
-  const [couponCode, setCouponCode] = useState('');
-  const [discountApplied, setDiscountApplied] = useState(0);
-  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
@@ -1674,52 +1673,25 @@ function NewOrderContent() {
         customStitchingPrices
       );
   const deliveryFee = 150;
+  const frockAddons =
+    gender === 'female' && garmentType === 'frock_maxi'
+      ? calculateFrockAddonFee({
+          neckStyle,
+          sleeveStyle:
+            frockSleeveType === 'sleeveless' ? 'Sleeveless' : sleeveStyle,
+          frockStyle,
+          damanStyle,
+          stitchMode,
+        })
+      : {
+          neckExtra: 0,
+          sleeveExtra: 0,
+          frockStyleExtra: 0,
+          damanExtra: 0,
+          total: 0,
+        };
   const grandTotal =
-    suitFabricPrice + stitchingFee + deliveryFee - discountApplied;
-
-  // Apply Promo / Referral Coupon via Backend API
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return;
-    setApplyingCoupon(true);
-    try {
-      const res = await fetch('/api/coupons/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: couponCode.trim(),
-          stitchingFee,
-        }),
-      });
-
-      const json = await res.json();
-      if (res.ok && json.data?.valid) {
-        setDiscountApplied(json.data.discountAmount);
-        toast({
-          title: 'Discount Applied',
-          description:
-            json.data.message ||
-            `PKR ${json.data.discountAmount} discount applied to your order.`,
-        });
-      } else {
-        setDiscountApplied(0);
-        toast({
-          title: 'Invalid Code',
-          description:
-            json.error?.message ||
-            'Could not validate this promo or referral code.',
-          variant: 'destructive',
-        });
-      }
-    } catch (err) {
-      toast({
-        title: 'Error',
-        description: 'Failed to validate coupon with server.',
-        variant: 'destructive',
-      });
-    } finally {
-      setApplyingCoupon(false);
-    }
-  };
+    suitFabricPrice + stitchingFee + frockAddons.total + deliveryFee;
 
   const handleUploadPaymentProof = async (file: File) => {
     setUploadingProof(true);
@@ -2838,8 +2810,8 @@ function NewOrderContent() {
                 </div>
               </div>
 
-              {/* Minimalist Stitching Tier Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Stitching Tier Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 items-stretch">
                 {currentTiers.map((tier) => {
                   const isSelected = stitchingTier === tier.key;
 
@@ -2848,25 +2820,32 @@ function NewOrderContent() {
                       key={tier.key}
                       type="button"
                       onClick={() => setStitchingTier(tier.key)}
-                      className={`p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-5 ${
+                      className={`h-full p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
                         isSelected
-                          ? 'border-[#7E153A] bg-red-50/30 ring-2 ring-[#7E153A]/10 shadow-xs'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                          ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-sm'
+                          : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
                       }`}
                     >
-                      <div className="space-y-3 w-full">
-                        <div className="flex items-start justify-between gap-3 w-full">
-                          <div className="space-y-2">
-                            <h4 className="font-extrabold text-sm text-gray-900 leading-snug">
+                      <div className="space-y-3.5 w-full">
+                        <div className="flex items-start justify-between gap-2.5 w-full">
+                          <div className="space-y-1.5 min-w-0">
+                            <h4 className="font-extrabold text-[15px] sm:text-sm text-gray-900 leading-snug">
                               {tier.name}
                             </h4>
-                            <span className="inline-flex items-center text-[11px] font-semibold text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                            <span
+                              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                                isSelected
+                                  ? 'bg-[#7E153A]/10 text-[#7E153A]'
+                                  : 'bg-gray-100 text-gray-600'
+                              }`}
+                            >
+                              <Clock size={11} className="shrink-0" />
                               {tier.days}
                             </span>
                           </div>
 
                           <div
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors mt-0.5 ${
                               isSelected
                                 ? 'border-[#7E153A] bg-[#7E153A] text-white'
                                 : 'border-gray-300 bg-white'
@@ -2876,16 +2855,32 @@ function NewOrderContent() {
                           </div>
                         </div>
 
-                        <p className="text-xs text-gray-500 leading-relaxed">
-                          {tier.desc}
-                        </p>
+                        <ul className="space-y-2 pt-0.5">
+                          {tier.highlights.map((item) => (
+                            <li
+                              key={item}
+                              className="flex items-start gap-2 text-xs text-gray-600 leading-snug"
+                            >
+                              <span
+                                className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                  isSelected
+                                    ? 'bg-[#7E153A]/12 text-[#7E153A]'
+                                    : 'bg-gray-100 text-gray-500'
+                                }`}
+                              >
+                                <Check size={10} strokeWidth={2.8} />
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
-                      <div className="border-t border-gray-100 pt-3.5 w-full">
+                      <div className="border-t border-gray-100 pt-3 w-full flex items-baseline justify-between sm:block">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block">
                           Stitching Fee
                         </span>
-                        <span className="text-base font-extrabold text-[#7E153A] font-mono mt-0.5 block">
+                        <span className="text-base font-extrabold text-[#7E153A] font-mono sm:mt-0.5 block">
                           PKR {tier.price.toLocaleString()}
                         </span>
                       </div>
@@ -2990,12 +2985,25 @@ function NewOrderContent() {
                   </span>
                 </div>
 
+                {frockAddons.total > 0 && (
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/60">
+                    <span className="text-xs font-bold text-gray-700">
+                      Frock Design Add-Ons
+                    </span>
+                    <span className="text-xs font-extrabold text-[#7E153A] font-mono">
+                      + PKR {frockAddons.total.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between p-3 rounded-xl bg-red-50/50 border border-red-100">
                   <span className="text-xs font-bold text-gray-700">
-                    Stitching Fee ({currentTierObj.name})
+                    {frockAddons.total > 0
+                      ? 'Total Stitching Price'
+                      : `Stitching Fee (${currentTierObj.name})`}
                   </span>
                   <span className="text-sm font-extrabold text-[#7E153A] font-mono">
-                    PKR {stitchingFee.toLocaleString()}
+                    PKR {(stitchingFee + frockAddons.total).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -3257,8 +3265,12 @@ function NewOrderContent() {
                       }`}
                     >
                       {stitchingTier === 'basic'
-                        ? 'Basic tier covers plain stitching only (nothing additional such as lace is provided).'
-                        : 'Want anything additional like lace? Write it below — extra charges will be included.'}
+                        ? gender === 'male'
+                          ? 'Basic tier covers standard plain stitching with clean finishing.'
+                          : 'Basic tier covers plain stitching only (no lace or extras included).'
+                        : gender === 'male'
+                          ? 'Add any collar, cuff, pocket, or fitting notes below.'
+                          : 'Want anything additional like lace? Write it below — extra charges will be included.'}
                     </p>
                     <textarea
                       rows={2}
@@ -3313,11 +3325,14 @@ function NewOrderContent() {
                       <div className="space-y-3 pt-1">
                         <div className="flex items-center justify-between pb-1">
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-bold text-gray-800">
                                 1. Neck Design
                               </span>
-                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                              <span className="text-[10px] font-bold text-[#7E153A] bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 300
+                              </span>
+                              <span className="text-[10px] text-gray-600 font-semibold bg-gray-100 px-2 py-0.5 rounded-full">
                                 {neckStyle}
                               </span>
                             </div>
@@ -3330,6 +3345,7 @@ function NewOrderContent() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5">
                           {FROCK_NECKLINES.map((item) => {
                             const isSelected = neckStyle === item.name;
+                            const extra = item.extraPrice ?? 0;
                             return (
                               <div
                                 key={item.name}
@@ -3352,7 +3368,7 @@ function NewOrderContent() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="py-2.5 px-3 bg-white flex items-center justify-center min-h-[44px]">
+                                <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1 min-h-[54px]">
                                   <p
                                     className={`text-xs font-bold leading-tight ${
                                       isSelected
@@ -3362,6 +3378,21 @@ function NewOrderContent() {
                                   >
                                     {item.name}
                                   </p>
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight ${
+                                      extra === 0
+                                        ? isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-gray-100 text-gray-600'
+                                        : isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-red-50 text-[#7E153A]'
+                                    }`}
+                                  >
+                                    {extra === 0
+                                      ? 'Included'
+                                      : `+ Rs. ${extra.toLocaleString()}`}
+                                  </span>
                                 </div>
                               </div>
                             );
@@ -3373,11 +3404,14 @@ function NewOrderContent() {
                       <div className="space-y-3 pt-4 border-t border-gray-100">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-bold text-gray-800">
                                 2. Sleeve Style
                               </span>
-                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                              <span className="text-[10px] font-bold text-[#7E153A] bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 500
+                              </span>
+                              <span className="text-[10px] text-gray-600 font-semibold bg-gray-100 px-2 py-0.5 rounded-full">
                                 {frockSleeveType === 'sleeveless'
                                   ? 'Sleeveless'
                                   : sleeveStyle}
@@ -3412,13 +3446,16 @@ function NewOrderContent() {
                                 setFrockSleeveType('sleeveless');
                                 setSleeveStyle('Sleeveless');
                               }}
-                              className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                              className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                                 frockSleeveType === 'sleeveless'
                                   ? 'bg-white text-[#7E153A] shadow-xs'
                                   : 'text-gray-500 hover:text-gray-900'
                               }`}
                             >
-                              Sleeveless
+                              <span>Sleeveless</span>
+                              <span className="text-[9px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full">
+                                No extra
+                              </span>
                             </button>
                           </div>
                         </div>
@@ -3427,6 +3464,7 @@ function NewOrderContent() {
                           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5 animate-in fade-in-50 duration-200">
                             {FROCK_SLEEVES.map((item) => {
                               const isSelected = sleeveStyle === item.name;
+                              const extra = item.extraPrice ?? 0;
                               return (
                                 <div
                                   key={item.name}
@@ -3449,7 +3487,7 @@ function NewOrderContent() {
                                       </div>
                                     )}
                                   </div>
-                                  <div className="py-2.5 px-3 bg-white flex items-center justify-center min-h-[44px]">
+                                  <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1 min-h-[54px]">
                                     <p
                                       className={`text-xs font-bold leading-tight ${
                                         isSelected
@@ -3459,6 +3497,21 @@ function NewOrderContent() {
                                     >
                                       {item.name}
                                     </p>
+                                    <span
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight ${
+                                        extra === 0
+                                          ? isSelected
+                                            ? 'bg-[#7E153A] text-white'
+                                            : 'bg-gray-100 text-gray-600'
+                                          : isSelected
+                                            ? 'bg-[#7E153A] text-white'
+                                            : 'bg-red-50 text-[#7E153A]'
+                                      }`}
+                                    >
+                                      {extra === 0
+                                        ? 'Included'
+                                        : `+ Rs. ${extra.toLocaleString()}`}
+                                    </span>
                                   </div>
                                 </div>
                               );
@@ -3474,8 +3527,8 @@ function NewOrderContent() {
                                 <h4 className="text-xs font-extrabold text-gray-900">
                                   Sleeveless Frock Selected
                                 </h4>
-                                <span className="text-[9px] font-bold bg-[#7E153A] text-white px-2 py-0.5 rounded-full">
-                                  Active
+                                <span className="text-[9px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                                  No extra
                                 </span>
                               </div>
                               <p className="text-[11px] text-gray-500 mt-0.5">
@@ -3491,11 +3544,14 @@ function NewOrderContent() {
                       <div className="space-y-3 pt-4 border-t border-gray-100">
                         <div className="flex items-center justify-between pb-1">
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-bold text-gray-800">
                                 3. Frock Style
                               </span>
-                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                              <span className="text-[10px] font-bold text-[#7E153A] bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 1,500
+                              </span>
+                              <span className="text-[10px] text-gray-600 font-semibold bg-gray-100 px-2 py-0.5 rounded-full">
                                 {frockStyle}
                               </span>
                             </div>
@@ -3508,6 +3564,7 @@ function NewOrderContent() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5">
                           {FROCK_STYLES.map((item) => {
                             const isSelected = frockStyle === item.name;
+                            const extra = item.extraPrice ?? 0;
                             return (
                               <div
                                 key={item.name}
@@ -3530,7 +3587,7 @@ function NewOrderContent() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="py-2.5 px-3 bg-white flex items-center justify-center min-h-[44px]">
+                                <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1 min-h-[54px]">
                                   <p
                                     className={`text-xs font-bold leading-tight ${
                                       isSelected
@@ -3540,6 +3597,21 @@ function NewOrderContent() {
                                   >
                                     {item.name}
                                   </p>
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight ${
+                                      extra === 0
+                                        ? isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-gray-100 text-gray-600'
+                                        : isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-red-50 text-[#7E153A]'
+                                    }`}
+                                  >
+                                    {extra === 0
+                                      ? 'Included'
+                                      : `+ Rs. ${extra.toLocaleString()}`}
+                                  </span>
                                 </div>
                               </div>
                             );
@@ -3551,11 +3623,14 @@ function NewOrderContent() {
                       <div className="space-y-3 pt-4 border-t border-gray-100">
                         <div className="flex items-center justify-between pb-1">
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs font-bold text-gray-800">
                                 4. Daman Style
                               </span>
-                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                              <span className="text-[10px] font-bold text-[#7E153A] bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 500
+                              </span>
+                              <span className="text-[10px] text-gray-600 font-semibold bg-gray-100 px-2 py-0.5 rounded-full">
                                 {damanStyle}
                               </span>
                             </div>
@@ -3567,6 +3642,7 @@ function NewOrderContent() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5">
                           {FROCK_DAMANS.map((item) => {
                             const isSelected = damanStyle === item.name;
+                            const extra = item.extraPrice ?? 0;
                             return (
                               <div
                                 key={item.name}
@@ -3589,7 +3665,7 @@ function NewOrderContent() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="py-2.5 px-3 bg-white flex items-center justify-center min-h-[44px]">
+                                <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1 min-h-[54px]">
                                   <p
                                     className={`text-xs font-bold leading-tight ${
                                       isSelected
@@ -3599,6 +3675,21 @@ function NewOrderContent() {
                                   >
                                     {item.name}
                                   </p>
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight ${
+                                      extra === 0
+                                        ? isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-gray-100 text-gray-600'
+                                        : isSelected
+                                          ? 'bg-[#7E153A] text-white'
+                                          : 'bg-red-50 text-[#7E153A]'
+                                    }`}
+                                  >
+                                    {extra === 0
+                                      ? 'Included'
+                                      : `+ Rs. ${extra.toLocaleString()}`}
+                                  </span>
                                 </div>
                               </div>
                             );
@@ -4615,12 +4706,20 @@ function NewOrderContent() {
                       }`}
                     >
                       {stitchingTier === 'basic'
-                        ? 'Basic tier covers plain stitching only (nothing additional such as lace is provided).'
-                        : 'Want anything additional like lace? Write it below — extra charges will be included.'}
+                        ? gender === 'male'
+                          ? 'Basic tier covers standard plain stitching with clean finishing.'
+                          : 'Basic tier covers plain stitching only (no lace or extras included).'
+                        : gender === 'male'
+                          ? 'Add any collar, cuff, pocket, or fitting notes below.'
+                          : 'Want anything additional like lace? Write it below — extra charges will be included.'}
                     </p>
                     <textarea
                       rows={2}
-                      placeholder="e.g. Please keep 2 inches extra fabric inside side seams. Attach lace on sleeve borders."
+                      placeholder={
+                        gender === 'male'
+                          ? 'e.g. Keep extra seam margin inside side seams and neat cuff pressing.'
+                          : 'e.g. Please keep 2 inches extra fabric inside side seams. Attach lace on sleeve borders.'
+                      }
                       value={specialInstructions}
                       onChange={(e) => setSpecialInstructions(e.target.value)}
                       className="w-full text-xs p-3 rounded-2xl border border-gray-200 focus:border-[#7E153A] text-gray-900"
@@ -4789,98 +4888,153 @@ function NewOrderContent() {
                   ) : garmentType === 'frock_maxi' ? (
                     <>
                       {/* Neck Design */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          <img
-                            src={
-                              FROCK_NECKLINES.find((n) => n.name === neckStyle)
-                                ?.image || FROCK_NECKLINES[0].image
-                            }
-                            alt="Neck Design"
-                            className="w-full h-full object-cover object-center"
-                          />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                            <img
+                              src={
+                                FROCK_NECKLINES.find(
+                                  (n) => n.name === neckStyle
+                                )?.image || FROCK_NECKLINES[0].image
+                              }
+                              alt="Neck Design"
+                              className="w-full h-full object-cover object-center"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-gray-400 block leading-tight">
+                              Neck Design
+                            </span>
+                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                              {neckStyle}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Neck Design
-                          </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {neckStyle}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            frockAddons.neckExtra === 0
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-[#7E153A]'
+                          }`}
+                        >
+                          {frockAddons.neckExtra === 0
+                            ? 'Included'
+                            : `+ Rs. ${frockAddons.neckExtra.toLocaleString()}`}
+                        </span>
                       </div>
 
                       {/* Sleeve Style */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          {frockSleeveType === 'sleeveless' ? (
-                            <Scissors size={18} className="text-[#7E153A]" />
-                          ) : (
-                            <img
-                              src={
-                                FROCK_SLEEVES.find(
-                                  (s) => s.name === sleeveStyle
-                                )?.image || FROCK_SLEEVES[0].image
-                              }
-                              alt="Sleeve Style"
-                              className="w-full h-full object-cover object-center"
-                            />
-                          )}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                            {frockSleeveType === 'sleeveless' ? (
+                              <Scissors size={18} className="text-[#7E153A]" />
+                            ) : (
+                              <img
+                                src={
+                                  FROCK_SLEEVES.find(
+                                    (s) => s.name === sleeveStyle
+                                  )?.image || FROCK_SLEEVES[0].image
+                                }
+                                alt="Sleeve Style"
+                                className="w-full h-full object-cover object-center"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-gray-400 block leading-tight">
+                              Sleeve Style
+                            </span>
+                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                              {frockSleeveType === 'sleeveless'
+                                ? 'Sleeveless'
+                                : sleeveStyle}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Sleeve Style
-                          </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {frockSleeveType === 'sleeveless'
-                              ? 'Sleeveless'
-                              : sleeveStyle}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            frockAddons.sleeveExtra === 0
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-[#7E153A]'
+                          }`}
+                        >
+                          {frockSleeveType === 'sleeveless'
+                            ? 'No extra'
+                            : frockAddons.sleeveExtra === 0
+                              ? 'Included'
+                              : `+ Rs. ${frockAddons.sleeveExtra.toLocaleString()}`}
+                        </span>
                       </div>
 
                       {/* Frock Style */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          <img
-                            src={
-                              FROCK_STYLES.find((f) => f.name === frockStyle)
-                                ?.image || FROCK_STYLES[0].image
-                            }
-                            alt="Frock Style"
-                            className="w-full h-full object-cover object-center"
-                          />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                            <img
+                              src={
+                                FROCK_STYLES.find((f) => f.name === frockStyle)
+                                  ?.image || FROCK_STYLES[0].image
+                              }
+                              alt="Frock Style"
+                              className="w-full h-full object-cover object-center"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-gray-400 block leading-tight">
+                              Frock Style
+                            </span>
+                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                              {frockStyle}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Frock Style
-                          </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {frockStyle}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            frockAddons.frockStyleExtra === 0
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-[#7E153A]'
+                          }`}
+                        >
+                          {frockAddons.frockStyleExtra === 0
+                            ? 'Included'
+                            : `+ Rs. ${frockAddons.frockStyleExtra.toLocaleString()}`}
+                        </span>
                       </div>
 
                       {/* Daman Style */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          <img
-                            src={
-                              FROCK_DAMANS.find((d) => d.name === damanStyle)
-                                ?.image || FROCK_DAMANS[0].image
-                            }
-                            alt="Daman Style"
-                            className="w-full h-full object-cover object-center"
-                          />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-12 h-8 rounded-lg bg-[#c8b4a5] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                            <img
+                              src={
+                                FROCK_DAMANS.find((d) => d.name === damanStyle)
+                                  ?.image || FROCK_DAMANS[0].image
+                              }
+                              alt="Daman Style"
+                              className="w-full h-full object-cover object-center"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-gray-400 block leading-tight">
+                              Daman Style
+                            </span>
+                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                              {damanStyle}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Daman Style
-                          </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {damanStyle}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            frockAddons.damanExtra === 0
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-[#7E153A]'
+                          }`}
+                        >
+                          {frockAddons.damanExtra === 0
+                            ? 'Included'
+                            : `+ Rs. ${frockAddons.damanExtra.toLocaleString()}`}
+                        </span>
                       </div>
                     </>
                   ) : garmentType === 'waistcoat' ? (
@@ -5295,12 +5449,25 @@ function NewOrderContent() {
                   </span>
                 </div>
 
+                {frockAddons.total > 0 && (
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/60">
+                    <span className="text-xs font-bold text-gray-700">
+                      Frock Design Add-Ons
+                    </span>
+                    <span className="text-xs font-extrabold text-[#7E153A] font-mono">
+                      + PKR {frockAddons.total.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between p-3 rounded-xl bg-red-50/50 border border-red-100">
                   <span className="text-xs font-bold text-gray-700">
-                    Stitching Fee ({currentTierObj.name})
+                    {frockAddons.total > 0
+                      ? 'Total Stitching Price'
+                      : `Stitching Fee (${currentTierObj.name})`}
                   </span>
                   <span className="text-sm font-extrabold text-[#7E153A] font-mono">
-                    PKR {stitchingFee.toLocaleString()}
+                    PKR {(stitchingFee + frockAddons.total).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -6835,21 +7002,21 @@ function NewOrderContent() {
                     </span>
                   </div>
 
+                  {frockAddons.total > 0 && (
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span>Frock Design Add-Ons</span>
+                      <span className="font-mono font-semibold text-gray-900">
+                        PKR {frockAddons.total.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between text-gray-600">
-                    <span>Tracked Doorstep Courier</span>
+                    <span>Doorstep Delivery</span>
                     <span className="font-mono font-semibold text-gray-900">
                       PKR {deliveryFee.toLocaleString()}
                     </span>
                   </div>
-
-                  {discountApplied > 0 && (
-                    <div className="flex items-center justify-between text-emerald-700 font-bold bg-emerald-50 p-2 rounded-xl">
-                      <span>Discount Applied</span>
-                      <span className="font-mono">
-                        -PKR {discountApplied.toLocaleString()}
-                      </span>
-                    </div>
-                  )}
 
                   <div className="border-t border-gray-100 pt-3 flex items-center justify-between">
                     <span className="text-sm font-extrabold text-gray-900">

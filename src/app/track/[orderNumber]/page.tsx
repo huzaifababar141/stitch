@@ -148,7 +148,6 @@ export default function PublicOrderResultPage() {
   const activeStatus = order.status;
   const currentStep = getStepIndex(activeStatus);
   const product = order.productSnapshot || {};
-  const delivery = order.delivery || {};
 
   return (
     <div className="min-h-screen bg-[#FDF8F9] text-gray-900 font-sans flex flex-col justify-between">
@@ -204,7 +203,7 @@ export default function PublicOrderResultPage() {
                           year: 'numeric',
                         }
                       )
-                    : '5-7 Working Days'}
+                    : '5 - 10 Days (by Stitching Tier)'}
                 </span>
               </p>
             </div>
@@ -271,25 +270,26 @@ export default function PublicOrderResultPage() {
           </div>
         </div>
 
-        {/* Courier Consignment Box */}
-        <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs flex items-center justify-between">
+        {/* Platform Order Status Summary */}
+        <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-red-50 rounded-2xl text-[#7E153A]">
-              <Truck size={24} />
+            <div className="p-3 bg-red-50 rounded-2xl text-[#7E153A] shrink-0">
+              <Package size={24} />
             </div>
             <div>
               <p className="text-xs font-bold text-gray-900">
-                {delivery.courierName
-                  ? `${delivery.courierName} Consignment`
-                  : 'Express Consignment'}
+                Platform Order Status
               </p>
-              <p className="text-xs text-gray-500 font-mono">
-                {delivery.trackingNumber || 'Pending Courier Dispatch'}
+              <p className="text-xs text-gray-500">
+                Current stage:{' '}
+                <span className="font-bold text-[#7E153A]">
+                  {formatWorkflowOrderStatus(activeStatus)}
+                </span>
               </p>
             </div>
           </div>
-          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-            Doorstep Delivery Active
+          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto">
+            Live Platform Updates
           </span>
         </div>
       </main>

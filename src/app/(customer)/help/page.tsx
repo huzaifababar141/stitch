@@ -50,7 +50,7 @@ export default function HelpSupportPage() {
   const faqs = [
     {
       q: 'How does custom tailoring & delivery work?',
-      a: 'Once you select your design options and submit measurements (or paste an unstitched brand suit link for us to source), our centralized stitching workshop crafts your suit to perfection and returns the finished tailored suit to your doorstep within 5-7 working days across Pakistan.',
+      a: 'Once you select your design options and submit measurements (or paste an unstitched brand suit link or pick from our stock), our workshop tailors your outfit to perfection and delivers it to your doorstep. Estimated turnaround depends on your tier: Basic (7–10 days), Standard (6–8 days), and Luxury (5 days).',
     },
     {
       q: 'What if the garment does not fit me perfectly?',
@@ -66,7 +66,7 @@ export default function HelpSupportPage() {
     },
     {
       q: 'How can I track my tailoring order progression?',
-      a: 'You can track all 7 production stages live in the Customer Portal: Order Placed → Master Assigned → Precision Cutting → Master Stitching → 14-Point QC → Dispatched via Courier → Delivered. You will also receive real-time WhatsApp alerts at each milestone.',
+      a: 'You can track all 4 platform order stages live in the Customer Portal: Payment Verification → Payment Verified → In Stitching → Dispatched. You will also receive in-app and email updates whenever your order status changes.',
     },
   ];
 
@@ -85,7 +85,7 @@ export default function HelpSupportPage() {
           </div>
           <p className="text-xs text-gray-500 max-w-xl leading-relaxed">
             Need assistance with your tailoring order, body measurements, or
-            courier delivery? Our dedicated customer happiness team is here to
+            doorstep delivery? Our dedicated customer care team is here to
             assist.
           </p>
         </div>

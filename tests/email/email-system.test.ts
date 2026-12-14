@@ -63,7 +63,6 @@ import {
   orderMilestoneEmail,
   orderCancelledEmail,
   alterationRequestedEmail,
-  referralRewardEmail,
   hqNewOrderAlertEmail,
   hqOrderExceptionAlertEmail,
   hqStockSubmittedAlertEmail,
@@ -201,15 +200,6 @@ describe('Sui Dhagaa Email System', () => {
             orderNumber: 'STK-9F4A2C10',
             customerName: 'Huzaifa',
             notes: 'Reduce sleeve length by 0.5 inch',
-          }),
-      ],
-      [
-        'referralRewardEmail',
-        () =>
-          referralRewardEmail({
-            referrerName: 'Bilal',
-            rewardAmount: 500,
-            newBalance: 1500,
           }),
       ],
       [
@@ -453,16 +443,16 @@ describe('Sui Dhagaa Email System', () => {
       expect(mockResendSend).not.toHaveBeenCalled();
     });
 
-    it('notifyOrderCreated sends customer receipt, HQ alert, auto-routed unit alert, and referrer reward', async () => {
+    it('notifyOrderCreated sends customer receipt, HQ alert, and auto-routed unit alert', async () => {
       mockPrisma.order.findUnique.mockResolvedValueOnce({
         id: 'ord-1',
         orderNumber: 'STK-AABBCCDD',
         garmentType: 'full_suit',
         stitchingFee: 2500,
         deliveryFee: 150,
-        discountAmount: 500,
-        totalAmount: 2150,
-        isCod: true,
+        discountAmount: 0,
+        totalAmount: 2650,
+        isCod: false,
         priorityLevel: 0,
         styleSnapshot: { fitType: 'Tailored Slim' },
         customer: {
@@ -489,18 +479,8 @@ describe('Sui Dhagaa Email System', () => {
           },
         },
       });
-      mockPrisma.user.findUnique.mockResolvedValueOnce({
-        id: 'ref-1',
-        email: 'friend@example.com',
-        firstName: 'Zain',
-        lastName: 'Ali',
-        metadata: { referralCredit: 1000, notifications: { email: true } },
-      });
 
-      await notifyOrderCreated('ord-1', {
-        referrerId: 'ref-1',
-        referralReward: 500,
-      });
+      await notifyOrderCreated('ord-1');
 
       const recipients = mockResendSend.mock.calls.map((c: any[]) => c[0].to);
       expect(recipients).toEqual(
@@ -508,10 +488,9 @@ describe('Sui Dhagaa Email System', () => {
           'cust@example.com',
           'hq@suidhagaa.com',
           'unit1@suidhagaa.com',
-          'friend@example.com',
         ])
       );
-      expect(mockResendSend).toHaveBeenCalledTimes(4);
+      expect(mockResendSend).toHaveBeenCalledTimes(3);
     });
 
     it('notifyOrderStatusChanged skips non-milestone statuses and respects email opt-out', async () => {

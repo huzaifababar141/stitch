@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
       id: 'storage-security',
       title: '5. Storage & Cloudflare R2 Infrastructure',
     },
-    { id: 'third-parties', title: '6. Third-Party Sharing & Couriers' },
+    { id: 'third-parties', title: '6. Third-Party Sharing & Delivery' },
     { id: 'cookies', title: '7. Cookies & Session Technologies' },
     { id: 'data-retention', title: '8. Data Retention & Repeat Orders' },
     { id: 'user-rights', title: '9. Your Rights & Account Deletion' },
@@ -266,16 +266,16 @@ export default function PrivacyPolicyPage() {
                   specialty.
                 </li>
                 <li>
-                  Conducting 24-point Quality Control (QC) dimensional
-                  verification before dispatch.
+                  Measuring, cutting, tailoring, and finishing your custom
+                  garments against your submitted profile.
                 </li>
                 <li>
-                  Coordinating courier collection and delivery through verified
-                  shipping carriers.
+                  Coordinating doorstep delivery across Pakistan after workshop
+                  completion.
                 </li>
                 <li>
-                  Dispatching real-time transactional updates (SMS, email,
-                  WhatsApp tracking alerts).
+                  Sending real-time transactional email and in-app updates for
+                  payment verification, stitching, and dispatch milestones.
                 </li>
                 <li>
                   Processing warranty alterations under our 100% Fit Guarantee.
@@ -312,7 +312,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 6 */}
             <section id="third-parties" className="space-y-3">
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
-                6. Third-Party Sharing & Couriers
+                6. Third-Party Sharing &amp; Delivery
               </h2>
               <p className="font-semibold text-gray-900">
                 We never sell, rent, or trade your personal information to
@@ -324,14 +324,14 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
-                  <strong>Logistics & Couriers:</strong> Name, delivery address,
-                  and phone number shared with authorized shipping carriers
-                  (TCS, Leopards, CallCourier) solely for delivery dispatch.
+                  <strong>Delivery &amp; Fulfillment:</strong> Name, delivery
+                  address, and phone number shared strictly with authorized
+                  delivery personnel for order handover.
                 </li>
                 <li>
-                  <strong>SMS / WhatsApp Service Providers:</strong> Phone
-                  numbers utilized strictly to transmit order confirmation
-                  receipts and live tracking milestones.
+                  <strong>Transactional Email Services:</strong> Email addresses
+                  utilized strictly to transmit order confirmation receipts and
+                  live platform status updates.
                 </li>
                 <li>
                   <strong>Legal Authorities:</strong> If required by court

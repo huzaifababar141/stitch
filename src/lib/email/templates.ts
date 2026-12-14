@@ -332,15 +332,18 @@ export function welcomeCustomerEmail(params: {
       leadHtml:
         'Your account is ready. Whether you choose from our curated in-house fabric stock or share an unstitched designer link, our master tailors craft every suit to your exact measurements with doorstep delivery across Pakistan.',
       bodyHtml: renderKeyValueRows([
-        { label: 'Bespoke Turnaround', value: '5–7 working days' },
-        { label: 'Quality Standard', value: '14-Point Atelier Inspection' },
+        {
+          label: 'Bespoke Turnaround',
+          value: '5–10 days (Basic 7–10, Standard 6–8, Luxury 5)',
+        },
+        { label: 'Quality Standard', value: 'Master Tailor Craftsmanship' },
         { label: 'Fit Guarantee', value: '7-Day Complimentary Alteration' },
       ]),
       cta: { label: 'Explore Fabric Stock', href: `${siteUrl}/stock` },
       footerNote:
         'You received this welcome message because you registered on Sui Dhagaa.',
     }),
-    text: `Welcome to Sui Dhagaa, ${firstName}.\n\nYour account is ready. Explore our in-house fabric stock or start a custom tailoring order at ${siteUrl}/stock.\n\n- Turnaround: 5-7 working days\n- Quality: 14-Point Atelier Inspection\n- Guarantee: 7-Day Complimentary Alteration\n\nSupport: ${getSupportEmail()}`,
+    text: `Welcome to Sui Dhagaa, ${firstName}.\n\nYour account is ready. Explore our in-house fabric stock or start a custom tailoring order at ${siteUrl}/stock.\n\n- Turnaround: 5-10 days (Basic 7-10, Standard 6-8, Luxury 5)\n- Quality: Master Tailor Craftsmanship\n- Guarantee: 7-Day Complimentary Alteration\n\nSupport: ${getSupportEmail()}`,
   };
 }
 
@@ -478,7 +481,7 @@ export function orderConfirmationEmail(params: {
       ${addonRow}
       <tr>
         <td class="em-ink-secondary em-border" style="padding: 12px 0; border-bottom: 1px solid #ECE7E0; font-size: 13.5px; color: #52525B;">
-          Doorstep Courier Delivery
+          Doorstep Delivery
         </td>
         <td align="right" class="em-ink-secondary em-border" style="padding: 12px 0; border-bottom: 1px solid #ECE7E0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; color: #52525B; white-space: nowrap;">
           ${formatPkr(params.deliveryFee)}
@@ -593,29 +596,29 @@ export function orderMilestoneEmail(params: {
 
   if (params.status === 'qc_approved') {
     return {
-      subject: `Quality Check Passed — ${params.orderNumber}`,
+      subject: `Stitching Completed — ${params.orderNumber}`,
       html: renderEmailLayout({
-        preheader: `Order ${params.orderNumber} passed 14-point quality inspection and is being prepared for dispatch.`,
+        preheader: `Order ${params.orderNumber} is finished and being prepared for dispatch.`,
         refCode: params.orderNumber,
-        eyebrow: 'Quality Assurance',
-        title: 'Your suit passed 14-point inspection.',
-        leadHtml: `Order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has passed every measurement, seam, and finishing check at our atelier and is now being pressed and prepared for courier dispatch.`,
+        eyebrow: 'Finishing Stage',
+        title: 'Your suit is finished and ready for dispatch.',
+        leadHtml: `Order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has completed bespoke tailoring at our atelier and is now being pressed and prepared for doorstep delivery.`,
         bodyHtml:
           renderProgressBar(2) +
           renderKeyValueRows([
             { label: 'Order Reference', value: params.orderNumber, mono: true },
             {
-              label: 'Inspection Result',
-              value: 'Approved — 14-Point QC Passed',
+              label: 'Stage',
+              value: 'Finished — Preparing for Dispatch',
               accent: true,
             },
-            { label: 'Next Step', value: 'Courier Dispatch & Tracking' },
+            { label: 'Next Step', value: 'Dispatched' },
           ]),
         cta: { label: 'View Order Status', href: trackUrl },
         footerNote:
           'You can manage your order email alerts anytime in Account Settings.',
       }),
-      text: `Quality Check Passed — ${params.orderNumber}\n\nYour suit has passed our 14-point quality inspection and is being prepared for courier dispatch.\n\nTrack order: ${trackUrl}`,
+      text: `Stitching Completed — ${params.orderNumber}\n\nYour suit has completed bespoke tailoring and is being prepared for doorstep delivery.\n\nTrack order: ${trackUrl}`,
     };
   }
 
@@ -627,32 +630,23 @@ export function orderMilestoneEmail(params: {
       accent?: boolean;
     }> = [
       {
-        label: 'Courier Partner',
-        value: params.courierName || 'Courier Partner',
+        label: 'Status',
+        value: 'Dispatched for Doorstep Delivery',
+        accent: true,
       },
-      ...(params.trackingNumber
-        ? [
-            {
-              label: 'Tracking Number',
-              value: params.trackingNumber,
-              mono: true,
-              accent: true,
-            },
-          ]
-        : []),
       ...(params.city ? [{ label: 'Destination', value: params.city }] : []),
     ];
 
     return {
       subject: `Your Order ${params.orderNumber} Has Been Dispatched`,
       html: renderEmailLayout({
-        preheader: `Order ${params.orderNumber} is on its way${params.trackingNumber ? ` — Tracking ${params.trackingNumber}` : ''}.`,
+        preheader: `Order ${params.orderNumber} has been dispatched for doorstep delivery.`,
         refCode: params.orderNumber,
-        eyebrow: 'Shipment Notice',
+        eyebrow: 'Order Dispatched',
         title: 'Your suit is on its way.',
-        leadHtml: `Order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has been pressed, packaged, and handed over to our courier partner for delivery.`,
+        leadHtml: `Order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has been pressed, packaged, and dispatched for doorstep delivery.`,
         bodyHtml: renderProgressBar(3) + renderKeyValueRows(rows),
-        cta: { label: 'Track Shipment', href: trackUrl },
+        cta: { label: 'View Order Status', href: trackUrl },
         noteBox: {
           title: 'Complimentary Fit Assurance',
           bodyHtml:
@@ -661,7 +655,7 @@ export function orderMilestoneEmail(params: {
         footerNote:
           'You can manage your order email alerts anytime in Account Settings.',
       }),
-      text: `Order Dispatched — ${params.orderNumber}\n\nYour suit has been dispatched via ${params.courierName || 'our courier partner'}.${params.trackingNumber ? `\nTracking Number: ${params.trackingNumber}` : ''}\n\nTrack shipment: ${trackUrl}`,
+      text: `Order Dispatched — ${params.orderNumber}\n\nYour suit has been dispatched for doorstep delivery.\n\nView order status: ${trackUrl}`,
     };
   }
 
@@ -755,7 +749,7 @@ export function alterationRequestedEmail(params: {
       refCode: params.orderNumber,
       eyebrow: 'Fit Assurance',
       title: `We have recorded your alteration request, ${firstName}.`,
-      leadHtml: `Your 7-day complimentary alteration request for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> is logged. Our courier team will contact you shortly to arrange doorstep pickup.`,
+      leadHtml: `Your 7-day complimentary alteration request for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> is logged. Our team will contact you shortly to arrange doorstep pickup.`,
       bodyHtml: renderKeyValueRows([
         { label: 'Order Reference', value: params.orderNumber, mono: true },
         { label: 'Service Fee', value: 'Complimentary (PKR 0)', accent: true },
@@ -770,48 +764,7 @@ export function alterationRequestedEmail(params: {
 }
 
 /* =========================================================================
-   6. CUSTOMER — REFERRAL CREDIT EARNED
-   ========================================================================= */
-export function referralRewardEmail(params: {
-  referrerName: string;
-  rewardAmount: number;
-  newBalance: number;
-}): RenderedEmail {
-  const siteUrl = getSiteUrl();
-  const firstName = params.referrerName.trim().split(/\s+/)[0] || 'Friend';
-
-  return {
-    subject: `You Earned ${formatPkr(params.rewardAmount)} Tailoring Credit`,
-    html: renderEmailLayout({
-      preheader: `A friend used your referral code — ${formatPkr(params.rewardAmount)} has been credited to your account.`,
-      refCode: 'REFERRAL CREDIT',
-      eyebrow: 'Atelier Rewards',
-      title: `You earned ${formatPkr(params.rewardAmount)} credit, ${firstName}.`,
-      leadHtml:
-        'A friend just placed their first bespoke order using your Sui Dhagaa referral code. Your tailoring credit has been added automatically to your account.',
-      bodyHtml: renderKeyValueRows([
-        {
-          label: 'Reward Credited',
-          value: formatPkr(params.rewardAmount),
-          mono: true,
-          accent: true,
-        },
-        {
-          label: 'Available Credit Balance',
-          value: formatPkr(params.newBalance),
-          mono: true,
-        },
-      ]),
-      cta: { label: 'Start Your Next Order', href: `${siteUrl}/new-order` },
-      footerNote:
-        'You received this notice because your Sui Dhagaa referral code was redeemed.',
-    }),
-    text: `You earned ${formatPkr(params.rewardAmount)} Sui Dhagaa tailoring credit! Your updated balance is ${formatPkr(params.newBalance)}. Use it on your next order at ${siteUrl}/new-order.`,
-  };
-}
-
-/* =========================================================================
-   7. HQ / SUPER ADMIN — NEW ORDER RECEIVED
+   6. HQ / SUPER ADMIN — NEW ORDER RECEIVED
    ========================================================================= */
 export function hqNewOrderAlertEmail(params: {
   orderId: string;
@@ -890,7 +843,7 @@ export function hqOrderExceptionAlertEmail(params: {
         : `Alteration requested for ${params.orderNumber}.`,
       leadHtml: isCancel
         ? 'The customer has cancelled this order. Ensure any assigned workshop halts work immediately.'
-        : 'A customer submitted a 7-day free alteration request. Please coordinate courier collection and workshop handling.',
+        : 'A customer submitted a 7-day free alteration request. Please coordinate doorstep pickup and workshop handling.',
       bodyHtml: renderKeyValueRows([
         { label: 'Order Reference', value: params.orderNumber, mono: true },
         { label: 'Customer', value: params.customerName },

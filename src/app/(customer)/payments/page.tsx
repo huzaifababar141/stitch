@@ -39,26 +39,10 @@ export default function PaymentsPage() {
     {
       id: 'bank_transfer',
       title: 'Bank Transfer (Meezan Bank)',
-      desc: 'Direct transfer to our official Meezan Bank account with receipt verification.',
+      desc: 'Direct transfer to our official Meezan Bank account (HUZAIFA BABAR — 02120114616872) with receipt verification at checkout.',
       icon: Building,
       isDefault: true,
       badge: 'Active',
-    },
-    {
-      id: 'jazzcash',
-      title: 'JazzCash / EasyPaisa / Raast',
-      desc: 'Instant direct mobile wallet payment with zero transaction fees.',
-      icon: Smartphone,
-      isDefault: false,
-      badge: 'Instant Sync',
-    },
-    {
-      id: 'card',
-      title: 'Visa / Mastercard / UnionPay',
-      desc: '256-bit encrypted card checkout for local and overseas Pakistanis.',
-      icon: CreditCard,
-      isDefault: false,
-      badge: '256-Bit SSL',
     },
   ];
 
@@ -92,17 +76,10 @@ export default function PaymentsPage() {
 
   const formatMethod = (method: string) => {
     switch (method?.toLowerCase()) {
-      case 'jazzcash':
-        return 'JazzCash Mobile';
-      case 'easypaisa':
-        return 'EasyPaisa Mobile';
-      case 'paddle':
-      case 'card':
-        return 'Debit / Credit Card';
       case 'bank_transfer':
         return 'Bank Transfer (Meezan Bank)';
       default:
-        return 'Online Checkout';
+        return 'Bank Transfer (Meezan Bank)';
     }
   };
 
@@ -114,6 +91,13 @@ export default function PaymentsPage() {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+
+    const totalAmt = Number(tx.amount || 0);
+    const deliveryFee = Math.min(
+      totalAmt,
+      Math.max(0, Number(tx.deliveryFee ?? 150))
+    );
+    const tailoringSubtotal = Math.max(0, totalAmt - deliveryFee);
 
     toast({
       title: 'Invoice Generated',
@@ -161,7 +145,7 @@ export default function PaymentsPage() {
             </div>
             <div>
               <p><strong>Payment Status:</strong> <span style="color: ${tx.status === 'completed' ? '#059669' : '#d97706'}; font-weight: bold; text-transform: uppercase;">${esc(tx.status)}</span></p>
-              <p><strong>Courier Logistics:</strong> Tracked Doorstep Delivery</p>
+              <p><strong>Delivery:</strong> Doorstep Delivery</p>
               <p><strong>Currency:</strong> PKR (Pakistani Rupee)</p>
             </div>
           </div>
@@ -176,29 +160,29 @@ export default function PaymentsPage() {
             <tbody>
               <tr>
                 <td>
-                  <strong>Bespoke Custom Tailoring & Stitching</strong><br>
-                  <span style="color: #6b7280; font-size: 12px;">Fabric handling, precision cutting, collar styling, and finish craftsmanship</span>
+                  <strong>Bespoke Custom Tailoring & Fabric</strong><br>
+                  <span style="color: #6b7280; font-size: 12px;">Fabric, precision cutting, styling, and master stitching</span>
                 </td>
-                <td style="text-align: right; font-weight: bold;">PKR ${tx.amount.toLocaleString()}</td>
+                <td style="text-align: right; font-weight: bold;">PKR ${tailoringSubtotal.toLocaleString()}</td>
               </tr>
               <tr>
                 <td>
-                  <strong>Nationwide Express Courier Transit</strong><br>
-                  <span style="color: #059669; font-size: 12px;">Doorstep delivery across Pakistan</span>
+                  <strong>Nationwide Doorstep Delivery</strong><br>
+                  <span style="color: #6b7280; font-size: 12px;">Standard doorstep delivery fee</span>
                 </td>
-                <td style="text-align: right; color: #059669; font-weight: bold;">Included</td>
+                <td style="text-align: right; font-weight: bold;">PKR ${deliveryFee.toLocaleString()}</td>
               </tr>
             </tbody>
           </table>
 
           <div class="total-box">
             <div style="font-size: 13px; color: #6b7280; margin-bottom: 4px;">Total Amount Paid / Payable:</div>
-            <div class="total-amount">PKR ${tx.amount.toLocaleString()}</div>
+            <div class="total-amount">PKR ${totalAmt.toLocaleString()}</div>
           </div>
 
           <div class="footer">
-            <p>Thank you for choosing Sui Dhagaa — Pakistan's Leading Online Tailoring Network.</p>
-            <p>For questions or 7-day free alterations, contact support@suidhagaa.com or visit suidhagaa.pk.</p>
+            <p>Thank you for choosing Sui Dhagaa — Pakistan's Bespoke Online Tailoring Platform.</p>
+            <p>For questions or 7-day free alterations, contact support@suidhagaa.com.</p>
           </div>
 
           <script>window.onload = function() { window.print(); }</script>
@@ -274,14 +258,14 @@ export default function PaymentsPage() {
 
         <div className="bg-white rounded-2xl border border-gray-100 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
           <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <Smartphone size={18} />
+            <CheckCircle2 size={18} />
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-extrabold text-gray-900 truncate">
-              JazzCash & EasyPaisa
+              HQ Receipt Verification
             </h4>
             <p className="text-[11px] text-gray-500 truncate">
-              Zero extra fees on wallet transfers
+              Zero gateway fees on direct transfers
             </p>
           </div>
         </div>
@@ -306,14 +290,14 @@ export default function PaymentsPage() {
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <CreditCard size={14} className="text-[#7E153A]" /> Supported
-            Payment Channels
+            Payment Channel
           </h3>
           <span className="text-[11px] text-gray-400">
-            All Pakistani Banks & Wallets
+            Direct Bank Transfer (Meezan Bank)
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6">
           {methods.map((m) => {
             const Icon = m.icon;
             return (
@@ -619,10 +603,10 @@ export default function PaymentsPage() {
                 </div>
                 <div>
                   <span className="text-gray-400 font-medium block">
-                    Logistics:
+                    Delivery:
                   </span>
                   <span className="font-bold text-gray-900">
-                    Tracked Doorstep Courier
+                    Doorstep Delivery
                   </span>
                 </div>
               </div>
@@ -634,31 +618,48 @@ export default function PaymentsPage() {
                   <span>Amount</span>
                 </div>
                 <div className="p-3.5 space-y-2.5">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="font-bold text-gray-900">
-                        Custom Suit Tailoring & Finishing
-                      </p>
-                      <p className="text-[11px] text-gray-500">
-                        Master tailor cut, neck & sleeve styling, stitching
-                      </p>
-                    </div>
-                    <span className="font-extrabold text-gray-900 shrink-0 pl-3">
-                      PKR {activeInvoice.amount.toLocaleString()}
-                    </span>
-                  </div>
+                  {(() => {
+                    const totalAmt = Number(activeInvoice.amount || 0);
+                    const deliveryFee = Math.min(
+                      totalAmt,
+                      Math.max(0, Number(activeInvoice.deliveryFee ?? 150))
+                    );
+                    const tailoringSubtotal = Math.max(
+                      0,
+                      totalAmt - deliveryFee
+                    );
+                    return (
+                      <>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-bold text-gray-900">
+                              Custom Suit Tailoring &amp; Fabric
+                            </p>
+                            <p className="text-[11px] text-gray-500">
+                              Fabric, master tailor cut, styling, and stitching
+                            </p>
+                          </div>
+                          <span className="font-extrabold text-gray-900 shrink-0 pl-3">
+                            PKR {tailoringSubtotal.toLocaleString()}
+                          </span>
+                        </div>
 
-                  <div className="flex justify-between items-start text-emerald-700 pt-1 border-t border-gray-100">
-                    <div>
-                      <p className="font-bold">Nationwide Doorstep Delivery</p>
-                      <p className="text-[11px] text-emerald-600">
-                        Tracked courier transit
-                      </p>
-                    </div>
-                    <span className="font-bold shrink-0 pl-3">
-                      Included (Free)
-                    </span>
-                  </div>
+                        <div className="flex justify-between items-start text-gray-700 pt-1.5 border-t border-gray-100">
+                          <div>
+                            <p className="font-bold">
+                              Nationwide Doorstep Delivery
+                            </p>
+                            <p className="text-[11px] text-gray-500">
+                              Standard doorstep delivery fee
+                            </p>
+                          </div>
+                          <span className="font-bold shrink-0 pl-3">
+                            PKR {deliveryFee.toLocaleString()}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 

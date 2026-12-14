@@ -103,18 +103,19 @@ export default function CustomerLayout({
   const sidebarContent = (
     <div className="flex flex-col h-full min-h-full justify-between p-4 sm:p-5">
       <div>
-        <div className="flex items-center justify-between gap-2 mb-6 min-w-0 pl-0.5">
+        <div className="relative flex items-center justify-center mb-6 min-w-0">
           <BrandLogo
             variant="text"
             size="lg"
             subtitle="You Link It · We Stitch It"
             href="/dashboard"
+            className="items-center text-center [&_img]:object-center"
           />
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close Navigation Menu"
-            className="md:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 shrink-0 cursor-pointer transition-colors"
+            className="md:hidden absolute right-0 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 shrink-0 cursor-pointer transition-colors"
           >
             <X size={20} />
           </button>

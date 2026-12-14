@@ -15,7 +15,7 @@ export async function GET(
     const { id: addressId } = await context.params;
 
     const address = await prisma.address.findFirst({
-      where: { id: addressId, userId: user.id },
+      where: { id: addressId, userId: user.id, deletedAt: null },
     });
 
     if (!address) {
@@ -39,7 +39,7 @@ export async function PATCH(
 
     // Verify ownership
     const existingAddress = await prisma.address.findFirst({
-      where: { id: addressId, userId: user.id },
+      where: { id: addressId, userId: user.id, deletedAt: null },
     });
 
     if (!existingAddress) {
@@ -50,7 +50,7 @@ export async function PATCH(
       // Handle default swap if needed
       if (validatedData.isDefault && !existingAddress.isDefault) {
         await tx.address.updateMany({
-          where: { userId: user.id, isDefault: true },
+          where: { userId: user.id, deletedAt: null, isDefault: true },
           data: { isDefault: false },
         });
       }
@@ -79,7 +79,7 @@ export async function DELETE(
 
     // Verify ownership
     const existingAddress = await prisma.address.findFirst({
-      where: { id: addressId, userId: user.id },
+      where: { id: addressId, userId: user.id, deletedAt: null },
     });
 
     if (!existingAddress) {
@@ -87,14 +87,16 @@ export async function DELETE(
     }
 
     await prisma.$transaction(async (tx) => {
-      await tx.address.delete({
+      // Soft delete so historical orders referencing deliveryAddressId remain intact
+      await tx.address.update({
         where: { id: addressId },
+        data: { deletedAt: new Date(), isDefault: false },
       });
 
-      // If we deleted the default address, make the most recent address default
+      // If we deleted the default address, make the most recent active address default
       if (existingAddress.isDefault) {
         const remainingAddress = await tx.address.findFirst({
-          where: { userId: user.id },
+          where: { userId: user.id, deletedAt: null },
           orderBy: { createdAt: 'desc' },
         });
 

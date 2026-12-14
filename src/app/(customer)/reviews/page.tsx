@@ -198,10 +198,10 @@ export default function ReviewsPage() {
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-[#1A1A2E] truncate">
-              14-Point QC Check
+              Precision Tailoring
             </h4>
             <p className="text-[11px] text-[#6B6B7B] truncate mt-0.5">
-              Collar, sleeves & paicha inspection
+              Checked against your measurements
             </p>
           </div>
         </div>

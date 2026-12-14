@@ -12,7 +12,6 @@ import {
   orderCancelledEmail,
   orderConfirmationEmail,
   orderMilestoneEmail,
-  referralRewardEmail,
   unitOrderAssignedEmail,
   unitOrderCancelledEmail,
   unitStockDecisionEmail,
@@ -110,12 +109,9 @@ export async function notifyCustomerWelcome(userId: string): Promise<boolean> {
 }
 
 /**
- * 2. Order Created — Customer receipt + HQ alert + Unit alert (if unit own-stock) + Referrer reward
+ * 2. Order Created — Customer receipt + HQ alert + Unit alert (if unit own-stock)
  */
-export async function notifyOrderCreated(
-  orderId: string,
-  extra?: { referrerId?: string | null; referralReward?: number }
-): Promise<void> {
+export async function notifyOrderCreated(orderId: string): Promise<void> {
   try {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -281,43 +277,6 @@ export async function notifyOrderCreated(
           },
         })
       );
-    }
-
-    // 2d. Referrer PKR 500 Credit Earned Email
-    if (extra?.referrerId) {
-      const referrer = await prisma.user.findUnique({
-        where: { id: extra.referrerId },
-        select: {
-          id: true,
-          email: true,
-          firstName: true,
-          lastName: true,
-          metadata: true,
-        },
-      });
-      if (referrer?.email && canSendOptionalEmail(referrer.metadata)) {
-        const meta = (referrer.metadata as Record<string, unknown>) || {};
-        const reward = extra.referralReward ?? 500;
-        const balance = Number(meta.referralCredit ?? reward);
-        const refEmail = referralRewardEmail({
-          referrerName: formatFullName(referrer.firstName, referrer.lastName),
-          rewardAmount: reward,
-          newBalance: balance,
-        });
-        tasks.push(
-          sendEmail({
-            to: referrer.email,
-            subject: refEmail.subject,
-            html: refEmail.html,
-            text: refEmail.text,
-            audit: {
-              userId: referrer.id,
-              orderId: order.id,
-              templateKey: 'REFERRAL_CREDIT_EARNED',
-            },
-          })
-        );
-      }
     }
 
     await Promise.allSettled(tasks);
