@@ -799,6 +799,14 @@ export default function OrderTrackingPage() {
                   PKR {Number(order.stitchingFee || 0).toLocaleString()}
                 </span>
               </div>
+              {Number(order.addonFee || 0) > 0 && (
+                <div className="flex justify-between text-gray-600">
+                  <span>Design Add-Ons</span>
+                  <span className="font-semibold text-gray-900 font-mono">
+                    PKR {Number(order.addonFee).toLocaleString()}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-600">
                 <span>Doorstep Delivery</span>
                 <span className="font-semibold text-gray-900 font-mono">

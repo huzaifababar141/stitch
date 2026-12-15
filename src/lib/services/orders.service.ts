@@ -9,8 +9,12 @@ import {
   calculateStitchingFee,
   extractCustomStitchingPrices,
   type CustomStitchingPrices,
+  type PantCoatPieceOption,
 } from '@/lib/constants/pricing';
-import { calculateFrockAddonFee } from '@/lib/constants/customizations';
+import {
+  calculateFrockAddonFee,
+  calculatePantCoatAddonFee,
+} from '@/lib/constants/customizations';
 import {
   extractOwnedDesignReferenceKey,
   extractOwnedPaymentProofKey,
@@ -38,7 +42,8 @@ export async function calculateTotal(
   garmentSubtype?: string,
   fabricFee: number = 0,
   customStitchingPrices?: CustomStitchingPrices,
-  addonFeeInput: number = 0
+  addonFeeInput: number = 0,
+  pantCoatPieces?: PantCoatPieceOption
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -51,7 +56,8 @@ export async function calculateTotal(
     gender === 'male' ? 'male' : 'female',
     garmentSubtype || garmentType,
     stitchingTier,
-    customStitchingPrices
+    customStitchingPrices,
+    pantCoatPieces
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
@@ -406,20 +412,38 @@ export async function createOrder(customerId: string, data: any) {
     (data as any).garmentSubtype ||
     (data.stylePreferences as any)?.garmentSubtype;
   const stitchMode = (data.stylePreferences as any)?.stitchMode || 'custom';
+  const pantCoatPieces: PantCoatPieceOption | undefined =
+    gender === 'male' && garmentSubtype === 'pant_coat'
+      ? (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
+        ? '3_piece'
+        : '2_piece'
+      : undefined;
 
-  const frockAddonFee =
-    gender === 'female' &&
-    garmentSubtype === 'frock_maxi' &&
+  const designAddonFee =
     stitchMode === 'custom'
-      ? calculateFrockAddonFee({
-          neckStyle:
-            data.stylePreferences?.neckStyle ||
-            data.stylePreferences?.collarStyle,
-          sleeveStyle: data.stylePreferences?.sleeveStyle,
-          frockStyle: (data.stylePreferences as any)?.frockStyle,
-          damanStyle: data.stylePreferences?.damanStyle,
-          stitchMode,
-        }).total
+      ? gender === 'female' && garmentSubtype === 'frock_maxi'
+        ? calculateFrockAddonFee({
+            neckStyle:
+              data.stylePreferences?.neckStyle ||
+              data.stylePreferences?.collarStyle,
+            sleeveStyle: data.stylePreferences?.sleeveStyle,
+            frockStyle: (data.stylePreferences as any)?.frockStyle,
+            damanStyle: data.stylePreferences?.damanStyle,
+            stitchMode,
+          }).total
+        : gender === 'male' && garmentSubtype === 'pant_coat'
+          ? calculatePantCoatAddonFee({
+              coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
+              coatLapel:
+                (data.stylePreferences as any)?.pantCoatLapel ||
+                data.stylePreferences?.collarStyle ||
+                data.stylePreferences?.neckStyle,
+              coatPocket:
+                (data.stylePreferences as any)?.pantCoatPocket ||
+                data.stylePreferences?.pocketStyle,
+              stitchMode,
+            }).total
+          : 0
       : 0;
 
   const pricing = await calculateTotal(
@@ -432,7 +456,8 @@ export async function createOrder(customerId: string, data: any) {
     garmentSubtype,
     fabricFee,
     customStitchingPrices,
-    frockAddonFee
+    designAddonFee,
+    pantCoatPieces
   );
 
   const fullStyleSnapshot = {
@@ -448,6 +473,8 @@ export async function createOrder(customerId: string, data: any) {
     pocketStyle: data.stylePreferences?.pocketStyle,
     damanStyle: data.stylePreferences?.damanStyle,
     frockStyle: (data.stylePreferences as any)?.frockStyle,
+    pantCoatPieces,
+    pantCoatStyle: (data.stylePreferences as any)?.pantCoatStyle,
     trouserStyle: data.stylePreferences?.trouserStyle,
     neckStyle: data.stylePreferences?.neckStyle,
     sleeveStyle: data.stylePreferences?.sleeveStyle,

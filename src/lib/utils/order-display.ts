@@ -80,6 +80,22 @@ export function formatStyleSnapshotEntries(
     return entries;
   }
 
+  const pantCoatPieces = cleanStr(style.pantCoatPieces);
+  if (pantCoatPieces === '2_piece' || pantCoatPieces === '3_piece') {
+    entries.push({
+      label: 'Suit Type',
+      value:
+        pantCoatPieces === '3_piece'
+          ? '3-Piece (Coat + Waistcoat + Pant)'
+          : '2-Piece (Coat + Pant)',
+    });
+  }
+
+  const pantCoatStyle = cleanStr(style.pantCoatStyle);
+  if (pantCoatStyle) {
+    entries.push({ label: 'Coat / Blazer Style', value: pantCoatStyle });
+  }
+
   const neckCollar =
     cleanStr(style.collarStyle) ||
     cleanStr(style.neckStyle) ||

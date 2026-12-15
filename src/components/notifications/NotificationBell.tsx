@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck, Loader2 } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -305,93 +305,110 @@ export function NotificationBell({ portal, onOpen }: NotificationBellProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-gray-200/80 shadow-xl z-50 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2 bg-gray-50/70">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-sm font-bold text-gray-900">
-                Notifications
-              </span>
-              {unreadCount > 0 && (
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-50 text-[#7E153A] border border-red-100">
-                  {unreadCount} unread
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 top-16 bg-black/20 backdrop-blur-[1px] z-40 sm:hidden"
+          />
+          <div className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 sm:max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-gray-200/80 shadow-2xl sm:shadow-xl z-50 overflow-hidden flex flex-col max-h-[min(70dvh,460px)] sm:max-h-none">
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2 bg-gray-50/70 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-sm font-bold text-gray-900">
+                  Notifications
                 </span>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-50 text-[#7E153A] border border-red-100 whitespace-nowrap">
+                    {unreadCount} unread
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    disabled={markingAll}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7E153A] hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    <CheckCheck size={13} />
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close notifications"
+                  className="sm:hidden p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-0 sm:max-h-[380px] overflow-y-auto overscroll-contain divide-y divide-gray-100">
+              {loading ? (
+                <div className="py-10 flex flex-col items-center justify-center text-gray-400 gap-2">
+                  <Loader2 size={20} className="animate-spin text-[#7E153A]" />
+                  <span className="text-xs font-medium">
+                    Loading notifications...
+                  </span>
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="py-10 px-4 text-center space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
+                    <Bell size={18} />
+                  </div>
+                  <p className="text-xs font-semibold text-gray-700">
+                    You&apos;re all caught up
+                  </p>
+                  <p className="text-[11px] text-gray-400">
+                    Order alerts and status updates will appear here.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((item) => {
+                  const isUnread = item.status !== 'read' && !item.readAt;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNotificationClick(item)}
+                      className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors flex items-start gap-3 cursor-pointer ${
+                        isUnread ? 'bg-red-50/25' : 'bg-white'
+                      }`}
+                    >
+                      <span
+                        className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                          isUnread ? 'bg-[#7E153A]' : 'bg-transparent'
+                        }`}
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <p
+                            className={`text-xs leading-snug break-words ${
+                              isUnread
+                                ? 'font-bold text-gray-900'
+                                : 'font-semibold text-gray-700'
+                            }`}
+                          >
+                            {item.subject || 'Order Update'}
+                          </p>
+                          <span className="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
+                            {formatRelativeTime(item.createdAt)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed break-words">
+                          {item.body}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={handleMarkAllRead}
-                disabled={markingAll}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7E153A] hover:underline disabled:opacity-50 cursor-pointer shrink-0"
-              >
-                <CheckCheck size={13} />
-                Mark all read
-              </button>
-            )}
           </div>
-
-          <div className="max-h-[380px] overflow-y-auto divide-y divide-gray-100">
-            {loading ? (
-              <div className="py-10 flex flex-col items-center justify-center text-gray-400 gap-2">
-                <Loader2 size={20} className="animate-spin text-[#7E153A]" />
-                <span className="text-xs font-medium">
-                  Loading notifications...
-                </span>
-              </div>
-            ) : notifications.length === 0 ? (
-              <div className="py-10 px-4 text-center space-y-2">
-                <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
-                  <Bell size={18} />
-                </div>
-                <p className="text-xs font-semibold text-gray-700">
-                  You&apos;re all caught up
-                </p>
-                <p className="text-[11px] text-gray-400">
-                  Order alerts and status updates will appear here.
-                </p>
-              </div>
-            ) : (
-              notifications.map((item) => {
-                const isUnread = item.status !== 'read' && !item.readAt;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNotificationClick(item)}
-                    className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors flex items-start gap-3 cursor-pointer ${
-                      isUnread ? 'bg-red-50/25' : 'bg-white'
-                    }`}
-                  >
-                    <span
-                      className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                        isUnread ? 'bg-[#7E153A]' : 'bg-transparent'
-                      }`}
-                    />
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <p
-                          className={`text-xs leading-snug ${
-                            isUnread
-                              ? 'font-bold text-gray-900'
-                              : 'font-semibold text-gray-700'
-                          }`}
-                        >
-                          {item.subject || 'Order Update'}
-                        </p>
-                        <span className="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
-                          {formatRelativeTime(item.createdAt)}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
-                        {item.body}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
+        </>
       )}
     </div>
   );

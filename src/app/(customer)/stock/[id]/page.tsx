@@ -23,6 +23,7 @@ import {
   getStitchingTiers,
   formatPKR,
   type StitchingTierKey,
+  type PantCoatPieceOption,
 } from '@/lib/constants/pricing';
 
 interface ProductDetail {
@@ -65,6 +66,8 @@ export default function ArticleDetailPage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedTier, setSelectedTier] =
     useState<StitchingTierKey>('standard');
+  const [selectedSuitPieces, setSelectedSuitPieces] =
+    useState<PantCoatPieceOption>('2_piece');
 
   useEffect(() => {
     if (!id) return;
@@ -149,7 +152,8 @@ export default function ArticleDetailPage() {
   const stitchingTiers = getStitchingTiers(
     genderKey,
     garmentKey,
-    customStitchingPrices
+    customStitchingPrices,
+    selectedSuitPieces
   );
   const activeTierInfo =
     stitchingTiers.find((t) => t.key === selectedTier) ||
@@ -166,7 +170,10 @@ export default function ArticleDetailPage() {
     kameez_only: 'Only Shirt / Kurti',
     frock_maxi: "Women's Frock / Maxi Cut",
     waistcoat: "Men's Waist Coat / Sadri",
-    pant_coat: "Men's Pent Coat (2-Piece)",
+    pant_coat:
+      selectedSuitPieces === '3_piece'
+        ? "Men's Pent Coat (3-Piece)"
+        : "Men's Pent Coat (2-Piece)",
     trouser_only:
       genderKey === 'male' ? "Men's Trouser" : "Women's Trouser & Bottom",
   };
@@ -308,6 +315,39 @@ export default function ArticleDetailPage() {
                   </span>
                 </div>
 
+                {genderKey === 'male' && garmentKey === 'pant_coat' && (
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                    {(
+                      [
+                        {
+                          key: '2_piece' as const,
+                          label: '2-Piece (Coat + Pant)',
+                        },
+                        {
+                          key: '3_piece' as const,
+                          label: '3-Piece (+ Waistcoat)',
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = selectedSuitPieces === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setSelectedSuitPieces(opt.key)}
+                          className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#7E153A]/10 text-[#7E153A] border-[#7E153A]'
+                              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {stitchingTiers.map((tier) => {
                     const isTierSelected = tier.key === selectedTier;
@@ -385,7 +425,11 @@ export default function ArticleDetailPage() {
             <div className="pt-1">
               {isAvailable ? (
                 <Link
-                  href={`/new-order?productId=${product.id}&stitchingTier=${selectedTier}`}
+                  href={`/new-order?productId=${product.id}&stitchingTier=${selectedTier}${
+                    garmentKey === 'pant_coat'
+                      ? `&suitPieces=${selectedSuitPieces}`
+                      : ''
+                  }`}
                   className="w-full block"
                 >
                   <Button className="w-full h-12 rounded-2xl bg-[#7E153A] hover:bg-[#630f2d] text-white font-extrabold text-sm shadow-lg shadow-[#7E153A]/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]">

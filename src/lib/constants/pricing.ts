@@ -5,6 +5,16 @@
 
 export type StitchingTierKey = 'basic' | 'standard' | 'luxury';
 
+export type PantCoatPieceOption = '2_piece' | '3_piece';
+
+export const PANT_COAT_PIECE_TIERS: Record<
+  PantCoatPieceOption,
+  Record<StitchingTierKey, number>
+> = {
+  '2_piece': { basic: 10000, standard: 13000, luxury: 15000 },
+  '3_piece': { basic: 13000, standard: 15000, luxury: 17000 },
+};
+
 export type CustomStitchingPrices =
   Partial<Record<StitchingTierKey, number>> | null | undefined;
 
@@ -81,7 +91,8 @@ export const FEMALE_GARMENTS: GarmentPricingOption[] = [
 // Stitching Type            Basic        Standard     Luxury
 // Shalwar Kameez / Trousers Rs. 2,200    Rs. 2,500    Rs. 3,000
 // Waist Coat                Rs. 3,500    Rs. 4,000    Rs. 4,500
-// Pent Coat                 Rs. 12,999   Rs. 14,999   Rs. 17,999
+// Pent Coat (2-Piece)       Rs. 10,000   Rs. 13,000   Rs. 15,000
+// Pent Coat (3-Piece)       Rs. 13,000   Rs. 15,000   Rs. 17,000
 export const MENS_GARMENTS: GarmentPricingOption[] = [
   {
     key: 'full_suit',
@@ -110,13 +121,14 @@ export const MENS_GARMENTS: GarmentPricingOption[] = [
   {
     key: 'pant_coat',
     label: 'Pent Coat',
-    sublabel: 'Two-piece formal tailored suit with lapel jacket.',
+    sublabel:
+      '2-Piece (Coat & Pant) or 3-Piece (with Waistcoat) tailored suit.',
     image: '/images/tailor/garment_m_pentcoat_v2.png',
     prismaGarmentType: 'other',
     tiers: {
-      basic: 12999,
-      standard: 14999,
-      luxury: 17999,
+      basic: 10000,
+      standard: 13000,
+      luxury: 15000,
     },
   },
 ];
@@ -199,7 +211,8 @@ export function extractCustomStitchingPrices(
 export function getStitchingTiers(
   gender: 'female' | 'male',
   garmentKey: string = 'full_suit',
-  customPrices?: CustomStitchingPrices
+  customPrices?: CustomStitchingPrices,
+  pantCoatPieces?: PantCoatPieceOption
 ): StitchingTierInfo[] {
   const garments = gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS;
   const garment =
@@ -208,15 +221,21 @@ export function getStitchingTiers(
     garments[0];
 
   const tierKeys: StitchingTierKey[] = ['basic', 'standard', 'luxury'];
+  const normalizedPieces: PantCoatPieceOption =
+    pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
 
   return tierKeys.map((key) => {
     const customVal = customPrices?.[key];
+    const defaultPrice =
+      gender === 'male' && garment.key === 'pant_coat'
+        ? PANT_COAT_PIECE_TIERS[normalizedPieces][key]
+        : garment.tiers[key];
     const resolvedPrice =
       typeof customVal === 'number' &&
       Number.isFinite(customVal) &&
       customVal >= 0
         ? customVal
-        : garment.tiers[key];
+        : defaultPrice;
     const highlights =
       gender === 'male'
         ? (MENS_TIER_HIGHLIGHTS[garment.key] || MENS_TIER_HIGHLIGHTS.full_suit)[
@@ -241,7 +260,8 @@ export function calculateStitchingFee(
   gender: 'female' | 'male',
   garmentKey: string = 'full_suit',
   tier: string = 'standard',
-  customPrices?: CustomStitchingPrices
+  customPrices?: CustomStitchingPrices,
+  pantCoatPieces?: PantCoatPieceOption
 ): number {
   const normalizedTier: StitchingTierKey =
     tier === 'basic' ? 'basic' : tier === 'luxury' ? 'luxury' : 'standard';
@@ -260,6 +280,12 @@ export function calculateStitchingFee(
     garments.find((g) => g.key === garmentKey) ||
     garments.find((g) => g.prismaGarmentType === garmentKey) ||
     garments[0];
+
+  if (gender === 'male' && garment.key === 'pant_coat') {
+    const normalizedPieces: PantCoatPieceOption =
+      pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
+    return PANT_COAT_PIECE_TIERS[normalizedPieces][normalizedTier];
+  }
 
   return garment.tiers[normalizedTier];
 }
