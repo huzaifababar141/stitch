@@ -443,7 +443,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── 2. SUMMARY METRIC CARDS ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4.5">
         {/* Total Orders */}
         <Link
           href="/orders"
@@ -501,7 +501,7 @@ export default function DashboardPage() {
         {/* Saved Profiles */}
         <Link
           href="/measurements"
-          className="bg-white rounded-2xl border border-[#F1E6E1] p-3 sm:p-4.5 flex items-center justify-between shadow-[0_4px_20px_rgba(122,16,56,0.04)] hover:shadow-[0_8px_24px_rgba(122,16,56,0.08)] hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer min-h-[88px] sm:h-[100px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
+          className="hidden sm:flex bg-white rounded-2xl border border-[#F1E6E1] p-3 sm:p-4.5 items-center justify-between shadow-[0_4px_20px_rgba(122,16,56,0.04)] hover:shadow-[0_8px_24px_rgba(122,16,56,0.08)] hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer min-h-[88px] sm:h-[100px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
         >
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#EDE6F8] text-[#6B4FB3] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">

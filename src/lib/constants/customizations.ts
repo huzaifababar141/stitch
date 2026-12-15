@@ -284,43 +284,106 @@ export const PANT_COAT_STYLES: DesignOption[] = [
   {
     name: 'Single-Breasted 2 Button',
     image: '/images/tailor/m_suit_sb2_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Single-Breasted 3 Button',
     image: '/images/tailor/m_suit_sb3_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Double-Breasted 4 Button',
     image: '/images/tailor/m_suit_db4_v2.png',
+    extraPrice: 250,
   },
   {
     name: 'Double-Breasted 6 Button',
     image: '/images/tailor/m_suit_db6_v2.png',
+    extraPrice: 300,
   },
 ];
 
 export const PANT_COAT_LAPELS: DesignOption[] = [
-  { name: 'Notch Lapel', image: '/images/tailor/m_suit_lapel_notch_v2.png' },
-  { name: 'Peak Lapel', image: '/images/tailor/m_suit_lapel_peak_v2.png' },
-  { name: 'Shawl Lapel', image: '/images/tailor/m_suit_lapel_shawl_v2.png' },
-  { name: 'Band Collar', image: '/images/tailor/m_suit_lapel_band_v2.png' },
+  {
+    name: 'Notch Lapel',
+    image: '/images/tailor/m_suit_lapel_notch_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Peak Lapel',
+    image: '/images/tailor/m_suit_lapel_peak_v2.png',
+    extraPrice: 400,
+  },
+  {
+    name: 'Shawl Lapel',
+    image: '/images/tailor/m_suit_lapel_shawl_v2.png',
+    extraPrice: 400,
+  },
+  {
+    name: 'Band Collar',
+    image: '/images/tailor/m_suit_lapel_band_v2.png',
+    extraPrice: 0,
+  },
 ];
 
 export const PANT_COAT_POCKETS: DesignOption[] = [
   {
     name: 'Straight Flap Pocket',
     image: '/images/tailor/m_suit_pocket_straight_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Slanted Flap Pocket',
     image: '/images/tailor/m_suit_pocket_slanted_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Jetted Pocket',
     image: '/images/tailor/m_suit_pocket_jetted_v2.png',
+    extraPrice: 0,
   },
-  { name: 'Patch Pocket', image: '/images/tailor/m_suit_pocket_patch_v2.png' },
+  {
+    name: 'Patch Pocket',
+    image: '/images/tailor/m_suit_pocket_patch_v2.png',
+    extraPrice: 300,
+  },
 ];
+
+export function calculatePantCoatAddonFee(params: {
+  coatStyle?: string | null;
+  coatLapel?: string | null;
+  coatPocket?: string | null;
+  stitchMode?: string | null;
+}): {
+  coatStyleExtra: number;
+  coatLapelExtra: number;
+  coatPocketExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image') {
+    return {
+      coatStyleExtra: 0,
+      coatLapelExtra: 0,
+      coatPocketExtra: 0,
+      total: 0,
+    };
+  }
+
+  const coatStyleExtra =
+    PANT_COAT_STYLES.find((o) => o.name === params.coatStyle)?.extraPrice ?? 0;
+  const coatLapelExtra =
+    PANT_COAT_LAPELS.find((o) => o.name === params.coatLapel)?.extraPrice ?? 0;
+  const coatPocketExtra =
+    PANT_COAT_POCKETS.find((o) => o.name === params.coatPocket)?.extraPrice ??
+    0;
+
+  return {
+    coatStyleExtra,
+    coatLapelExtra,
+    coatPocketExtra,
+    total: coatStyleExtra + coatLapelExtra + coatPocketExtra,
+  };
+}
 
 export const PANT_COAT_CUFFS: DesignOption[] = [
   { name: 'Plain Sleeve', image: '/images/tailor/m_suit_cuff_plain_v2.png' },
