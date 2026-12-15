@@ -185,6 +185,17 @@ export async function assignOrderToUnit(
 ) {
   const order = await getOrder(orderId);
 
+  if (order.status === 'pending_payment') {
+    throw AppError.badRequest(
+      'Confirm customer payment first before assigning this order to a tailoring unit.'
+    );
+  }
+  if (order.status === 'cancelled' || order.status === 'refunded') {
+    throw AppError.badRequest(
+      'Cannot assign a cancelled or refunded order to a tailoring unit.'
+    );
+  }
+
   const unit = await prisma.tailoringUnit.findFirst({
     where: { id: unitId, isActive: true },
     include: {

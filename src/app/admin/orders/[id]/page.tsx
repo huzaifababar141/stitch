@@ -186,10 +186,16 @@ export default function AdminOrderDetailPage() {
                   {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
                 </Button>
               )}
-            {isSuperAdmin && (
+            {isSuperAdmin && !isClosed && order.status !== 'dispatched' && (
               <Button
                 size="sm"
                 variant="outline"
+                disabled={order.status === 'pending_payment'}
+                title={
+                  order.status === 'pending_payment'
+                    ? 'Confirm payment first before assigning a tailoring unit'
+                    : undefined
+                }
                 onClick={() => setModal('assign-unit')}
               >
                 <Building2 className="mr-2 h-4 w-4" />
@@ -375,42 +381,76 @@ export default function AdminOrderDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5">
-              {order.assignedUnit ? (
-                <>
-                  <InfoRow label="Unit" value={order.assignedUnit.name} />
-                  <InfoRow
-                    label="Location"
-                    value={`${order.assignedUnit.location}, ${order.assignedUnit.city}`}
-                  />
-                  {order.assignedUnit.manager && (
+              {(() => {
+                const stockOwnerUnitName =
+                  typeof (
+                    order.productSnapshot as Record<string, unknown> | null
+                  )?.unitName === 'string'
+                    ? ((order.productSnapshot as Record<string, unknown>)
+                        .unitName as string)
+                    : null;
+
+                return order.assignedUnit ? (
+                  <>
+                    <InfoRow label="Unit" value={order.assignedUnit.name} />
                     <InfoRow
-                      label="Manager"
-                      value={fullName(
-                        order.assignedUnit.manager.firstName,
-                        order.assignedUnit.manager.lastName
-                      )}
+                      label="Location"
+                      value={`${order.assignedUnit.location}, ${order.assignedUnit.city}`}
                     />
-                  )}
-                  {order.assignedUnitAt && (
-                    <InfoRow
-                      label="Assigned"
-                      value={formatDateTime(order.assignedUnitAt)}
-                    />
-                  )}
-                  {order.product?.unitId && (
-                    <div className="pt-1.5">
-                      <Badge variant="info" className="gap-1">
-                        <Boxes className="h-3 w-3" /> Unit&apos;s Own Fabric
-                        Stock
-                      </Badge>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-amber-600 font-medium">
-                  Not assigned to a unit yet.
-                </p>
-              )}
+                    {order.assignedUnit.manager && (
+                      <InfoRow
+                        label="Manager"
+                        value={fullName(
+                          order.assignedUnit.manager.firstName,
+                          order.assignedUnit.manager.lastName
+                        )}
+                      />
+                    )}
+                    {order.assignedUnitAt && (
+                      <InfoRow
+                        label="Assigned"
+                        value={formatDateTime(order.assignedUnitAt)}
+                      />
+                    )}
+                    {order.product?.unitId === order.assignedUnit.id ? (
+                      <div className="pt-1.5">
+                        <Badge variant="info" className="gap-1">
+                          <Boxes className="h-3 w-3" /> Unit&apos;s Own Fabric
+                          Stock
+                        </Badge>
+                      </div>
+                    ) : (
+                      stockOwnerUnitName && (
+                        <div className="pt-1.5">
+                          <Badge variant="info" className="gap-1">
+                            <Boxes className="h-3 w-3" /> Stock Owner:{' '}
+                            {stockOwnerUnitName}
+                          </Badge>
+                        </div>
+                      )
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-amber-600 font-medium">
+                      Not assigned to a unit yet.
+                    </p>
+                    {order.status === 'pending_payment' && (
+                      <p className="text-xs text-muted-foreground">
+                        Confirm payment first, then assign to a unit.
+                      </p>
+                    )}
+                    {stockOwnerUnitName && (
+                      <div>
+                        <Badge variant="info" className="gap-1">
+                          <Boxes className="h-3 w-3" /> Stock Owner:{' '}
+                          {stockOwnerUnitName}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 

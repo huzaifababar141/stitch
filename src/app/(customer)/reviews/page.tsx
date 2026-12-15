@@ -365,11 +365,11 @@ export default function ReviewsPage() {
                 </p>
               </div>
 
-              {/* QC Pass Verified Badge in Theme Color */}
+              {/* Verified Order Badge in Theme Color */}
               <div className="pt-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#7E153A] bg-[#FDF0F3] px-2.5 py-1 rounded-lg border border-[#7E153A]/15">
                   <CheckCircle2 size={13} className="text-[#7E153A]" />
-                  <span>Verified QC Pass</span>
+                  <span>Verified Order</span>
                 </div>
 
                 <span className="text-[11px] font-bold text-[#1A1A2E]">

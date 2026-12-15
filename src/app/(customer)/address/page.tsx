@@ -610,8 +610,7 @@ export default function AddressBookPage() {
                     : 'Add New Delivery Address'}
                 </h2>
                 <p className="text-xs text-gray-500 truncate">
-                  Enter complete address details for nationwide courier
-                  delivery.
+                  Enter complete address details for doorstep delivery.
                 </p>
               </div>
 

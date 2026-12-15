@@ -229,10 +229,9 @@ export default function TermsOfServicePage() {
                   seamlessly with bespoke tailoring options.
                 </li>
                 <li>
-                  <strong>Doorstep Courier Logistics:</strong> Coordinated
-                  fabric pickup from customer premises and tracked delivery of
-                  finished garments nationwide through certified courier
-                  partners.
+                  <strong>Doorstep Delivery:</strong> Coordinated doorstep
+                  delivery of finished bespoke garments across Pakistan with
+                  live platform order status updates.
                 </li>
               </ul>
             </section>
@@ -262,7 +261,7 @@ export default function TermsOfServicePage() {
                 <li>
                   <strong>Order Confirmation:</strong> An order is deemed
                   formally accepted once payment confirmation or verified
-                  advance deposit has been authenticated by our billing gateway.
+                  advance deposit has been verified by our HQ billing team.
                 </li>
               </ul>
             </section>
@@ -366,9 +365,9 @@ export default function TermsOfServicePage() {
                   delivery confirmation.
                 </li>
                 <li>
-                  <strong>Free Courier Pickup:</strong> For genuine fitting
-                  discrepancies, Sui Dhagaa coordinates and finances two-way
-                  courier collection and return.
+                  <strong>Alteration Coordination:</strong> For genuine fitting
+                  discrepancies, Sui Dhagaa coordinates collection and return of
+                  the garment for complimentary alteration.
                 </li>
                 <li>
                   <strong>Margin Allowances:</strong> All bespoke garments are
