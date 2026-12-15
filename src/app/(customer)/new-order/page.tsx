@@ -1926,17 +1926,19 @@ function NewOrderContent() {
                       ? collarStyle
                       : undefined,
             collarStyle:
-              garmentType === 'pant_coat' ? pantCoatLapel : collarStyle,
+              garmentType === 'frock_maxi'
+                ? undefined
+                : garmentType === 'pant_coat'
+                  ? pantCoatLapel
+                  : collarStyle,
             cuffStyle:
               garmentType === 'pant_coat'
                 ? pantCoatCuff
-                : garmentType === 'waistcoat'
-                  ? waistcoatSleeveType === 'full_sleeves'
-                    ? cuffStyle
-                    : undefined
+                : garmentType === 'waistcoat' || garmentType === 'frock_maxi'
+                  ? undefined
                   : gender === 'female'
                     ? womenSleeveType === 'with_sleeves'
-                      ? womenSleeveLength
+                      ? cuffStyle
                       : undefined
                     : hasSleeves
                       ? cuffStyle
@@ -1944,7 +1946,7 @@ function NewOrderContent() {
             pocketStyle:
               garmentType === 'pant_coat'
                 ? pantCoatPocket
-                : gender === 'male' && garmentType !== 'waistcoat'
+                : isMensShalwarKameez
                   ? [
                       mensChestPocket,
                       mensSidePocket,
@@ -1952,9 +1954,7 @@ function NewOrderContent() {
                     ]
                       .filter(Boolean)
                       .join(' · ')
-                  : gender === 'male'
-                    ? pocketStyle
-                    : undefined,
+                  : undefined,
             chestPocket:
               gender === 'male' &&
               garmentType !== 'pant_coat' &&
@@ -1993,7 +1993,7 @@ function NewOrderContent() {
                         ? sleeveStyle
                         : undefined,
             frockStyle: garmentType === 'frock_maxi' ? frockStyle : undefined,
-            damanStyle,
+            damanStyle: garmentType === 'frock_maxi' ? damanStyle : undefined,
             bottomType: hasTrouser ? bottomType : undefined,
             trouserStyle:
               garmentType === 'pant_coat'

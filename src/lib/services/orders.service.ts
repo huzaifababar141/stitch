@@ -287,8 +287,7 @@ export async function createOrder(customerId: string, data: any) {
     });
   }
 
-  // Resolve product ownership, fabric source & in-house stock availability before pricing
-  let linkedUnitId: string | null = null;
+  // Resolve fabric source & in-house stock availability before pricing
   let isInHouseStock = false;
   let fabricFee = 0;
   let customStitchingPrices: CustomStitchingPrices = null;
@@ -399,9 +398,6 @@ export async function createOrder(customerId: string, data: any) {
         unitName: product.unit?.name ?? null,
         isInHouseStock,
       };
-      if (product.unitId && product.unit?.isActive) {
-        linkedUnitId = product.unitId;
-      }
     }
   }
 
@@ -460,6 +456,7 @@ export async function createOrder(customerId: string, data: any) {
     pantCoatPieces
   );
 
+  const prefs = (data.stylePreferences || {}) as Record<string, any>;
   const fullStyleSnapshot = {
     ...style,
     gender,
@@ -469,16 +466,29 @@ export async function createOrder(customerId: string, data: any) {
     referenceImages: Array.isArray(style.referenceImages)
       ? style.referenceImages
       : [],
-    collarStyle: data.stylePreferences?.collarStyle,
-    pocketStyle: data.stylePreferences?.pocketStyle,
-    damanStyle: data.stylePreferences?.damanStyle,
-    frockStyle: (data.stylePreferences as any)?.frockStyle,
+    collarStyle: prefs.collarStyle,
+    cuffStyle: prefs.cuffStyle,
+    pocketStyle: prefs.pocketStyle,
+    chestPocket: prefs.chestPocket,
+    sidePocket: prefs.sidePocket,
+    shalwarPocket: prefs.shalwarPocket,
+    damanStyle: prefs.damanStyle,
+    frockStyle: prefs.frockStyle,
+    bottomType: prefs.bottomType,
     pantCoatPieces,
-    pantCoatStyle: (data.stylePreferences as any)?.pantCoatStyle,
-    trouserStyle: data.stylePreferences?.trouserStyle,
-    neckStyle: data.stylePreferences?.neckStyle,
-    sleeveStyle: data.stylePreferences?.sleeveStyle,
-    fitType: data.stylePreferences?.fitType,
+    pantCoatStyle: prefs.pantCoatStyle,
+    pantCoatLapel: prefs.pantCoatLapel,
+    pantCoatPocket: prefs.pantCoatPocket,
+    pantCoatCuff: prefs.pantCoatCuff,
+    pantCoatVent: prefs.pantCoatVent,
+    pantCoatTrouserFit: prefs.pantCoatTrouserFit,
+    pantCoatTrouserWaist: prefs.pantCoatTrouserWaist,
+    pantCoatTrouserPocket: prefs.pantCoatTrouserPocket,
+    pantCoatTrouserBottom: prefs.pantCoatTrouserBottom,
+    trouserStyle: prefs.trouserStyle,
+    neckStyle: prefs.neckStyle,
+    sleeveStyle: prefs.sleeveStyle,
+    fitType: prefs.fitType,
   };
 
   const orderNumber = genOrderNum(isInHouseStock);
@@ -507,11 +517,9 @@ export async function createOrder(customerId: string, data: any) {
       customerId,
       productId: resolvedProductId,
       productSnapshot: productSnapshot as any,
-      assignedUnitId: linkedUnitId,
-      assignedUnitAt: linkedUnitId ? new Date() : null,
-      assignmentReason: linkedUnitId
-        ? 'Auto-assigned to fabric stock owner unit'
-        : null,
+      assignedUnitId: null,
+      assignedUnitAt: null,
+      assignmentReason: null,
       garmentType: data.garmentType,
       measurementProfileId: measurement.id,
       measurementSnapshot: measurement as any,
@@ -569,13 +577,13 @@ export async function createOrder(customerId: string, data: any) {
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
 
-  // Create in-app notifications for Super Admins (and auto-assigned Unit Admin if any)
+  // Create in-app notifications for Super Admins only (HQ assigns to a unit after payment confirmation)
   await NotificationsService.notifySuperAdminsNewOrder({
     orderId: order.id,
     orderNumber,
     customerName: address.fullName || 'Customer',
     totalAmount: Number(pricing.totalAmount),
-    assignedUnitId: linkedUnitId,
+    assignedUnitId: null,
   });
 
   // Non-blocking transactional emails (customer receipt + HQ alert + unit alert)

@@ -60,6 +60,9 @@ export function formatStyleSnapshotEntries(
 
   const entries: DisplayEntry[] = [];
   const gender = cleanStr(style.gender)?.toLowerCase();
+  const garmentSubtype = cleanStr(style.garmentSubtype)?.toLowerCase();
+  const isPantCoat = garmentSubtype === 'pant_coat';
+  const isFrock = garmentSubtype === 'frock_maxi';
   const stitchMode = cleanStr(style.stitchMode)?.toLowerCase();
 
   const pockets =
@@ -96,44 +99,108 @@ export function formatStyleSnapshotEntries(
     entries.push({ label: 'Coat / Blazer Style', value: pantCoatStyle });
   }
 
-  const neckCollar =
-    cleanStr(style.collarStyle) ||
-    cleanStr(style.neckStyle) ||
-    cleanStr(style.galaStyle);
-  if (neckCollar) {
-    entries.push({
-      label: gender === 'male' ? 'Collar / Neck' : 'Neck / Gala',
-      value: neckCollar,
-    });
-  }
+  if (isPantCoat) {
+    const lapel =
+      cleanStr(style.pantCoatLapel) ||
+      cleanStr(style.collarStyle) ||
+      cleanStr(style.neckStyle);
+    if (lapel) {
+      entries.push({ label: 'Lapel Style', value: lapel });
+    }
 
-  const sleeves = cleanStr(style.sleeveStyle);
-  if (sleeves) {
-    entries.push({ label: 'Sleeves', value: sleeves });
-  }
+    const coatCuff =
+      cleanStr(style.pantCoatCuff) ||
+      cleanStr(style.cuffStyle) ||
+      cleanStr(style.sleeveStyle);
+    if (coatCuff) {
+      entries.push({ label: 'Sleeve Cuff', value: coatCuff });
+    }
 
-  const frockStyle = cleanStr(style.frockStyle);
-  if (frockStyle) {
-    entries.push({ label: 'Frock Style', value: frockStyle });
-  }
+    const coatVent = cleanStr(style.pantCoatVent);
+    if (coatVent) {
+      entries.push({ label: 'Coat Vent', value: coatVent });
+    }
 
-  const damanHem = cleanStr(style.damanStyle) || cleanStr(style.kameezHemStyle);
-  if (damanHem) {
-    entries.push({ label: 'Daman / Hem', value: damanHem });
-  }
+    const coatPocket = cleanStr(style.pantCoatPocket) || pockets;
+    if (coatPocket) {
+      entries.push({ label: 'Coat Pockets', value: coatPocket });
+    }
 
-  const bottom = cleanStr(style.trouserStyle);
-  if (bottom) {
-    entries.push({ label: 'Bottom / Trouser', value: bottom });
+    const trouserFit =
+      cleanStr(style.pantCoatTrouserFit) || cleanStr(style.trouserStyle);
+    if (trouserFit) {
+      entries.push({ label: 'Trouser Fit', value: trouserFit });
+    }
+
+    const trouserWaist = cleanStr(style.pantCoatTrouserWaist);
+    if (trouserWaist) {
+      entries.push({ label: 'Trouser Waistband', value: trouserWaist });
+    }
+
+    const trouserPocket = cleanStr(style.pantCoatTrouserPocket);
+    if (trouserPocket) {
+      entries.push({ label: 'Trouser Pockets', value: trouserPocket });
+    }
+
+    const trouserBottom = cleanStr(style.pantCoatTrouserBottom);
+    if (trouserBottom) {
+      entries.push({ label: 'Trouser Hem', value: trouserBottom });
+    }
+  } else {
+    const neckCollar = isFrock
+      ? cleanStr(style.neckStyle) ||
+        cleanStr(style.galaStyle) ||
+        cleanStr(style.collarStyle)
+      : cleanStr(style.collarStyle) ||
+        cleanStr(style.neckStyle) ||
+        cleanStr(style.galaStyle);
+    if (neckCollar) {
+      entries.push({
+        label: gender === 'male' ? 'Collar / Neck' : 'Neck / Gala',
+        value: neckCollar,
+      });
+    }
+
+    const sleeves = cleanStr(style.sleeveStyle);
+    if (sleeves) {
+      entries.push({ label: 'Sleeves', value: sleeves });
+    }
+
+    const cuffDesign = cleanStr(style.cuffStyle);
+    if (
+      cuffDesign &&
+      cuffDesign.toLowerCase() !== (sleeves || '').toLowerCase()
+    ) {
+      entries.push({
+        label: gender === 'female' ? 'Sleeve Design' : 'Cuff Design',
+        value: cuffDesign,
+      });
+    }
+
+    const frockStyle = cleanStr(style.frockStyle);
+    if (frockStyle) {
+      entries.push({ label: 'Frock Style', value: frockStyle });
+    }
+
+    const damanHem =
+      cleanStr(style.damanStyle) || cleanStr(style.kameezHemStyle);
+    if (damanHem) {
+      entries.push({ label: 'Daman / Hem', value: damanHem });
+    }
+
+    const bottom = cleanStr(style.trouserStyle);
+    if (bottom) {
+      entries.push({ label: 'Bottom / Trouser', value: bottom });
+    }
+
+    if (pockets) {
+      entries.push({ label: 'Pockets', value: pockets });
+    }
   }
 
   const fit = cleanStr(style.fitType);
   if (fit) {
     entries.push({ label: 'Fit', value: fit });
-  }
-
-  if (pockets) {
-    entries.push({ label: 'Pockets', value: pockets });
   }
 
   const addOnMap: Array<[string, string]> = [

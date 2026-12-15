@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useOrderRealtime } from '@/hooks/useOrderRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { formatStyleSnapshotEntries } from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
   getWorkflowStepIndex,
@@ -652,23 +653,25 @@ export default function OrderTrackingPage() {
                       )}
                   </div>
                 ) : (
-                  styleSnapshot?.galaStyle && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                        Neck: {styleSnapshot.galaStyle}
-                      </span>
-                      {styleSnapshot.sleeveStyle && (
-                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                          Sleeves: {styleSnapshot.sleeveStyle}
-                        </span>
-                      )}
-                      {styleSnapshot.trouserStyle && (
-                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                          Bottom: {styleSnapshot.trouserStyle}
-                        </span>
-                      )}
-                    </div>
-                  )
+                  (() => {
+                    const styleEntries = formatStyleSnapshotEntries(
+                      styleSnapshot as Record<string, unknown>,
+                      { includeSpecialInstructions: false }
+                    );
+                    if (styleEntries.length === 0) return null;
+                    return (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {styleEntries.map((entry) => (
+                          <span
+                            key={`${entry.label}-${entry.value}`}
+                            className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md"
+                          >
+                            {entry.label}: {entry.value}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()
                 )}
 
                 {productSnapshot.source_url && (
