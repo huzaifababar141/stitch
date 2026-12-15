@@ -214,9 +214,9 @@ export default function PrivacyPolicyPage() {
                   accents, and embroidery requests.
                 </li>
                 <li>
-                  <strong>Transactional Details:</strong> Order amounts, payment
-                  gateway transaction tokens, payment methods, billing
-                  timestamps, and shipping tracking numbers.
+                  <strong>Transactional Details:</strong> Order amounts, bank
+                  transfer payment receipts, order timestamps, and order status
+                  records.
                 </li>
               </ul>
             </section>
@@ -235,8 +235,8 @@ export default function PrivacyPolicyPage() {
                   Bodily measurements (chest, waist, hip, neck, sleeve,
                   shoulder, inseam, posture calibrations) are treated as{' '}
                   <strong>strictly confidential</strong>. They are only
-                  disclosed internally to the assigned master cutter and quality
-                  control inspector working on your garment.
+                  disclosed internally to the assigned master tailor and atelier
+                  production team working on your garment.
                 </p>
               </div>
               <p>
@@ -301,10 +301,11 @@ export default function PrivacyPolicyPage() {
                   PostgreSQL databases with SSL connection pooling.
                 </li>
                 <li>
-                  <strong>No Plaintext Card Storage:</strong> We do not store
-                  raw credit/debit card numbers or CVV codes on our servers. All
-                  financial operations are processed via PCI-DSS Level 1
-                  compliant payment gateways.
+                  <strong>Secure Payment Proof Handling:</strong> Payments are
+                  settled via direct Meezan Bank transfer. We never collect or
+                  store credit/debit card numbers or CVV codes; uploaded
+                  transfer receipts are stored privately in encrypted cloud
+                  storage solely for HQ payment verification.
                 </li>
               </ul>
             </section>

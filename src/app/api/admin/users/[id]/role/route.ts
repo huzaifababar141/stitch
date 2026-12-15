@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireRole } from '@/lib/utils/auth';
+import { requireSuperAdmin } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError } from '@/lib/utils/errors';
 import { validateBody } from '@/lib/utils/validation';
@@ -11,8 +11,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Elevating roles is sensitive — restrict to super_admin.
-    const admin = await requireRole(['super_admin']);
+    // Elevating roles is sensitive — restrict to active, unblocked super_admin.
+    const admin = await requireSuperAdmin();
     const { id } = await params;
     const { role } = await validateBody(request, changeRoleSchema);
 
