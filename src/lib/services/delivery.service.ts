@@ -110,7 +110,7 @@ export class DeliveryService {
       return delivery;
     });
 
-    void notifyOrderStatusChanged(order.id, 'dispatched', {
+    await notifyOrderStatusChanged(order.id, 'dispatched', {
       trackingNumber: result.trackingNumber,
       courierName: result.courierName,
     });
@@ -171,7 +171,7 @@ export class DeliveryService {
     });
 
     if (status === 'delivered') {
-      void notifyOrderStatusChanged(orderId, 'delivered');
+      await notifyOrderStatusChanged(orderId, 'delivered');
     }
 
     return result;

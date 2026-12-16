@@ -266,7 +266,7 @@ export async function createUnit(input: CreateUnitInput) {
       });
     });
 
-    void notifyUnitCreated(unit.id);
+    await notifyUnitCreated(unit.id);
 
     return unit;
   } catch (err) {

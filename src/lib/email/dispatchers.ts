@@ -182,7 +182,7 @@ export async function notifyOrderCreated(
         deliveryFee: Number(order.deliveryFee),
         discountAmount: Number(order.discountAmount || 0),
         totalAmount: Number(order.totalAmount),
-        paymentMethod: order.isCod ? 'Cash on Delivery' : 'Online Payment',
+        paymentMethod: order.isCod ? 'Cash on Delivery' : 'Bank Transfer',
         deliveryAddress: addressLine,
       });
 

@@ -28,6 +28,20 @@ function ResetPasswordContent() {
 
     async function initRecovery() {
       try {
+        const tokenHash = searchParams.get('token_hash');
+        const tokenType = searchParams.get('type');
+        if (tokenHash && tokenType === 'recovery') {
+          const { error } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: 'recovery',
+          });
+          if (!error && active) {
+            setReady(true);
+            setInitializing(false);
+            return;
+          }
+        }
+
         const code = searchParams.get('code');
         if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);

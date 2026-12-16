@@ -13,7 +13,7 @@ export function getSupportEmail(): string {
 
 export function getSenderEmail(): string {
   return (
-    process.env.SENDER_EMAIL || `Sui Dhagaa <${getSupportEmail()}>`
+    process.env.SENDER_EMAIL || 'Sui Dhagaa <no-reply@suidhagaa.com>'
   ).trim();
 }
 
@@ -211,4 +211,5 @@ export {
   unitStockDecisionEmail,
   accountStatusEmail,
   adminTestEmail,
+  passwordResetEmail,
 } from './templates';

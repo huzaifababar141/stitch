@@ -77,7 +77,7 @@ export async function POST(
       },
     });
 
-    void notifyAlterationRequested(order.id, notes.trim());
+    await notifyAlterationRequested(order.id, notes.trim());
 
     return apiSuccess(
       {

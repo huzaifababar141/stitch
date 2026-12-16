@@ -586,8 +586,8 @@ export async function createOrder(customerId: string, data: any) {
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
 
-  // Non-blocking transactional emails (customer receipt + HQ alert + unit/referral alerts)
-  void notifyOrderCreated(order.id, {
+  // Transactional emails (customer receipt + HQ alert + unit/referral alerts) — awaited so Vercel serverless does not drop mid-flight
+  await notifyOrderCreated(order.id, {
     referrerId: pricing.referrerId,
     referralReward: 500,
   });
@@ -699,7 +699,7 @@ export async function cancelOrder(
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
 
-  void notifyOrderCancelled(orderId, reason, 'customer');
+  await notifyOrderCancelled(orderId, reason, 'customer');
 
   return updatedOrder;
 }
