@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (isUnitSubmission) {
-      void notifyStockSubmitted(newProduct.id);
+      await notifyStockSubmitted(newProduct.id);
     }
 
     return apiSuccess(newProduct, 201, {

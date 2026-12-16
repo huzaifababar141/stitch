@@ -154,7 +154,7 @@ export async function setUserBlocked(
     select: SAFE_USER_SELECT,
   });
 
-  void notifyAccountStatusChanged(userId, isBlocked, reason);
+  await notifyAccountStatusChanged(userId, isBlocked, reason);
 
   return updated;
 }

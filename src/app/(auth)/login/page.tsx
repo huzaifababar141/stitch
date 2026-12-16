@@ -102,10 +102,28 @@ export default function LoginPage() {
 
     setResetSending(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail }),
       });
-      if (error) throw error;
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message || 'Could not send password reset email.'
+        );
+      }
+
+      if (json?.data?.fallbackToSupabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          targetEmail,
+          {
+            redirectTo: `${window.location.origin}/reset-password`,
+          }
+        );
+        if (error) throw error;
+      }
+
       setResetSent(true);
       toast({
         title: 'Reset Link Sent',

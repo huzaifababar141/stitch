@@ -586,8 +586,8 @@ export async function createOrder(customerId: string, data: any) {
     assignedUnitId: null,
   });
 
-  // Non-blocking transactional emails (customer receipt + HQ alert + unit alert)
-  void notifyOrderCreated(order.id);
+  // Transactional emails (customer receipt + HQ alert + unit alert) — awaited so Vercel serverless does not drop mid-flight
+  await notifyOrderCreated(order.id);
 
   return order;
 }
@@ -696,7 +696,7 @@ export async function cancelOrder(
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
 
-  void notifyOrderCancelled(orderId, reason, 'customer');
+  await notifyOrderCancelled(orderId, reason, 'customer');
 
   return updatedOrder;
 }

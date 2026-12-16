@@ -57,6 +57,7 @@ import {
   canSendOptionalEmail,
   escapeHtml,
   formatPkr,
+  getSenderEmail,
   sendEmail,
   welcomeCustomerEmail,
   orderConfirmationEmail,
@@ -72,6 +73,7 @@ import {
   unitStockDecisionEmail,
   accountStatusEmail,
   adminTestEmail,
+  passwordResetEmail,
 } from '@/lib/email';
 import {
   notifyCustomerWelcome,
@@ -88,7 +90,7 @@ describe('Sui Dhagaa Email System', () => {
     jest.clearAllMocks();
     process.env.NEXT_PUBLIC_SITE_URL = 'https://suidhagaa.com';
     process.env.SUPPORT_EMAIL = 'support@suidhagaa.com';
-    process.env.SENDER_EMAIL = 'Sui Dhagaa <support@suidhagaa.com>';
+    process.env.SENDER_EMAIL = 'Sui Dhagaa <no-reply@suidhagaa.com>';
     process.env.ADMIN_ALERT_EMAIL = 'hq@suidhagaa.com';
     delete process.env.RESEND_API_KEY;
   });
@@ -107,6 +109,11 @@ describe('Sui Dhagaa Email System', () => {
     it('formats PKR values consistently', () => {
       expect(formatPkr(8450)).toBe('PKR 8,450');
       expect(formatPkr(null)).toBe('PKR 0');
+    });
+
+    it('defaults sender identity to no-reply@suidhagaa.com when SENDER_EMAIL is unset', () => {
+      delete process.env.SENDER_EMAIL;
+      expect(getSenderEmail()).toBe('Sui Dhagaa <no-reply@suidhagaa.com>');
     });
 
     it('respects customer email notification opt-out flag', () => {
@@ -141,6 +148,16 @@ describe('Sui Dhagaa Email System', () => {
             discountAmount: 500,
             totalAmount: 2150,
             deliveryAddress: 'House 12, Block H, Model Town, Lahore',
+          }),
+      ],
+      [
+        'orderMilestoneEmail (payment_confirmed)',
+        () =>
+          orderMilestoneEmail({
+            orderNumber: 'STK-9F4A2C10',
+            customerName: 'Huzaifa',
+            status: 'payment_confirmed',
+            garmentLabel: 'Full Suit',
           }),
       ],
       [
@@ -305,6 +322,16 @@ describe('Sui Dhagaa Email System', () => {
             triggeredBy: 'Super Admin',
           }),
       ],
+      [
+        'passwordResetEmail',
+        () =>
+          passwordResetEmail({
+            recipientEmail: 'huzaifababar141@gmail.com',
+            resetUrl:
+              'https://suidhagaa.com/reset-password?token_hash=sample&type=recovery',
+            customerName: 'Huzaifa Babar',
+          }),
+      ],
     ] as const;
 
     it.each(renderedCases)(
@@ -381,7 +408,7 @@ describe('Sui Dhagaa Email System', () => {
       expect(res).toEqual({ success: true, id: 're_msg_99' });
       expect(mockResendSend).toHaveBeenCalledWith(
         expect.objectContaining({
-          from: 'Sui Dhagaa <support@suidhagaa.com>',
+          from: 'Sui Dhagaa <no-reply@suidhagaa.com>',
           to: 'user@example.com',
           replyTo: 'support@suidhagaa.com',
           subject: 'Live Subject',

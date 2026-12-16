@@ -1156,3 +1156,39 @@ export function adminTestEmail(params: {
     text: `Sui Dhagaa Email System Verified.\nRecipient: ${params.recipientEmail}\nTriggered by: ${params.triggeredBy}\nSite: ${siteUrl}`,
   };
 }
+
+/* =========================================================================
+   16. AUTH — PASSWORD RESET
+   ========================================================================= */
+export function passwordResetEmail(params: {
+  recipientEmail: string;
+  resetUrl: string;
+  customerName?: string | null;
+}): RenderedEmail {
+  const firstName = params.customerName?.trim().split(/\s+/)[0] || 'there';
+
+  return {
+    subject: 'Reset Your Sui Dhagaa Password',
+    html: renderEmailLayout({
+      preheader:
+        'Use this secure one-time link to choose a new password for your Sui Dhagaa account.',
+      refCode: 'PASSWORD RESET',
+      eyebrow: 'Account Security',
+      title: 'Reset your password.',
+      leadHtml: `Assalam-o-Alaikum ${escapeHtml(firstName)} — we received a request to reset the password for <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #141416;">${escapeHtml(params.recipientEmail)}</span>. Click below to choose a new password.`,
+      bodyHtml: renderKeyValueRows([
+        { label: 'Account', value: params.recipientEmail, mono: true },
+        { label: 'Link Validity', value: 'Single-use, expires shortly' },
+      ]),
+      cta: { label: 'Reset Password', href: params.resetUrl },
+      noteBox: {
+        title: 'Did Not Request This?',
+        bodyHtml:
+          'You can safely ignore this message — your current password will remain unchanged.',
+      },
+      footerNote:
+        'This security email was triggered by a password reset request on Sui Dhagaa.',
+    }),
+    text: `Reset Your Sui Dhagaa Password\n\nAssalam-o-Alaikum ${firstName},\n\nUse the link below to set a new password for ${params.recipientEmail}:\n${params.resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+  };
+}

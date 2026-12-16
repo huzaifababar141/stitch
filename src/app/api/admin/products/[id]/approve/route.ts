@@ -46,7 +46,7 @@ export async function PATCH(
     });
 
     if (updated.unitId) {
-      void notifyStockReviewed(
+      await notifyStockReviewed(
         updated.id,
         action === 'approve' ? 'approved' : 'rejected',
         rejectionNote ? String(rejectionNote).trim() : null

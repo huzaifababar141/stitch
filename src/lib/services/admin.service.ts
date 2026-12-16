@@ -261,7 +261,7 @@ export async function assignOrderToUnit(
     unitName: unit.name,
     garmentType: updatedOrder.garmentType,
   });
-  void notifyOrderAssignedToUnit(orderId, unit.id);
+  await notifyOrderAssignedToUnit(orderId, unit.id);
   return updatedOrder;
 }
 
@@ -358,7 +358,7 @@ export async function assignTailor(
       orderNumber: updatedOrder.orderNumber,
       status: 'in_stitching',
     });
-    void notifyOrderStatusChanged(orderId, 'in_stitching');
+    await notifyOrderStatusChanged(orderId, 'in_stitching');
   }
 
   // Trigger tailor notification via edge function (fire-and-forget)
@@ -523,7 +523,7 @@ export async function overrideOrderStatus(
       orderNumber: updatedOrder.orderNumber,
       status,
     });
-    void notifyOrderStatusChanged(orderId, status);
+    await notifyOrderStatusChanged(orderId, status);
   }
   return updatedOrder;
 }
@@ -580,7 +580,7 @@ export async function cancelOrder(
     status: 'cancelled',
     reason,
   });
-  void notifyOrderCancelled(orderId, reason, 'admin');
+  await notifyOrderCancelled(orderId, reason, 'admin');
   return updatedOrder;
 }
 
