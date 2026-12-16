@@ -3,8 +3,7 @@ import { requireAuth } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
-import { supabaseAdmin } from '@/lib/supabase/admin';
-import { detectImageFormat } from '@/lib/storage/r2';
+import { detectImageFormat, storeObjectBuffer } from '@/lib/storage/r2';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
@@ -32,24 +31,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const fileName = `${user.id}/${crypto.randomUUID()}${detected.ext}`;
-
-    // Upload to Supabase Storage
-    const { data, error } = await supabaseAdmin.storage
-      .from('profile-images')
-      .upload(fileName, buffer, {
-        contentType: detected.mime,
-        upsert: true,
-      });
-
-    if (error) {
-      throw AppError.internal('Failed to upload image');
+    const sanitizedUserId = user.id.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!sanitizedUserId) {
+      throw AppError.unauthorized('Invalid user context for upload.');
     }
 
-    // Get public URL
-    const {
-      data: { publicUrl },
-    } = supabaseAdmin.storage.from('profile-images').getPublicUrl(fileName);
+    const r2Key = `profile-images/${sanitizedUserId}/${crypto.randomUUID()}${detected.ext}`;
+    const publicUrl = await storeObjectBuffer({
+      r2Key,
+      buffer,
+      contentType: detected.mime,
+    });
 
     // Update user profile in DB
     const updatedUser = await prisma.user.update({

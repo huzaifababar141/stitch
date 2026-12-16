@@ -43,6 +43,7 @@ export async function proxy(request: NextRequest) {
   const isApiRoute = url.startsWith('/api/');
   const isPublicRoute =
     url === '/' ||
+    url.startsWith('/reset-password') ||
     url.startsWith('/terms') ||
     url.startsWith('/privacy') ||
     url.startsWith('/stock') ||
@@ -98,11 +99,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(
         new URL('/admin/login?error=forbidden', request.url)
       );
-    }
-
-    // Delivery routes
-    if (url.startsWith('/delivery') && role !== 'delivery_agent' && !isAdmin) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
 

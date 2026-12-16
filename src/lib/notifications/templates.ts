@@ -22,10 +22,10 @@ export const NotificationTemplates: Record<
     channels: ['in_app', 'email', 'whatsapp'],
   }),
 
-  ORDER_DISPATCHED: (vars: { orderId: string; trackingNumber: string }) => ({
+  ORDER_DISPATCHED: (vars: { orderId: string }) => ({
     title: 'Order Dispatched',
-    body: `Your order #${vars.orderId} has been dispatched. Tracking number: ${vars.trackingNumber}.`,
-    channels: ['in_app', 'whatsapp'],
+    body: `Your order #${vars.orderId} has been completed and dispatched for doorstep delivery.`,
+    channels: ['in_app', 'email'],
   }),
 
   ORDER_DELIVERED: (vars: { orderId: string }) => ({

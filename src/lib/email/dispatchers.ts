@@ -12,7 +12,6 @@ import {
   orderCancelledEmail,
   orderConfirmationEmail,
   orderMilestoneEmail,
-  referralRewardEmail,
   unitOrderAssignedEmail,
   unitOrderCancelledEmail,
   unitStockDecisionEmail,
@@ -110,12 +109,9 @@ export async function notifyCustomerWelcome(userId: string): Promise<boolean> {
 }
 
 /**
- * 2. Order Created — Customer receipt + HQ alert + Unit alert (if unit own-stock) + Referrer reward
+ * 2. Order Created — Customer receipt + HQ alert + Unit alert (if unit own-stock)
  */
-export async function notifyOrderCreated(
-  orderId: string,
-  extra?: { referrerId?: string | null; referralReward?: number }
-): Promise<void> {
+export async function notifyOrderCreated(orderId: string): Promise<void> {
   try {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -172,18 +168,40 @@ export async function notifyOrderCreated(
 
     // 2a. Customer Order Confirmation Receipt (always sent — mandatory transactional receipt)
     if (order.customer.email) {
+      const metaObj = (order.metadata as Record<string, unknown>) || {};
+      const snapObj = (order.productSnapshot as Record<string, unknown>) || {};
+      const fabricFee =
+        typeof metaObj.fabricPrice === 'number'
+          ? metaObj.fabricPrice
+          : snapObj.isInHouseStock && snapObj.priceOriginal
+            ? Number(snapObj.priceOriginal)
+            : 0;
+      const tierRaw =
+        typeof styleSnap.stitchingTier === 'string'
+          ? styleSnap.stitchingTier.toLowerCase()
+          : 'standard';
+      const turnaroundLabel =
+        tierRaw === 'luxury'
+          ? '5 working days'
+          : tierRaw === 'basic'
+            ? '7–10 working days'
+            : '6–8 working days';
+
       const receipt = orderConfirmationEmail({
         orderNumber: order.orderNumber,
         customerName,
         garmentLabel,
         productName: order.product?.name ?? null,
         styleSummary: styleSummary || null,
+        fabricFee,
         stitchingFee: Number(order.stitchingFee),
+        addonFee: Number(order.addonFee || 0),
         deliveryFee: Number(order.deliveryFee),
         discountAmount: Number(order.discountAmount || 0),
         totalAmount: Number(order.totalAmount),
-        paymentMethod: order.isCod ? 'Cash on Delivery' : 'Bank Transfer',
+        paymentMethod: 'Bank Transfer (Meezan Bank)',
         deliveryAddress: addressLine,
+        turnaroundLabel,
       });
 
       tasks.push(
@@ -261,43 +279,6 @@ export async function notifyOrderCreated(
       );
     }
 
-    // 2d. Referrer PKR 500 Credit Earned Email
-    if (extra?.referrerId) {
-      const referrer = await prisma.user.findUnique({
-        where: { id: extra.referrerId },
-        select: {
-          id: true,
-          email: true,
-          firstName: true,
-          lastName: true,
-          metadata: true,
-        },
-      });
-      if (referrer?.email && canSendOptionalEmail(referrer.metadata)) {
-        const meta = (referrer.metadata as Record<string, unknown>) || {};
-        const reward = extra.referralReward ?? 500;
-        const balance = Number(meta.referralCredit ?? reward);
-        const refEmail = referralRewardEmail({
-          referrerName: formatFullName(referrer.firstName, referrer.lastName),
-          rewardAmount: reward,
-          newBalance: balance,
-        });
-        tasks.push(
-          sendEmail({
-            to: referrer.email,
-            subject: refEmail.subject,
-            html: refEmail.html,
-            text: refEmail.text,
-            audit: {
-              userId: referrer.id,
-              orderId: order.id,
-              templateKey: 'REFERRAL_CREDIT_EARNED',
-            },
-          })
-        );
-      }
-    }
-
     await Promise.allSettled(tasks);
   } catch (err) {
     logger.error('[Email Dispatch] notifyOrderCreated failed', {
@@ -352,7 +333,6 @@ export async function notifyOrderStatusChanged(
       trackingNumber:
         extra?.trackingNumber ?? order.delivery?.trackingNumber ?? null,
       courierName: extra?.courierName ?? order.delivery?.courierName ?? null,
-      codAmount: order.isCod ? Number(order.totalAmount) : null,
       city: order.deliveryAddress?.city ?? null,
     });
 

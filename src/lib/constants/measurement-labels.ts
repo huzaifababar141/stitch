@@ -187,3 +187,269 @@ export function formatMeasurementSnapshotKey(key: string): string {
   const { english, urdu } = splitMeasurementSnapshotKey(key);
   return urdu ? `${english} / ${urdu}` : english;
 }
+
+const NON_DIMENSION_KEYS = new Set([
+  'id',
+  'userId',
+  'unitId',
+  'deletedAt',
+  'createdAt',
+  'updatedAt',
+  'previousVersionId',
+  'isDefault',
+  'aiFlags',
+  'aiValidationScore',
+  'aiValidatedAt',
+  'photoUrls',
+  'version',
+  'unit',
+  'label',
+  'notes',
+  'referenceImages',
+  'images',
+  'latitude',
+  'longitude',
+]);
+
+const TOP_KEYS = [
+  'kameezLength',
+  'shirt_length',
+  'frontLength',
+  'backLength',
+  'shoulderWidth',
+  'shoulder',
+  'chest',
+  'bust',
+  'waist',
+  'hips',
+  'hip',
+  'flare',
+  'sleeveLength',
+  'sleeve_length',
+  'armhole',
+  'wrist',
+  'cuff',
+  'neckCircumference',
+  'neck',
+  'galaDepth',
+  'gala_depth',
+] as const;
+
+const BOTTOM_KEYS = [
+  'trouserLength',
+  'trouser_length',
+  'trouserWaist',
+  'waist_bottom',
+  'seat',
+  'hip_bottom',
+  'thigh',
+  'knee',
+  'ankle',
+  'bottom_opening',
+] as const;
+
+const DUPATTA_KEYS = ['dupattaLength', 'dupattaWidth'] as const;
+
+const TOP_ORDER = new Map<string, number>(TOP_KEYS.map((k, i) => [k, i]));
+const BOTTOM_ORDER = new Map<string, number>(BOTTOM_KEYS.map((k, i) => [k, i]));
+const DUPATTA_ORDER = new Map<string, number>(
+  DUPATTA_KEYS.map((k, i) => [k, i])
+);
+
+export interface MeasurementEntry {
+  key: string;
+  value: unknown;
+}
+
+export interface MeasurementGroup {
+  id: 'top' | 'bottom' | 'dupatta' | 'other';
+  titleEn: string;
+  titleUr: string;
+  entries: MeasurementEntry[];
+}
+
+export interface GroupedMeasurementsResult {
+  groups: MeasurementGroup[];
+  profileLabel: string | null;
+  notes: string | null;
+}
+
+function resolveGarmentCategory(
+  garmentHint?: string | null,
+  notes?: string | null
+): string {
+  const combined = `${garmentHint || ''} ${notes || ''}`.toLowerCase();
+  if (
+    combined.includes('pant_coat') ||
+    combined.includes('pant coat') ||
+    combined.includes('blazer') ||
+    /\bcoat\b/.test(combined)
+  ) {
+    return 'pant_coat';
+  }
+  if (combined.includes('waistcoat')) {
+    return 'waistcoat';
+  }
+  if (combined.includes('frock') || combined.includes('maxi')) {
+    return 'frock_maxi';
+  }
+  if (combined.includes('kurta') || combined.includes('shirt')) {
+    return 'kurta';
+  }
+  return 'shalwar_kameez';
+}
+
+function getGroupTitles(
+  garmentHint?: string | null,
+  notes?: string | null
+): {
+  top: { titleEn: string; titleUr: string };
+  bottom: { titleEn: string; titleUr: string };
+  dupatta: { titleEn: string; titleUr: string };
+  other: { titleEn: string; titleUr: string };
+} {
+  const category = resolveGarmentCategory(garmentHint, notes);
+
+  const topByCategory: Record<string, { titleEn: string; titleUr: string }> = {
+    pant_coat: {
+      titleEn: 'Coat / Jacket Dimensions',
+      titleUr: 'کوٹ کی پیمائش',
+    },
+    waistcoat: {
+      titleEn: 'Waistcoat Dimensions',
+      titleUr: 'واسکوٹ کی پیمائش',
+    },
+    frock_maxi: {
+      titleEn: 'Frock / Maxi Dimensions',
+      titleUr: 'فراک / میکسی کی پیمائش',
+    },
+    kurta: {
+      titleEn: 'Kurta / Shirt Dimensions',
+      titleUr: 'کرتا / قمیض کی پیمائش',
+    },
+    shalwar_kameez: {
+      titleEn: 'Kameez / Upper Dimensions',
+      titleUr: 'قمیض کی پیمائش',
+    },
+  };
+
+  const bottomTitle =
+    category === 'pant_coat'
+      ? {
+          titleEn: 'Pant / Trouser Dimensions',
+          titleUr: 'پینٹ / ٹراؤزر کی پیمائش',
+        }
+      : {
+          titleEn: 'Shalwar / Trouser Dimensions',
+          titleUr: 'شلوار / ٹراؤزر کی پیمائش',
+        };
+
+  return {
+    top: topByCategory[category] || topByCategory.shalwar_kameez,
+    bottom: bottomTitle,
+    dupatta: {
+      titleEn: 'Dupatta Dimensions',
+      titleUr: 'دوپٹہ کی پیمائش',
+    },
+    other: {
+      titleEn: 'Additional Measurements',
+      titleUr: 'اضافی پیمائش',
+    },
+  };
+}
+
+function collectLeafDimensions(
+  obj: Record<string, unknown>,
+  out: MeasurementEntry[]
+): void {
+  for (const [k, v] of Object.entries(obj)) {
+    if (NON_DIMENSION_KEYS.has(k)) continue;
+    if (
+      v === null ||
+      v === undefined ||
+      v === '' ||
+      (Array.isArray(v) && v.length === 0)
+    ) {
+      continue;
+    }
+    if (typeof v === 'object' && !Array.isArray(v)) {
+      collectLeafDimensions(v as Record<string, unknown>, out);
+      continue;
+    }
+    out.push({ key: k, value: v });
+  }
+}
+
+/**
+ * Separates a measurement snapshot into Upper/Kameez, Bottom/Shalwar, Dupatta,
+ * and Additional dimensions with category-aware bilingual titles, while keeping
+ * profile metadata (`label`, `notes`) and internal fields (`version`, etc.) out
+ * of the body measurement grid.
+ */
+export function groupMeasurementSnapshot(
+  snapshot: Record<string, unknown> | null | undefined,
+  garmentHint?: string | null
+): GroupedMeasurementsResult {
+  if (!snapshot || typeof snapshot !== 'object') {
+    return { groups: [], profileLabel: null, notes: null };
+  }
+
+  const profileLabel =
+    typeof snapshot.label === 'string' && snapshot.label.trim().length > 0
+      ? snapshot.label.trim()
+      : null;
+  const notes =
+    typeof snapshot.notes === 'string' && snapshot.notes.trim().length > 0
+      ? snapshot.notes.trim()
+      : null;
+
+  const flatEntries: MeasurementEntry[] = [];
+  collectLeafDimensions(snapshot, flatEntries);
+
+  const topEntries: MeasurementEntry[] = [];
+  const bottomEntries: MeasurementEntry[] = [];
+  const dupattaEntries: MeasurementEntry[] = [];
+  const otherEntries: MeasurementEntry[] = [];
+
+  for (const entry of flatEntries) {
+    if (TOP_ORDER.has(entry.key)) {
+      topEntries.push(entry);
+    } else if (BOTTOM_ORDER.has(entry.key)) {
+      bottomEntries.push(entry);
+    } else if (DUPATTA_ORDER.has(entry.key)) {
+      dupattaEntries.push(entry);
+    } else {
+      otherEntries.push(entry);
+    }
+  }
+
+  topEntries.sort(
+    (a, b) => (TOP_ORDER.get(a.key) ?? 999) - (TOP_ORDER.get(b.key) ?? 999)
+  );
+  bottomEntries.sort(
+    (a, b) =>
+      (BOTTOM_ORDER.get(a.key) ?? 999) - (BOTTOM_ORDER.get(b.key) ?? 999)
+  );
+  dupattaEntries.sort(
+    (a, b) =>
+      (DUPATTA_ORDER.get(a.key) ?? 999) - (DUPATTA_ORDER.get(b.key) ?? 999)
+  );
+
+  const titles = getGroupTitles(garmentHint, notes);
+  const groups: MeasurementGroup[] = [];
+
+  if (topEntries.length > 0) {
+    groups.push({ id: 'top', ...titles.top, entries: topEntries });
+  }
+  if (bottomEntries.length > 0) {
+    groups.push({ id: 'bottom', ...titles.bottom, entries: bottomEntries });
+  }
+  if (dupattaEntries.length > 0) {
+    groups.push({ id: 'dupatta', ...titles.dupatta, entries: dupattaEntries });
+  }
+  if (otherEntries.length > 0) {
+    groups.push({ id: 'other', ...titles.other, entries: otherEntries });
+  }
+
+  return { groups, profileLabel, notes };
+}

@@ -62,6 +62,7 @@ describe('NotificationsService', () => {
       where: {
         id: { in: ['notif-1', 'notif-2'] },
         userId: 'user-1',
+        channel: 'in_app',
       },
       data: expect.objectContaining({
         status: 'read',
@@ -76,7 +77,7 @@ describe('NotificationsService', () => {
 
     expect(count).toBe(5);
     expect(prisma.notification.count).toHaveBeenCalledWith({
-      where: { userId: 'user-1', status: { not: 'read' } },
+      where: { userId: 'user-1', channel: 'in_app', status: { not: 'read' } },
     });
   });
 });

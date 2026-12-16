@@ -198,10 +198,10 @@ export default function ReviewsPage() {
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-[#1A1A2E] truncate">
-              14-Point QC Check
+              Precision Tailoring
             </h4>
             <p className="text-[11px] text-[#6B6B7B] truncate mt-0.5">
-              Collar, sleeves & paicha inspection
+              Checked against your measurements
             </p>
           </div>
         </div>
@@ -365,11 +365,11 @@ export default function ReviewsPage() {
                 </p>
               </div>
 
-              {/* QC Pass Verified Badge in Theme Color */}
+              {/* Verified Order Badge in Theme Color */}
               <div className="pt-1 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#7E153A] bg-[#FDF0F3] px-2.5 py-1 rounded-lg border border-[#7E153A]/15">
                   <CheckCircle2 size={13} className="text-[#7E153A]" />
-                  <span>Verified QC Pass</span>
+                  <span>Verified Order</span>
                 </div>
 
                 <span className="text-[11px] font-bold text-[#1A1A2E]">

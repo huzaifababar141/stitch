@@ -213,6 +213,9 @@ export async function POST(request: NextRequest) {
       sku: validated.sku || `SD-${Date.now().toString(36).toUpperCase()}`,
       season: validated.season || 'Current Season',
       specifications: validated.specifications || {},
+      ...(validated.customStitchingPrices
+        ? { customStitchingPrices: validated.customStitchingPrices }
+        : {}),
     };
 
     const isUnitSubmission = !actor.isSuperAdmin;

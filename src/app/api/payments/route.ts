@@ -17,8 +17,10 @@ export async function GET(request: NextRequest) {
             id: true,
             orderNumber: true,
             totalAmount: true,
+            deliveryFee: true,
+            stitchingFee: true,
+            addonFee: true,
             status: true,
-            isCod: true,
             createdAt: true,
           },
         },
@@ -26,23 +28,29 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 2. Also fetch orders that might be COD without a separate payment record yet
+    // 2. Also fetch orders that do not have a separate payment record yet
     const orders = await prisma.order.findMany({
       where: {
         customerId: user.id,
+        deletedAt: null,
       },
       select: {
         id: true,
         orderNumber: true,
         totalAmount: true,
+        deliveryFee: true,
+        stitchingFee: true,
+        addonFee: true,
         status: true,
-        isCod: true,
-        codCollected: true,
-        codCollectedAt: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    const isPaidOrderStatus = (status: string) =>
+      ['payment_confirmed', 'in_stitching', 'dispatched', 'delivered'].includes(
+        status
+      );
 
     // Merge transactions
     const transactionList = [
@@ -51,12 +59,15 @@ export async function GET(request: NextRequest) {
         orderId: p.orderId,
         orderNumber: p.order?.orderNumber || 'ORD-PENDING',
         amount: Number(p.amount),
+        deliveryFee: Number(p.order?.deliveryFee ?? 150),
         currency: p.currency || 'PKR',
         method: p.method,
-        status: p.status,
+        status:
+          p.status === 'completed' || isPaidOrderStatus(p.order?.status || '')
+            ? 'completed'
+            : p.status,
         date: p.paidAt || p.createdAt,
         gatewayTxId: p.gatewayTransactionId || null,
-        isCod: false,
       })),
       ...orders
         .filter((o) => !payments.some((p) => p.orderId === o.id))
@@ -65,17 +76,12 @@ export async function GET(request: NextRequest) {
           orderId: o.id,
           orderNumber: o.orderNumber,
           amount: Number(o.totalAmount),
+          deliveryFee: Number(o.deliveryFee ?? 150),
           currency: 'PKR',
-          method: o.isCod ? 'cod' : 'bank_transfer',
-          status:
-            o.codCollected ||
-            o.status === 'payment_confirmed' ||
-            o.status === 'delivered'
-              ? 'completed'
-              : 'pending',
-          date: o.codCollectedAt || o.createdAt,
+          method: 'bank_transfer',
+          status: isPaidOrderStatus(o.status) ? 'completed' : 'pending',
+          date: o.createdAt,
           gatewayTxId: null,
-          isCod: o.isCod,
         })),
     ];
 

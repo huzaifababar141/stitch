@@ -5,9 +5,19 @@ import { GarmentType, OrderStatus } from '@prisma/client';
 import { logger } from '@/lib/utils/logger';
 import crypto from 'crypto';
 
-import { calculateStitchingFee } from '@/lib/constants/pricing';
+import {
+  calculateStitchingFee,
+  extractCustomStitchingPrices,
+  type CustomStitchingPrices,
+  type PantCoatPieceOption,
+} from '@/lib/constants/pricing';
+import {
+  calculateFrockAddonFee,
+  calculatePantCoatAddonFee,
+} from '@/lib/constants/customizations';
 import {
   extractOwnedDesignReferenceKey,
+  extractOwnedPaymentProofKey,
   deleteDesignReferencesForUser,
   MAX_DESIGN_PHOTO_COUNT,
 } from '@/lib/storage/r2';
@@ -15,6 +25,7 @@ import {
   notifyOrderCancelled,
   notifyOrderCreated,
 } from '@/lib/email/dispatchers';
+import { NotificationsService } from '@/lib/services/notifications.service';
 
 export function genOrderNum(isInHouseStock: boolean = false): string {
   const prefix = isInHouseStock ? 'STK' : 'ORD';
@@ -29,7 +40,10 @@ export async function calculateTotal(
   stitchingTier: string = 'standard',
   gender: string = 'female',
   garmentSubtype?: string,
-  fabricFee: number = 0
+  fabricFee: number = 0,
+  customStitchingPrices?: CustomStitchingPrices,
+  addonFeeInput: number = 0,
+  pantCoatPieces?: PantCoatPieceOption
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -41,11 +55,13 @@ export async function calculateTotal(
   const stitchingFee = calculateStitchingFee(
     gender === 'male' ? 'male' : 'female',
     garmentSubtype || garmentType,
-    stitchingTier
+    stitchingTier,
+    customStitchingPrices,
+    pantCoatPieces
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
-  const addonFee = 0;
+  const addonFee = Math.max(0, Number(addonFeeInput) || 0);
 
   const discountAmount = 0;
   const couponId = null;
@@ -201,7 +217,7 @@ export async function createOrder(customerId: string, data: any) {
   let style = null;
   if (data.styleConfigId) {
     style = await prisma.styleConfiguration.findFirst({
-      where: { id: data.styleConfigId },
+      where: { id: data.styleConfigId, userId: customerId, deletedAt: null },
     });
   }
 
@@ -271,10 +287,10 @@ export async function createOrder(customerId: string, data: any) {
     });
   }
 
-  // Resolve product ownership, fabric source & in-house stock availability before pricing
-  let linkedUnitId: string | null = null;
+  // Resolve fabric source & in-house stock availability before pricing
   let isInHouseStock = false;
   let fabricFee = 0;
+  let customStitchingPrices: CustomStitchingPrices = null;
   let stockProduct: {
     id: string;
     parseMetadata: unknown;
@@ -362,6 +378,9 @@ export async function createOrder(customerId: string, data: any) {
           );
         }
         fabricFee = Number(product.priceOriginal || 0);
+        customStitchingPrices = extractCustomStitchingPrices(
+          product.parseMetadata
+        );
         stockProduct = { id: product.id, parseMetadata: product.parseMetadata };
       }
 
@@ -379,9 +398,6 @@ export async function createOrder(customerId: string, data: any) {
         unitName: product.unit?.name ?? null,
         isInHouseStock,
       };
-      if (product.unitId && product.unit?.isActive) {
-        linkedUnitId = product.unitId;
-      }
     }
   }
 
@@ -391,6 +407,40 @@ export async function createOrder(customerId: string, data: any) {
   const garmentSubtype =
     (data as any).garmentSubtype ||
     (data.stylePreferences as any)?.garmentSubtype;
+  const stitchMode = (data.stylePreferences as any)?.stitchMode || 'custom';
+  const pantCoatPieces: PantCoatPieceOption | undefined =
+    gender === 'male' && garmentSubtype === 'pant_coat'
+      ? (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
+        ? '3_piece'
+        : '2_piece'
+      : undefined;
+
+  const designAddonFee =
+    stitchMode === 'custom'
+      ? gender === 'female' && garmentSubtype === 'frock_maxi'
+        ? calculateFrockAddonFee({
+            neckStyle:
+              data.stylePreferences?.neckStyle ||
+              data.stylePreferences?.collarStyle,
+            sleeveStyle: data.stylePreferences?.sleeveStyle,
+            frockStyle: (data.stylePreferences as any)?.frockStyle,
+            damanStyle: data.stylePreferences?.damanStyle,
+            stitchMode,
+          }).total
+        : gender === 'male' && garmentSubtype === 'pant_coat'
+          ? calculatePantCoatAddonFee({
+              coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
+              coatLapel:
+                (data.stylePreferences as any)?.pantCoatLapel ||
+                data.stylePreferences?.collarStyle ||
+                data.stylePreferences?.neckStyle,
+              coatPocket:
+                (data.stylePreferences as any)?.pantCoatPocket ||
+                data.stylePreferences?.pocketStyle,
+              stitchMode,
+            }).total
+          : 0
+      : 0;
 
   const pricing = await calculateTotal(
     data.garmentType,
@@ -400,33 +450,57 @@ export async function createOrder(customerId: string, data: any) {
     stitchingTier,
     gender,
     garmentSubtype,
-    fabricFee
+    fabricFee,
+    customStitchingPrices,
+    designAddonFee,
+    pantCoatPieces
   );
 
+  const prefs = (data.stylePreferences || {}) as Record<string, any>;
   const fullStyleSnapshot = {
     ...style,
     gender,
     stitchingTier,
     garmentSubtype,
-    stitchMode: (data.stylePreferences as any)?.stitchMode || 'custom',
+    stitchMode,
     referenceImages: Array.isArray(style.referenceImages)
       ? style.referenceImages
       : [],
-    collarStyle: data.stylePreferences?.collarStyle,
-    pocketStyle: data.stylePreferences?.pocketStyle,
-    damanStyle: data.stylePreferences?.damanStyle,
-    trouserStyle: data.stylePreferences?.trouserStyle,
-    neckStyle: data.stylePreferences?.neckStyle,
-    sleeveStyle: data.stylePreferences?.sleeveStyle,
-    fitType: data.stylePreferences?.fitType,
+    collarStyle: prefs.collarStyle,
+    cuffStyle: prefs.cuffStyle,
+    pocketStyle: prefs.pocketStyle,
+    chestPocket: prefs.chestPocket,
+    sidePocket: prefs.sidePocket,
+    shalwarPocket: prefs.shalwarPocket,
+    damanStyle: prefs.damanStyle,
+    frockStyle: prefs.frockStyle,
+    bottomType: prefs.bottomType,
+    pantCoatPieces,
+    pantCoatStyle: prefs.pantCoatStyle,
+    pantCoatLapel: prefs.pantCoatLapel,
+    pantCoatPocket: prefs.pantCoatPocket,
+    pantCoatCuff: prefs.pantCoatCuff,
+    pantCoatVent: prefs.pantCoatVent,
+    pantCoatTrouserFit: prefs.pantCoatTrouserFit,
+    pantCoatTrouserWaist: prefs.pantCoatTrouserWaist,
+    pantCoatTrouserPocket: prefs.pantCoatTrouserPocket,
+    pantCoatTrouserBottom: prefs.pantCoatTrouserBottom,
+    trouserStyle: prefs.trouserStyle,
+    neckStyle: prefs.neckStyle,
+    sleeveStyle: prefs.sleeveStyle,
+    fitType: prefs.fitType,
   };
 
   const orderNumber = genOrderNum(isInHouseStock);
-  const paymentMethod = data.paymentMethod === 'cod' ? 'cod' : 'bank_transfer';
-  const isCod = paymentMethod === 'cod';
-  if (data.paymentMethod === 'bank_transfer' && !data.paymentProofUrl) {
+  const paymentMethod = 'bank_transfer';
+  if (!data.paymentProofUrl) {
     throw AppError.badRequest(
       'Please upload your bank transfer receipt before placing the order.'
+    );
+  }
+  if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
+    throw AppError.badRequest(
+      'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
     );
   }
 
@@ -443,11 +517,9 @@ export async function createOrder(customerId: string, data: any) {
       customerId,
       productId: resolvedProductId,
       productSnapshot: productSnapshot as any,
-      assignedUnitId: linkedUnitId,
-      assignedUnitAt: linkedUnitId ? new Date() : null,
-      assignmentReason: linkedUnitId
-        ? 'Auto-assigned to fabric stock owner unit'
-        : null,
+      assignedUnitId: null,
+      assignedUnitAt: null,
+      assignmentReason: null,
       garmentType: data.garmentType,
       measurementProfileId: measurement.id,
       measurementSnapshot: measurement as any,
@@ -460,7 +532,7 @@ export async function createOrder(customerId: string, data: any) {
       addonFee: pricing.addonFee,
       discountAmount: pricing.discountAmount,
       totalAmount: pricing.totalAmount,
-      isCod,
+      isCod: false,
       couponId: pricing.couponId,
       internalNotes: data.internalNotes,
       metadata: orderMetadata as any,
@@ -468,7 +540,7 @@ export async function createOrder(customerId: string, data: any) {
     },
   });
 
-  if (paymentMethod === 'bank_transfer' && data.paymentProofUrl) {
+  if (data.paymentProofUrl) {
     await prisma.payment.create({
       data: {
         orderId: order.id,
@@ -502,95 +574,20 @@ export async function createOrder(customerId: string, data: any) {
     });
   }
 
-  if (pricing.couponId) {
-    await prisma.couponUsage.create({
-      data: {
-        couponId: pricing.couponId,
-        userId: customerId,
-        orderId: order.id,
-        discountApplied: pricing.discountAmount,
-      },
-    });
-    await prisma.coupon.update({
-      where: { id: pricing.couponId },
-      data: { usedCount: { increment: 1 } },
-    });
-  }
-
-  if (pricing.referrerId) {
-    // Record referral in database
-    await prisma.referral.upsert({
-      where: { refereeId: customerId },
-      update: {
-        qualifyingOrderId: order.id,
-        rewardAmount: 500,
-        rewardGiven: true,
-        rewardGivenAt: new Date(),
-      },
-      create: {
-        referrerId: pricing.referrerId,
-        refereeId: customerId,
-        referralCode: data.couponCode.trim().toUpperCase(),
-        qualifyingOrderId: order.id,
-        rewardAmount: 500,
-        rewardGiven: true,
-        rewardGivenAt: new Date(),
-      },
-    });
-
-    // Award tailoring credit to referrer metadata
-    const referrer = await prisma.user.findUnique({
-      where: { id: pricing.referrerId },
-      select: { metadata: true },
-    });
-    const meta = (referrer?.metadata as Record<string, any>) || {};
-    const currentCredit = Number(meta.referralCredit || 0);
-    await prisma.user.update({
-      where: { id: pricing.referrerId },
-      data: {
-        metadata: {
-          ...meta,
-          referralCredit: currentCredit + 500,
-        },
-      },
-    });
-  }
-
-  // Trigger tailor assignment background job via Edge Function
-  if (
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-  ) {
-    setTimeout(async () => {
-      try {
-        logger.info(
-          `Triggering assignment edge function for order ${order.id}`
-        );
-        await fetch(
-          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/assign-tailor`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-            },
-            body: JSON.stringify({ orderId: order.id }),
-          }
-        );
-      } catch (e) {
-        logger.error(`Edge function assign-tailor failed for ${order.id}`, e);
-      }
-    }, 0);
-  }
-
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
 
-  // Transactional emails (customer receipt + HQ alert + unit/referral alerts) — awaited so Vercel serverless does not drop mid-flight
-  await notifyOrderCreated(order.id, {
-    referrerId: pricing.referrerId,
-    referralReward: 500,
+  // Create in-app notifications for Super Admins only (HQ assigns to a unit after payment confirmation)
+  await NotificationsService.notifySuperAdminsNewOrder({
+    orderId: order.id,
+    orderNumber,
+    customerName: address.fullName || 'Customer',
+    totalAmount: Number(pricing.totalAmount),
+    assignedUnitId: null,
   });
+
+  // Transactional emails (customer receipt + HQ alert + unit alert) — awaited so Vercel serverless does not drop mid-flight
+  await notifyOrderCreated(order.id);
 
   return order;
 }
@@ -714,9 +711,9 @@ export async function submitFeedback(
     throw AppError.notFound('Order not found');
   }
 
-  if (order.status !== 'delivered') {
+  if (!['dispatched', 'delivered'].includes(order.status)) {
     throw AppError.badRequest(
-      'Feedback can only be submitted for delivered orders'
+      'Feedback can only be submitted once your order has been dispatched'
     );
   }
 
@@ -727,11 +724,41 @@ export async function submitFeedback(
     throw AppError.badRequest('Feedback already submitted for this order');
   }
 
+  const resolvedOverall = Number(
+    feedbackData.overallRating ?? feedbackData.rating ?? 5
+  );
+  const resolvedComment =
+    typeof feedbackData.comment === 'string'
+      ? feedbackData.comment.trim() || null
+      : typeof feedbackData.comments === 'string'
+        ? feedbackData.comments.trim() || null
+        : null;
+
   const feedback = await prisma.orderFeedback.create({
     data: {
-      ...feedbackData,
       orderId,
       customerId,
+      tailorId: order.assignedTailorId ?? null,
+      overallRating: resolvedOverall,
+      fitRating:
+        typeof feedbackData.fitRating === 'number'
+          ? feedbackData.fitRating
+          : resolvedOverall,
+      qualityRating:
+        typeof feedbackData.qualityRating === 'number'
+          ? feedbackData.qualityRating
+          : typeof feedbackData.fabricQualityRating === 'number'
+            ? feedbackData.fabricQualityRating
+            : resolvedOverall,
+      deliveryRating:
+        typeof feedbackData.deliveryRating === 'number'
+          ? feedbackData.deliveryRating
+          : null,
+      measurementRating:
+        typeof feedbackData.measurementRating === 'number'
+          ? feedbackData.measurementRating
+          : null,
+      comment: resolvedComment,
     },
   });
 

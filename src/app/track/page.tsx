@@ -27,9 +27,10 @@ export default function PublicTrackPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderQuery.trim()) {
+    const cleaned = orderQuery.trim();
+    if (!cleaned) {
       setError(
         'Please enter your Order Number (e.g. ORD-A1B2C3D4 or STK-A1B2C3D4).'
       );
@@ -38,36 +39,7 @@ export default function PublicTrackPage() {
 
     setError(null);
     setLoading(true);
-
-    try {
-      // Find order by search
-      const res = await fetch(
-        `/api/orders?search=${encodeURIComponent(orderQuery.trim())}`
-      );
-      if (res.ok) {
-        const json = await res.json();
-        const orders = json.data?.orders || json.orders || [];
-        const match = orders.find(
-          (o: any) =>
-            o.orderNumber?.toLowerCase() === orderQuery.trim().toLowerCase() ||
-            o.id.toLowerCase() === orderQuery.trim().toLowerCase()
-        );
-
-        if (match) {
-          router.push(`/track/${match.orderNumber || match.id}`);
-          return;
-        }
-      }
-
-      // If direct route by ID
-      router.push(`/track/${orderQuery.trim().toUpperCase()}`);
-    } catch (err) {
-      setError(
-        'Could not locate order. Please check your order reference number.'
-      );
-    } finally {
-      setLoading(false);
-    }
+    router.push(`/track/${encodeURIComponent(cleaned.toUpperCase())}`);
   };
 
   return (
@@ -96,16 +68,15 @@ export default function PublicTrackPage() {
       {/* Hero Track Form */}
       <main className="max-w-3xl w-full mx-auto px-6 py-16 flex-1 flex flex-col items-center justify-center text-center">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-50 text-[#7E153A] text-xs font-bold uppercase tracking-wider mb-4 border border-red-100">
-          <Sparkles size={14} /> Real-Time Workshop & Courier Tracking
+          <Sparkles size={14} /> Real-Time Platform Order Tracking
         </div>
 
         <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3">
           Track Your Tailoring Order
         </h1>
         <p className="text-sm text-gray-500 max-w-md mx-auto mb-8">
-          Enter your Order Reference Number from your SMS / WhatsApp
-          confirmation to see real-time cutting, stitching, and express delivery
-          progress.
+          Enter your Order Reference Number from your order confirmation to see
+          live platform progress from payment verification through dispatch.
         </p>
 
         <div className="w-full bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-sm">
@@ -171,10 +142,10 @@ export default function PublicTrackPage() {
             </div>
             <div>
               <h4 className="text-xs font-bold text-gray-900">
-                QC Pass Verification
+                Live Platform Statuses
               </h4>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Every dimension verified against your body blueprint.
+                Follow payment, stitching, and dispatch milestones live.
               </p>
             </div>
           </div>
@@ -185,10 +156,10 @@ export default function PublicTrackPage() {
             </div>
             <div>
               <h4 className="text-xs font-bold text-gray-900">
-                Express Courier Delivery
+                Doorstep Delivery
               </h4>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Doorstep delivery across 200+ Pakistani cities.
+                Delivered to your saved address across Pakistan.
               </p>
             </div>
           </div>

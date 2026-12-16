@@ -18,6 +18,11 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  PLATFORM_FAQS,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+} from '@/lib/constants/contact';
 
 function WhatsAppIcon({
   size = 20,
@@ -42,29 +47,7 @@ function WhatsAppIcon({
 
 export default function HelpSupportPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-
-  const faqs = [
-    {
-      q: 'How does custom tailoring & delivery work?',
-      a: 'Once you select your design options and submit measurements (or paste an unstitched brand suit link for us to source), our centralized stitching workshop crafts your suit to perfection and returns the finished tailored suit to your doorstep within 5-7 working days across Pakistan.',
-    },
-    {
-      q: 'What if the garment does not fit me perfectly?',
-      a: 'We offer a 100% Perfect Fit Guarantee. If any measurement deviates from your submitted profile, we provide free alteration within 7 days of delivery. You can request this with 1 click directly from your order tracking screen.',
-    },
-    {
-      q: 'How do I submit my measurements?',
-      a: 'You can easily enter your dimensions in our interactive Measurement Studio (in cm or inches), select a pre-saved profile from your account, or choose standard size presets from our built-in size chart.',
-    },
-    {
-      q: 'Which payment methods are accepted?',
-      a: 'We accept Cash on Delivery (COD) across Pakistan, JazzCash, EasyPaisa, Raast, and all major Visa/Mastercard debit and credit cards via secure 256-bit encrypted checkout.',
-    },
-    {
-      q: 'How can I track my tailoring order progression?',
-      a: 'You can track all 7 production stages live in the Customer Portal: Order Placed → Master Assigned → Precision Cutting → Master Stitching → 14-Point QC → Dispatched via Courier → Delivered. You will also receive real-time WhatsApp alerts at each milestone.',
-    },
-  ];
+  const faqs = PLATFORM_FAQS;
 
   return (
     <div className="w-full min-w-0 max-w-5xl mx-auto space-y-5 sm:space-y-8 font-sans">
@@ -81,13 +64,13 @@ export default function HelpSupportPage() {
           </div>
           <p className="text-xs text-gray-500 max-w-xl leading-relaxed">
             Need assistance with your tailoring order, body measurements, or
-            courier delivery? Our dedicated customer happiness team is here to
+            doorstep delivery? Our dedicated customer care team is here to
             assist.
           </p>
         </div>
 
         <a
-          href="https://wa.me/923000000000?text=Hi%20Sui%20Dhagaa%20Support%2C%20I%20need%20assistance%20with%20my%20order"
+          href={`${SUPPORT_WHATSAPP_URL}?text=Hi%20Sui%20Dhagaa%20Support%2C%20I%20need%20assistance%20with%20my%20order`}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full sm:w-auto shrink-0"
@@ -115,12 +98,12 @@ export default function HelpSupportPage() {
             </div>
           </div>
           <a
-            href="https://wa.me/923210225522"
+            href={SUPPORT_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>+92 321 0225522</span>
+            <span>{SUPPORT_PHONE_DISPLAY}</span>
             <ExternalLink size={12} />
           </a>
         </div>

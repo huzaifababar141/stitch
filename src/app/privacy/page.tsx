@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
       id: 'storage-security',
       title: '5. Storage & Cloudflare R2 Infrastructure',
     },
-    { id: 'third-parties', title: '6. Third-Party Sharing & Couriers' },
+    { id: 'third-parties', title: '6. Third-Party Sharing & Delivery' },
     { id: 'cookies', title: '7. Cookies & Session Technologies' },
     { id: 'data-retention', title: '8. Data Retention & Repeat Orders' },
     { id: 'user-rights', title: '9. Your Rights & Account Deletion' },
@@ -214,9 +214,9 @@ export default function PrivacyPolicyPage() {
                   accents, and embroidery requests.
                 </li>
                 <li>
-                  <strong>Transactional Details:</strong> Order amounts, payment
-                  gateway transaction tokens, payment methods, billing
-                  timestamps, and shipping tracking numbers.
+                  <strong>Transactional Details:</strong> Order amounts, bank
+                  transfer payment receipts, order timestamps, and order status
+                  records.
                 </li>
               </ul>
             </section>
@@ -235,8 +235,8 @@ export default function PrivacyPolicyPage() {
                   Bodily measurements (chest, waist, hip, neck, sleeve,
                   shoulder, inseam, posture calibrations) are treated as{' '}
                   <strong>strictly confidential</strong>. They are only
-                  disclosed internally to the assigned master cutter and quality
-                  control inspector working on your garment.
+                  disclosed internally to the assigned master tailor and atelier
+                  production team working on your garment.
                 </p>
               </div>
               <p>
@@ -266,16 +266,16 @@ export default function PrivacyPolicyPage() {
                   specialty.
                 </li>
                 <li>
-                  Conducting 24-point Quality Control (QC) dimensional
-                  verification before dispatch.
+                  Measuring, cutting, tailoring, and finishing your custom
+                  garments against your submitted profile.
                 </li>
                 <li>
-                  Coordinating courier collection and delivery through verified
-                  shipping carriers.
+                  Coordinating doorstep delivery across Pakistan after workshop
+                  completion.
                 </li>
                 <li>
-                  Dispatching real-time transactional updates (SMS, email,
-                  WhatsApp tracking alerts).
+                  Sending real-time transactional email and in-app updates for
+                  payment verification, stitching, and dispatch milestones.
                 </li>
                 <li>
                   Processing warranty alterations under our 100% Fit Guarantee.
@@ -301,10 +301,11 @@ export default function PrivacyPolicyPage() {
                   PostgreSQL databases with SSL connection pooling.
                 </li>
                 <li>
-                  <strong>No Plaintext Card Storage:</strong> We do not store
-                  raw credit/debit card numbers or CVV codes on our servers. All
-                  financial operations are processed via PCI-DSS Level 1
-                  compliant payment gateways.
+                  <strong>Secure Payment Proof Handling:</strong> Payments are
+                  settled via direct Meezan Bank transfer. We never collect or
+                  store credit/debit card numbers or CVV codes; uploaded
+                  transfer receipts are stored privately in encrypted cloud
+                  storage solely for HQ payment verification.
                 </li>
               </ul>
             </section>
@@ -312,7 +313,7 @@ export default function PrivacyPolicyPage() {
             {/* Section 6 */}
             <section id="third-parties" className="space-y-3">
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
-                6. Third-Party Sharing & Couriers
+                6. Third-Party Sharing &amp; Delivery
               </h2>
               <p className="font-semibold text-gray-900">
                 We never sell, rent, or trade your personal information to
@@ -324,14 +325,14 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
-                  <strong>Logistics & Couriers:</strong> Name, delivery address,
-                  and phone number shared with authorized shipping carriers
-                  (TCS, Leopards, CallCourier) solely for delivery dispatch.
+                  <strong>Delivery &amp; Fulfillment:</strong> Name, delivery
+                  address, and phone number shared strictly with authorized
+                  delivery personnel for order handover.
                 </li>
                 <li>
-                  <strong>SMS / WhatsApp Service Providers:</strong> Phone
-                  numbers utilized strictly to transmit order confirmation
-                  receipts and live tracking milestones.
+                  <strong>Transactional Email Services:</strong> Email addresses
+                  utilized strictly to transmit order confirmation receipts and
+                  live platform status updates.
                 </li>
                 <li>
                   <strong>Legal Authorities:</strong> If required by court

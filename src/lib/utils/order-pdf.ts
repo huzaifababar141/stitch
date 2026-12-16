@@ -1,27 +1,14 @@
 'use client';
 
-import { splitMeasurementSnapshotKey } from '@/lib/constants/measurement-labels';
-
-const SKIP_KEYS = new Set([
-  'id',
-  'userId',
-  'unitId',
-  'deletedAt',
-  'createdAt',
-  'updatedAt',
-  'previousVersionId',
-  'isDefault',
-  'aiFlags',
-  'aiValidationScore',
-  'aiValidatedAt',
-  'photoUrls',
-  'latitude',
-  'longitude',
-  'referenceImages',
-  'images',
-  'notes',
-  'unit',
-]);
+import {
+  groupMeasurementSnapshot,
+  splitMeasurementSnapshotKey,
+} from '@/lib/constants/measurement-labels';
+import {
+  formatGarmentDisplay,
+  formatStitchingTierDisplay,
+  formatStyleSnapshotEntries,
+} from '@/lib/utils/order-display';
 
 function esc(value: unknown): string {
   return String(value ?? '')
@@ -30,52 +17,6 @@ function esc(value: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function formatLabel(key: string): string {
-  return key
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[_.-]+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .trim();
-}
-
-function normalizeEntries(
-  obj: Record<string, unknown> | null | undefined,
-  suffix = '',
-  isMeasurement = false
-): { label: string; value: string }[] {
-  if (!obj || typeof obj !== 'object') return [];
-  const rows: { label: string; value: string }[] = [];
-  for (const [k, v] of Object.entries(obj)) {
-    if (SKIP_KEYS.has(k)) continue;
-    if (
-      v === null ||
-      v === undefined ||
-      v === '' ||
-      (Array.isArray(v) && v.length === 0)
-    ) {
-      continue;
-    }
-    if (typeof v === 'object' && !Array.isArray(v)) {
-      rows.push(
-        ...normalizeEntries(v as Record<string, unknown>, suffix, isMeasurement)
-      );
-      continue;
-    }
-    const valStr = Array.isArray(v)
-      ? v.map((x) => String(x)).join(', ')
-      : typeof v === 'boolean'
-        ? v
-          ? 'Yes'
-          : 'No'
-        : `${v}${suffix && !isNaN(Number(v)) ? suffix : ''}`;
-    rows.push({
-      label: isMeasurement ? k : formatLabel(k),
-      value: valStr,
-    });
-  }
-  return rows;
 }
 
 export interface OrderPdfOptions {
@@ -114,8 +55,17 @@ export function downloadOrderPdf(
     unknown
   >;
 
-  const measurementRows = normalizeEntries(measurement, '"', true);
-  const styleRows = normalizeEntries(style);
+  const garmentHint =
+    (typeof style.garmentSubtype === 'string' && style.garmentSubtype) ||
+    (typeof order.garmentType === 'string' && order.garmentType) ||
+    undefined;
+  const { groups: measurementGroups, profileLabel } = groupMeasurementSnapshot(
+    measurement,
+    garmentHint
+  );
+  const styleRows = formatStyleSnapshotEntries(style, {
+    includeSpecialInstructions: false,
+  });
   const referenceImages = Array.isArray(style.referenceImages)
     ? style.referenceImages.filter(
         (u): u is string => typeof u === 'string' && u.length > 0
@@ -176,13 +126,18 @@ export function downloadOrderPdf(
               : ''
           }
           <tr><td>Custom Stitching Fee</td><td class="num">PKR ${Number(order.stitchingFee || 0).toLocaleString()}</td></tr>
+          ${
+            Number(order.addonFee || 0) > 0
+              ? `<tr><td>Design Add-Ons</td><td class="num">PKR ${Number(order.addonFee).toLocaleString()}</td></tr>`
+              : ''
+          }
           <tr><td>Delivery Fee</td><td class="num">PKR ${Number(order.deliveryFee || 0).toLocaleString()}</td></tr>
           ${
             Number(order.discountAmount || 0) > 0
               ? `<tr><td>Discount</td><td class="num">- PKR ${Number(order.discountAmount).toLocaleString()}</td></tr>`
               : ''
           }
-          <tr class="total-row"><td>Total Amount (${order.isCod ? 'Cash on Delivery' : 'Online'})</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
+          <tr class="total-row"><td>Total Amount (Bank Transfer)</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
         </table>
       </div>
     `
@@ -222,6 +177,11 @@ export function downloadOrderPdf(
     .box-sub { font-size: 11px; color: #4B5563; margin-top: 2px; }
     .section { margin-top: 18px; page-break-inside: avoid; }
     .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #7E153A; border-bottom: 1px solid #E5E7EB; padding-bottom: 5px; margin-bottom: 10px; }
+    .profile-pill { display: inline-block; font-size: 11px; font-weight: 600; color: #4B5563; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+    .meas-group { border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 12px; background: #FAFAFA; margin-bottom: 12px; page-break-inside: avoid; }
+    .meas-group:last-child { margin-bottom: 0; }
+    .meas-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #E5E7EB; padding-bottom: 6px; margin-bottom: 9px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: #111827; }
+    .meas-group-title .kv-urdu { font-size: 13.5px; font-weight: 700; color: #7E153A; }
     .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .kv-cell { border: 1px solid #E5E7EB; border-radius: 8px; padding: 7px 10px; background: #FFFFFF; }
     .kv-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 10.5px; font-weight: 700; color: #4B5563; }
@@ -260,11 +220,11 @@ export function downloadOrderPdf(
   <div class="summary-grid">
     <div class="box">
       <div class="box-label">Garment & Fabric</div>
-      <div class="box-val">${esc(product.name || formatLabel(String(order.garmentType || 'Custom Suit')))}</div>
+      <div class="box-val">${esc(product.name || formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}</div>
       <div class="box-sub">
         ${product.brand ? `${esc(product.brand)} · ` : ''}
-        ${esc(formatLabel(String(order.garmentType || 'full_suit')))}
-        ${style.stitchingTier ? ` · ${esc(String(style.stitchingTier).toUpperCase())} Tier` : ''}
+        ${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}
+        ${formatStitchingTierDisplay(style.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier))}` : ''}
       </div>
     </div>
     <div class="box">
@@ -280,7 +240,35 @@ export function downloadOrderPdf(
 
   <div class="section">
     <div class="section-title">Body Measurements (Inches)</div>
-    ${renderKvGrid(measurementRows, true)}
+    ${profileLabel ? `<div class="profile-pill">Profile: ${esc(profileLabel)}</div>` : ''}
+    ${
+      measurementGroups.length === 0
+        ? '<p class="muted">No measurements recorded.</p>'
+        : measurementGroups
+            .map((group) => {
+              const rows = group.entries.map((entry) => {
+                const v = entry.value;
+                const valStr = Array.isArray(v)
+                  ? v.map((x) => String(x)).join(', ')
+                  : typeof v === 'boolean'
+                    ? v
+                      ? 'Yes'
+                      : 'No'
+                    : `${v}${!isNaN(Number(v)) ? '"' : ''}`;
+                return { label: entry.key, value: valStr };
+              });
+              return `
+                <div class="meas-group">
+                  <div class="meas-group-title">
+                    <span>${esc(group.titleEn)}</span>
+                    <span class="kv-urdu" dir="rtl" lang="ur">${esc(group.titleUr)}</span>
+                  </div>
+                  ${renderKvGrid(rows, true)}
+                </div>
+              `;
+            })
+            .join('')
+    }
   </div>
 
   <div class="section">

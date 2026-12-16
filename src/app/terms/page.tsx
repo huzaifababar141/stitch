@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
     },
     {
       id: 'production-delivery',
-      title: '7. Turnaround Timelines & Courier Delivery',
+      title: '7. Turnaround Timelines & Doorstep Delivery',
     },
     { id: 'cancellations-refunds', title: '8. Cancellation & Refund Policy' },
     { id: 'customer-conduct', title: '9. User Accounts & Customer Conduct' },
@@ -229,10 +229,9 @@ export default function TermsOfServicePage() {
                   seamlessly with bespoke tailoring options.
                 </li>
                 <li>
-                  <strong>Doorstep Courier Logistics:</strong> Coordinated
-                  fabric pickup from customer premises and tracked delivery of
-                  finished garments nationwide through certified courier
-                  partners.
+                  <strong>Doorstep Delivery:</strong> Coordinated doorstep
+                  delivery of finished bespoke garments across Pakistan with
+                  live platform order status updates.
                 </li>
               </ul>
             </section>
@@ -255,15 +254,14 @@ export default function TermsOfServicePage() {
                   (piping, laces, custom lining, canvas structuring).
                 </li>
                 <li>
-                  <strong>Payment Methods:</strong> We accept online
-                  debit/credit cards, direct bank wire transfer, JazzCash,
-                  Easypaisa, and Cash on Delivery (COD) for eligible order
-                  brackets within covered postal zones.
+                  <strong>Payment Methods:</strong> We accept direct Bank
+                  Transfer (Meezan Bank) with verified payment receipt upload at
+                  checkout.
                 </li>
                 <li>
                   <strong>Order Confirmation:</strong> An order is deemed
                   formally accepted once payment confirmation or verified
-                  advance deposit has been authenticated by our billing gateway.
+                  advance deposit has been verified by our HQ billing team.
                 </li>
               </ul>
             </section>
@@ -367,9 +365,9 @@ export default function TermsOfServicePage() {
                   delivery confirmation.
                 </li>
                 <li>
-                  <strong>Free Courier Pickup:</strong> For genuine fitting
-                  discrepancies, Sui Dhagaa coordinates and finances two-way
-                  courier collection and return.
+                  <strong>Alteration Coordination:</strong> For genuine fitting
+                  discrepancies, Sui Dhagaa coordinates collection and return of
+                  the garment for complimentary alteration.
                 </li>
                 <li>
                   <strong>Margin Allowances:</strong> All bespoke garments are
@@ -382,35 +380,33 @@ export default function TermsOfServicePage() {
             {/* Section 7 */}
             <section id="production-delivery" className="space-y-3">
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
-                7. Turnaround Timelines & Courier Delivery
+                7. Turnaround Timelines &amp; Doorstep Delivery
               </h2>
               <p>
-                Standard bespoke production requires{' '}
-                <strong>5 to 7 business days</strong> from the date fabric and
-                measurements are verified. Formal wedding suiting and heavy
-                hand-embellished wear require{' '}
-                <strong>10 to 14 business days</strong>.
+                Estimated bespoke production depends on your selected stitching
+                tier from payment verification and confirmed measurements:{' '}
+                <strong>Basic Stitching (7–10 days)</strong>,{' '}
+                <strong>Standard Stitching (6–8 days)</strong>, and{' '}
+                <strong>Luxury Designer (5 days)</strong>.
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
-                  <strong>Dispatch & Tracking:</strong> Upon clearing our
-                  24-point QC audit, orders are dispatched with real-time
-                  tracking numbers provided via SMS, WhatsApp, and your
-                  dashboard at{' '}
+                  <strong>Platform Status Updates:</strong> Follow all 4
+                  platform stages live — Payment Verification, Payment Verified,
+                  In Stitching, and Dispatched — directly in your dashboard or
+                  at{' '}
                   <Link
                     href="/track"
                     className="text-[#7E153A] font-bold hover:underline"
                   >
-                    suidhagaa.com/track
+                    /track
                   </Link>
                   .
                 </li>
                 <li>
-                  <strong>Courier Transit:</strong> Domestic transit via premium
-                  couriers (TCS, Leopards, CallCourier) typically requires 24 to
-                  48 hours for major urban centers (Lahore, Karachi, Islamabad,
-                  Rawalpindi, Faisalabad) and 3 to 4 business days for
-                  peripheral territories.
+                  <strong>Doorstep Delivery:</strong> Completed garments are
+                  delivered across Pakistan to your saved delivery address upon
+                  dispatch.
                 </li>
               </ul>
             </section>

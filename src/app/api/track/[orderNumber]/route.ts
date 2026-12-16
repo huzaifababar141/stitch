@@ -2,12 +2,19 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess } from '@/lib/utils/response';
 import { AppError, handleApiError } from '@/lib/utils/errors';
+import { checkRateLimit, apiLimiter } from '@/lib/utils/rate-limit';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ orderNumber: string }> }
 ) {
   try {
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      'anonymous';
+    await checkRateLimit(`track:${ip}`, apiLimiter);
+
     const { orderNumber } = await context.params;
     const cleaned = decodeURIComponent(orderNumber || '').trim();
     if (!cleaned) {
@@ -29,13 +36,6 @@ export async function GET(
         productSnapshot: true,
         assignedUnit: {
           select: { name: true, city: true },
-        },
-        delivery: {
-          select: {
-            courierName: true,
-            trackingNumber: true,
-            status: true,
-          },
         },
         statusHistory: {
           orderBy: { createdAt: 'desc' },
@@ -61,7 +61,6 @@ export async function GET(
       updatedAt: order.updatedAt,
       estimatedDeliveryDate: order.estimatedDeliveryDate,
       assignedUnit: order.assignedUnit,
-      delivery: order.delivery,
       statusHistory: order.statusHistory,
       productSnapshot: {
         name: rawProduct.name || null,

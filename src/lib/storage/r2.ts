@@ -92,6 +92,12 @@ export async function storeObjectBuffer(params: {
     return `${r2PublicUrl}/${r2Key}`;
   }
 
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+    throw AppError.internal(
+      'Cloudflare R2 storage is not configured. Set CLOUDFLARE_R2_ACCOUNT_ID, CLOUDFLARE_R2_ACCESS_KEY_ID, and CLOUDFLARE_R2_SECRET_ACCESS_KEY.'
+    );
+  }
+
   const segments = r2Key.split('/').filter(Boolean);
   const fileName = segments.pop()!;
   const uploadDir = path.join(process.cwd(), 'public', 'uploads', ...segments);
@@ -169,6 +175,43 @@ export function extractOwnedDesignReferenceKey(
 
   const fileName = key.slice(expectedPrefix.length);
   if (!/^design_\d+_[a-f0-9]{8,32}\.(jpg|png|webp)$/.test(fileName)) {
+    return null;
+  }
+
+  return { key, isLocalFallback };
+}
+
+export function extractOwnedPaymentProofKey(
+  userId: string,
+  url: string,
+  customPublicUrl: string = r2PublicUrl
+): { key: string; isLocalFallback: boolean } | null {
+  const sanitizedUserId = userId.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!sanitizedUserId || typeof url !== 'string') return null;
+
+  const normalizedPublic = customPublicUrl.replace(/\/$/, '');
+  const r2Prefix = `${normalizedPublic}/`;
+  const localPrefix = '/uploads/';
+
+  let key = '';
+  let isLocalFallback = false;
+
+  if (url.startsWith(r2Prefix)) {
+    key = url.slice(r2Prefix.length);
+  } else if (url.startsWith(localPrefix)) {
+    key = url.slice(localPrefix.length);
+    isLocalFallback = true;
+  } else {
+    return null;
+  }
+
+  if (key.includes('..')) return null;
+
+  const expectedPrefix = `payment-proofs/${sanitizedUserId}/`;
+  if (!key.startsWith(expectedPrefix)) return null;
+
+  const fileName = key.slice(expectedPrefix.length);
+  if (!/^\d+_[a-f0-9-]{8,36}\.(jpg|png|webp)$/i.test(fileName)) {
     return null;
   }
 

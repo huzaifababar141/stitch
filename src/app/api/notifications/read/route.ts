@@ -7,7 +7,8 @@ import { validateBody } from '@/lib/utils/validation';
 import { z } from 'zod';
 
 const readSchema = z.object({
-  notificationIds: z.array(z.string().uuid()),
+  notificationIds: z.array(z.string().uuid()).optional(),
+  markAll: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -15,7 +16,11 @@ export async function POST(request: NextRequest) {
     const user = await requireAuth();
     const body = await validateBody(request, readSchema);
 
-    await NotificationsService.markAsRead(user.id, body.notificationIds);
+    if (body.markAll) {
+      await NotificationsService.markAllAsRead(user.id);
+    } else if (body.notificationIds?.length) {
+      await NotificationsService.markAsRead(user.id, body.notificationIds);
+    }
 
     return apiSuccess({ message: 'Notifications marked as read' });
   } catch (error) {

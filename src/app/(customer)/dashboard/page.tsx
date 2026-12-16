@@ -259,13 +259,13 @@ export default function DashboardPage() {
   // Derived Stats
   const activeOrders = orders.filter(
     (o) =>
+      o.status !== 'dispatched' &&
       o.status !== 'delivered' &&
       o.status !== 'cancelled' &&
       o.status !== 'refunded'
   );
   const defaultMeasurement =
     measurementProfiles.find((m) => m.isDefault) || measurementProfiles[0];
-  const referralCredit = profile?.metadata?.referralCredit || 0;
 
   if (authLoading || loadingData) {
     return (
@@ -443,7 +443,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── 2. SUMMARY METRIC CARDS ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4.5">
         {/* Total Orders */}
         <Link
           href="/orders"
@@ -501,7 +501,7 @@ export default function DashboardPage() {
         {/* Saved Profiles */}
         <Link
           href="/measurements"
-          className="bg-white rounded-2xl border border-[#F1E6E1] p-3 sm:p-4.5 flex items-center justify-between shadow-[0_4px_20px_rgba(122,16,56,0.04)] hover:shadow-[0_8px_24px_rgba(122,16,56,0.08)] hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer min-h-[88px] sm:h-[100px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
+          className="hidden sm:flex bg-white rounded-2xl border border-[#F1E6E1] p-3 sm:p-4.5 items-center justify-between shadow-[0_4px_20px_rgba(122,16,56,0.04)] hover:shadow-[0_8px_24px_rgba(122,16,56,0.08)] hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer min-h-[88px] sm:h-[100px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40"
         >
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#EDE6F8] text-[#6B4FB3] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
@@ -875,16 +875,6 @@ export default function DashboardPage() {
                               <Clock size={11} className="shrink-0" />
                               Placed: {placedDate}
                             </span>
-                            {order.delivery?.trackingNumber && (
-                              <>
-                                <span>·</span>
-                                <span className="flex items-center gap-1 text-[#7E153A] font-semibold">
-                                  <Truck size={11} className="shrink-0" />
-                                  {order.delivery.courierName ||
-                                    'Courier'}: {order.delivery.trackingNumber}
-                                </span>
-                              </>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -946,7 +936,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               {/* Men's Wear */}
               <Link
-                href="/new-order?category=men"
+                href="/new-order?gender=male"
                 className="bg-[#FDF3F3] border border-[#FBE6E6] rounded-2xl p-4 flex flex-col justify-between hover:shadow-xs hover:border-[#F7D2D2] transition-all group"
               >
                 <div className="w-10 h-10 mb-3 text-[#7E153A] group-hover:scale-105 transition-transform">
@@ -988,7 +978,7 @@ export default function DashboardPage() {
 
               {/* Women's Wear */}
               <Link
-                href="/new-order?category=women"
+                href="/new-order?gender=female"
                 className="bg-[#FDF5F7] border border-[#FCECF0] rounded-2xl p-4 flex flex-col justify-between hover:shadow-xs hover:border-[#F8D9E1] transition-all group"
               >
                 <div className="w-10 h-10 mb-3 text-[#7E153A] group-hover:scale-105 transition-transform">

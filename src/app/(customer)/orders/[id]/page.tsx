@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useOrderRealtime } from '@/hooks/useOrderRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { formatStyleSnapshotEntries } from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
   getWorkflowStepIndex,
@@ -213,7 +214,7 @@ export default function OrderTrackingPage() {
         toast({
           title: 'Alteration Request Submitted',
           description:
-            'Our courier partner will collect the suit for adjustment under our 7-Day Guarantee.',
+            'Our team will contact you to collect the suit for adjustment under our 7-Day Guarantee.',
         });
         setIsAlterationModalOpen(false);
         setOrder((prev: any) => ({
@@ -315,7 +316,6 @@ export default function OrderTrackingPage() {
     );
   }
 
-  const delivery = order.deliveries?.[0];
   const productSnapshot = order.productSnapshot || {};
   const measurementSnapshot = order.measurementSnapshot || {};
   const styleSnapshot = order.styleSnapshot || {};
@@ -332,13 +332,20 @@ export default function OrderTrackingPage() {
       })
     : 'Recently';
 
+  const tierFallbackDays =
+    styleSnapshot.stitchingTier === 'basic'
+      ? '7 - 10 Days'
+      : styleSnapshot.stitchingTier === 'luxury'
+        ? '5 Days'
+        : '6 - 8 Days';
+
   const estDeliveryDate = order.estimatedDeliveryDate
     ? new Date(order.estimatedDeliveryDate).toLocaleDateString('en-PK', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
       })
-    : '5 - 7 Business Days';
+    : tierFallbackDays;
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2 font-sans">
@@ -427,9 +434,9 @@ export default function OrderTrackingPage() {
               7-Day Free Alteration in Progress
             </h3>
             <p className="text-xs text-amber-700 leading-relaxed">
-              Our courier partner is scheduled to collect your suit from your
+              Our team will contact you to collect your suit from your
               registered address. Once adjusted by our master tailor, it will be
-              re-delivered back to your doorstep free of charge.
+              delivered back to your doorstep free of charge.
             </p>
             {alterationData?.notes && (
               <p className="text-xs text-amber-800 font-medium italic mt-2">
@@ -448,7 +455,7 @@ export default function OrderTrackingPage() {
               Live Tailoring & Delivery Progression
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Connected to real-time workshop & courier tracking
+              Connected to live platform order updates
             </p>
           </div>
 
@@ -646,23 +653,25 @@ export default function OrderTrackingPage() {
                       )}
                   </div>
                 ) : (
-                  styleSnapshot?.galaStyle && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                        Neck: {styleSnapshot.galaStyle}
-                      </span>
-                      {styleSnapshot.sleeveStyle && (
-                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                          Sleeves: {styleSnapshot.sleeveStyle}
-                        </span>
-                      )}
-                      {styleSnapshot.trouserStyle && (
-                        <span className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md">
-                          Bottom: {styleSnapshot.trouserStyle}
-                        </span>
-                      )}
-                    </div>
-                  )
+                  (() => {
+                    const styleEntries = formatStyleSnapshotEntries(
+                      styleSnapshot as Record<string, unknown>,
+                      { includeSpecialInstructions: false }
+                    );
+                    if (styleEntries.length === 0) return null;
+                    return (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {styleEntries.map((entry) => (
+                          <span
+                            key={`${entry.label}-${entry.value}`}
+                            className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md"
+                          >
+                            {entry.label}: {entry.value}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()
                 )}
 
                 {productSnapshot.source_url && (
@@ -793,15 +802,23 @@ export default function OrderTrackingPage() {
                   PKR {Number(order.stitchingFee || 0).toLocaleString()}
                 </span>
               </div>
+              {Number(order.addonFee || 0) > 0 && (
+                <div className="flex justify-between text-gray-600">
+                  <span>Design Add-Ons</span>
+                  <span className="font-semibold text-gray-900 font-mono">
+                    PKR {Number(order.addonFee).toLocaleString()}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-600">
-                <span>Doorstep Courier Delivery</span>
+                <span>Doorstep Delivery</span>
                 <span className="font-semibold text-gray-900 font-mono">
                   PKR {Number(order.deliveryFee || 0).toLocaleString()}
                 </span>
               </div>
               {Number(order.discountAmount || 0) > 0 && (
                 <div className="flex justify-between text-emerald-600 font-semibold">
-                  <span>Referral / Coupon Discount</span>
+                  <span>Discount</span>
                   <span className="font-mono">
                     - PKR {Number(order.discountAmount).toLocaleString()}
                   </span>
@@ -843,20 +860,6 @@ export default function OrderTrackingPage() {
                 Doorstep delivery to your default address on file.
               </p>
             )}
-
-            {delivery && (
-              <div className="mt-3.5 pt-3.5 border-t border-gray-100 text-xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  Courier Tracking
-                </span>
-                <p className="font-bold text-gray-900 mt-0.5">
-                  {delivery.courierName || 'Express Courier'}:{' '}
-                  <span className="text-[#7E153A] font-mono">
-                    {delivery.trackingNumber || 'Pending dispatch'}
-                  </span>
-                </p>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -884,8 +887,8 @@ export default function OrderTrackingPage() {
 
             <p className="text-xs text-gray-500 leading-relaxed">
               Sui Dhagaa guarantees 100% fitting satisfaction. Select the areas
-              that need adjustment and our courier rider will collect your suit
-              for complimentary alteration.
+              that need adjustment and our team will arrange pickup for
+              complimentary alteration.
             </p>
 
             <form onSubmit={handleSubmitAlteration} className="space-y-4">
@@ -940,8 +943,7 @@ export default function OrderTrackingPage() {
               <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 text-[11px] text-gray-600 flex items-center gap-2">
                 <Truck size={16} className="text-[#7E153A] shrink-0" />
                 <span>
-                  Complimentary courier collection under our 7-Day Fit
-                  Guarantee.
+                  Complimentary doorstep pickup under our 7-Day Fit Guarantee.
                 </span>
               </div>
 

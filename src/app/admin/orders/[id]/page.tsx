@@ -42,6 +42,18 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useAdminActor } from '@/components/admin/AdminActorContext';
 import { MeasurementLabel } from '@/components/common/MeasurementLabel';
+import { groupMeasurementSnapshot } from '@/lib/constants/measurement-labels';
+import {
+  validateWorkflowStatusTransition,
+  type WorkflowOrderStatus,
+} from '@/lib/constants/order-statuses';
+import {
+  formatAddressSnapshotEntries,
+  formatGarmentDisplay,
+  formatProductSnapshotEntries,
+  formatStitchingTierDisplay,
+  formatStyleSnapshotEntries,
+} from '@/lib/utils/order-display';
 import {
   useOrder,
   useAssignUnit,
@@ -138,49 +150,76 @@ export default function AdminOrderDetailPage() {
               {order.priorityLevel > 0 && (
                 <Badge variant="warning">Priority {order.priorityLevel}</Badge>
               )}
-              {order.isCod && <Badge variant="secondary">COD</Badge>}
             </div>
             <p className="mt-1 text-sm text-gray-500">
-              {formatStatus(order.garmentType)} · Placed{' '}
-              {formatDateTime(order.createdAt)}
+              {formatGarmentDisplay(
+                (order.styleSnapshot as Record<string, unknown> | null)
+                  ?.garmentSubtype,
+                order.garmentType,
+                (order.styleSnapshot as Record<string, unknown> | null)?.gender
+              )}
+              {formatStitchingTierDisplay(
+                (order.styleSnapshot as Record<string, unknown> | null)
+                  ?.stitchingTier
+              )
+                ? ` · ${formatStitchingTierDisplay(
+                    (order.styleSnapshot as Record<string, unknown> | null)
+                      ?.stitchingTier
+                  )}`
+                : ''}{' '}
+              · Placed {formatDateTime(order.createdAt)}
             </p>
           </div>
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
-            {order.status === 'pending_payment' && !isClosed && (
-              <Button
-                size="sm"
-                disabled={updateStatus.isPending}
-                onClick={() => updateStatus.mutate('payment_confirmed')}
-                className="bg-emerald-700 hover:bg-emerald-800 text-white"
-              >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
-              </Button>
-            )}
-            {isSuperAdmin && (
+            {isSuperAdmin &&
+              order.status === 'pending_payment' &&
+              !isClosed && (
+                <Button
+                  size="sm"
+                  disabled={updateStatus.isPending}
+                  onClick={() => updateStatus.mutate('payment_confirmed')}
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white"
+                >
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  {updateStatus.isPending ? 'Verifying…' : 'Confirm Payment'}
+                </Button>
+              )}
+            {isSuperAdmin && !isClosed && order.status !== 'dispatched' && (
               <Button
                 size="sm"
                 variant="outline"
+                disabled={order.status === 'pending_payment'}
+                title={
+                  order.status === 'pending_payment'
+                    ? 'Confirm payment first before assigning a tailoring unit'
+                    : undefined
+                }
                 onClick={() => setModal('assign-unit')}
               >
                 <Building2 className="mr-2 h-4 w-4" />
                 {order.assignedUnit ? 'Reassign Unit' : 'Assign to Unit'}
               </Button>
             )}
-            {!isClosed && (
+            {!isClosed && order.status !== 'dispatched' && (
               <Button
                 size="sm"
                 className="bg-[#7E153A] hover:bg-[#630f2d] text-white"
+                disabled={order.status === 'pending_payment'}
+                title={
+                  order.status === 'pending_payment'
+                    ? 'Confirm payment first before assigning a tailor'
+                    : undefined
+                }
                 onClick={() => setModal('assign')}
               >
                 <Scissors className="mr-2 h-4 w-4" />
                 {order.assignedTailor ? 'Reassign tailor' : 'Assign tailor'}
               </Button>
             )}
-            {(order.status === 'in_stitching' ||
-              order.status === 'payment_confirmed') &&
+            {order.status === 'in_stitching' &&
+              Boolean(order.assignedTailor) &&
               !isClosed && (
                 <Button
                   size="sm"
@@ -285,9 +324,21 @@ export default function AdminOrderDetailPage() {
             title="Measurements"
             snapshot={order.measurementSnapshot}
             isMeasurement
+            garmentHint={
+              ((order.styleSnapshot as Record<string, unknown> | null)
+                ?.garmentSubtype as string | undefined) || order.garmentType
+            }
           />
-          <SnapshotCard title="Style details" snapshot={order.styleSnapshot} />
-          <SnapshotCard title="Product" snapshot={order.productSnapshot} />
+          <SnapshotCard
+            title="Style details"
+            snapshot={order.styleSnapshot}
+            variant="style"
+          />
+          <SnapshotCard
+            title="Product"
+            snapshot={order.productSnapshot}
+            variant="product"
+          />
 
           <Timeline order={order} />
         </div>
@@ -330,42 +381,76 @@ export default function AdminOrderDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5">
-              {order.assignedUnit ? (
-                <>
-                  <InfoRow label="Unit" value={order.assignedUnit.name} />
-                  <InfoRow
-                    label="Location"
-                    value={`${order.assignedUnit.location}, ${order.assignedUnit.city}`}
-                  />
-                  {order.assignedUnit.manager && (
+              {(() => {
+                const stockOwnerUnitName =
+                  typeof (
+                    order.productSnapshot as Record<string, unknown> | null
+                  )?.unitName === 'string'
+                    ? ((order.productSnapshot as Record<string, unknown>)
+                        .unitName as string)
+                    : null;
+
+                return order.assignedUnit ? (
+                  <>
+                    <InfoRow label="Unit" value={order.assignedUnit.name} />
                     <InfoRow
-                      label="Manager"
-                      value={fullName(
-                        order.assignedUnit.manager.firstName,
-                        order.assignedUnit.manager.lastName
-                      )}
+                      label="Location"
+                      value={`${order.assignedUnit.location}, ${order.assignedUnit.city}`}
                     />
-                  )}
-                  {order.assignedUnitAt && (
-                    <InfoRow
-                      label="Assigned"
-                      value={formatDateTime(order.assignedUnitAt)}
-                    />
-                  )}
-                  {order.product?.unitId && (
-                    <div className="pt-1.5">
-                      <Badge variant="info" className="gap-1">
-                        <Boxes className="h-3 w-3" /> Unit&apos;s Own Fabric
-                        Stock
-                      </Badge>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-amber-600 font-medium">
-                  Not assigned to a unit yet.
-                </p>
-              )}
+                    {order.assignedUnit.manager && (
+                      <InfoRow
+                        label="Manager"
+                        value={fullName(
+                          order.assignedUnit.manager.firstName,
+                          order.assignedUnit.manager.lastName
+                        )}
+                      />
+                    )}
+                    {order.assignedUnitAt && (
+                      <InfoRow
+                        label="Assigned"
+                        value={formatDateTime(order.assignedUnitAt)}
+                      />
+                    )}
+                    {order.product?.unitId === order.assignedUnit.id ? (
+                      <div className="pt-1.5">
+                        <Badge variant="info" className="gap-1">
+                          <Boxes className="h-3 w-3" /> Unit&apos;s Own Fabric
+                          Stock
+                        </Badge>
+                      </div>
+                    ) : (
+                      stockOwnerUnitName && (
+                        <div className="pt-1.5">
+                          <Badge variant="info" className="gap-1">
+                            <Boxes className="h-3 w-3" /> Stock Owner:{' '}
+                            {stockOwnerUnitName}
+                          </Badge>
+                        </div>
+                      )
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-amber-600 font-medium">
+                      Not assigned to a unit yet.
+                    </p>
+                    {order.status === 'pending_payment' && (
+                      <p className="text-xs text-muted-foreground">
+                        Confirm payment first, then assign to a unit.
+                      </p>
+                    )}
+                    {stockOwnerUnitName && (
+                      <div>
+                        <Badge variant="info" className="gap-1">
+                          <Boxes className="h-3 w-3" /> Stock Owner:{' '}
+                          {stockOwnerUnitName}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 
@@ -419,45 +504,25 @@ export default function AdminOrderDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5">
-              {order.delivery ? (
-                <>
-                  <InfoRow label="Courier" value={order.delivery.courierName} />
-                  <InfoRow
-                    label="Status"
-                    value={formatStatus(order.delivery.status)}
-                  />
-                  {order.delivery.trackingNumber && (
-                    <InfoRow
-                      label="Tracking"
-                      value={order.delivery.trackingNumber}
-                    />
-                  )}
-                  {order.delivery.estimatedDelivery && (
-                    <InfoRow
-                      label="ETA"
-                      value={formatDate(order.delivery.estimatedDelivery)}
-                    />
-                  )}
-                  {order.delivery.deliveredAt && (
-                    <InfoRow
-                      label="Delivered"
-                      value={formatDateTime(order.delivery.deliveredAt)}
-                    />
-                  )}
-                </>
-              ) : order.estimatedDeliveryDate ? (
+              <InfoRow label="Status" value={formatStatus(order.status)} />
+              {order.estimatedDeliveryDate && (
                 <InfoRow
                   label="Est. delivery"
                   value={formatDate(order.estimatedDeliveryDate)}
                 />
-              ) : (
-                <p className="text-sm text-gray-400">No delivery record yet.</p>
+              )}
+              {order.delivery?.deliveredAt && (
+                <InfoRow
+                  label="Delivered"
+                  value={formatDateTime(order.delivery.deliveredAt)}
+                />
               )}
               {order.deliveryAddressSnapshot && (
                 <div className="mt-3 border-t border-gray-100 pt-3">
                   <SnapshotEntries
                     snapshot={order.deliveryAddressSnapshot}
                     columns={1}
+                    variant="address"
                   />
                 </div>
               )}
@@ -473,11 +538,7 @@ export default function AdminOrderDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {order.payments.length === 0 ? (
-                <p className="text-sm text-gray-400">
-                  {order.isCod
-                    ? 'Cash on Delivery (COD)'
-                    : 'No payments recorded.'}
-                </p>
+                <p className="text-sm text-gray-400">No payments recorded.</p>
               ) : (
                 <div className="space-y-2">
                   {order.payments.map((p) => (
@@ -506,11 +567,16 @@ export default function AdminOrderDetailPage() {
               )}
 
               {(() => {
-                const proofUrl =
+                const rawProofUrl =
                   ((order as any).metadata?.paymentProofUrl as
                     string | undefined) ||
                   ((order.payments?.[0] as any)?.gatewayResponse?.proofUrl as
                     string | undefined);
+                const proofUrl =
+                  typeof rawProofUrl === 'string' &&
+                  /^(https?:\/\/|\/uploads\/)/i.test(rawProofUrl)
+                    ? rawProofUrl
+                    : null;
                 if (!proofUrl) return null;
                 return (
                   <div className="space-y-2 border-t border-gray-100 pt-3">
@@ -529,7 +595,7 @@ export default function AdminOrderDetailPage() {
                         className="w-full max-h-56 object-contain"
                       />
                     </a>
-                    {order.status === 'pending_payment' && (
+                    {isSuperAdmin && order.status === 'pending_payment' && (
                       <Button
                         size="sm"
                         disabled={updateStatus.isPending}
@@ -636,6 +702,7 @@ export default function AdminOrderDetailPage() {
         <StatusModal
           orderId={id}
           current={order.status}
+          hasTailor={Boolean(order.assignedTailor)}
           isSuperAdmin={isSuperAdmin}
           onClose={() => setModal(null)}
         />
@@ -750,11 +817,120 @@ function SnapshotEntries({
   snapshot,
   columns = 2,
   isMeasurement = false,
+  garmentHint,
+  variant,
 }: {
   snapshot: Record<string, unknown>;
   columns?: 1 | 2;
   isMeasurement?: boolean;
+  garmentHint?: string | null;
+  variant?: 'style' | 'product' | 'address';
 }) {
+  if (variant) {
+    const cleanEntries =
+      variant === 'style'
+        ? formatStyleSnapshotEntries(snapshot, {
+            includeSpecialInstructions: true,
+          })
+        : variant === 'product'
+          ? formatProductSnapshotEntries(snapshot)
+          : formatAddressSnapshotEntries(snapshot);
+
+    if (cleanEntries.length === 0) {
+      return <p className="text-sm text-gray-400">—</p>;
+    }
+    return (
+      <div
+        className={
+          columns === 1
+            ? 'grid grid-cols-1 gap-y-2'
+            : 'grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2'
+        }
+      >
+        {cleanEntries.map((item) => (
+          <div
+            key={item.label}
+            className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
+          >
+            <span className="max-w-[55%] text-gray-600">{item.label}</span>
+            <span className="min-w-0 break-words text-right font-medium text-gray-900">
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (isMeasurement) {
+    const { groups, profileLabel } = groupMeasurementSnapshot(
+      snapshot,
+      garmentHint
+    );
+    if (groups.length === 0 && !profileLabel) {
+      return <p className="text-sm text-gray-400">—</p>;
+    }
+    return (
+      <div className="space-y-4">
+        {profileLabel && (
+          <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600">
+            <span className="font-medium text-gray-500">Profile:</span>
+            <span className="font-semibold text-gray-800">{profileLabel}</span>
+          </div>
+        )}
+        {groups.map((group) => (
+          <div
+            key={group.id}
+            className="rounded-xl border border-gray-200/80 bg-gray-50/40 p-3.5 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-200/70 pb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                {group.titleEn}
+              </span>
+              <span
+                dir="rtl"
+                lang="ur"
+                className="text-sm font-semibold text-[#7E153A] leading-relaxed"
+              >
+                {group.titleUr}
+              </span>
+            </div>
+            <div
+              className={
+                columns === 1
+                  ? 'grid grid-cols-1 gap-y-2'
+                  : 'grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2'
+              }
+            >
+              {group.entries.map((entry) => {
+                const rawVal = renderValue(entry.value);
+                const isNumeric =
+                  typeof entry.value === 'number' ||
+                  (typeof entry.value === 'string' &&
+                    entry.value.trim() !== '' &&
+                    !isNaN(Number(entry.value)));
+                const formatted = isNumeric ? `${rawVal}"` : rawVal;
+                return (
+                  <div
+                    key={entry.key}
+                    className="flex items-start justify-between gap-4 border-b border-gray-200/50 pb-1.5 text-sm last:border-b-0"
+                  >
+                    <span className="max-w-[65%] text-gray-600">
+                      <MeasurementLabel fromSnapshotKey fieldKey={entry.key} />
+                    </span>
+                    <span className="min-w-0 break-words text-right font-semibold text-gray-900">
+                      {formatted}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   const entries = flatten(snapshot).filter(
     ([, v]) =>
       v !== null &&
@@ -776,13 +952,7 @@ function SnapshotEntries({
           key={k}
           className="flex items-start justify-between gap-4 border-b border-gray-100/80 pb-1.5 text-sm last:border-b-0"
         >
-          <span className="max-w-[65%] text-gray-600">
-            {isMeasurement ? (
-              <MeasurementLabel fromSnapshotKey fieldKey={k} />
-            ) : (
-              formatKey(k)
-            )}
-          </span>
+          <span className="max-w-[65%] text-gray-600">{formatKey(k)}</span>
           <span className="min-w-0 break-words text-right font-medium text-gray-800">
             {renderValue(v)}
           </span>
@@ -796,10 +966,14 @@ function SnapshotCard({
   title,
   snapshot,
   isMeasurement = false,
+  garmentHint,
+  variant,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
   isMeasurement?: boolean;
+  garmentHint?: string | null;
+  variant?: 'style' | 'product' | 'address';
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
 
@@ -819,7 +993,12 @@ function SnapshotCard({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <SnapshotEntries snapshot={snapshot} isMeasurement={isMeasurement} />
+        <SnapshotEntries
+          snapshot={snapshot}
+          isMeasurement={isMeasurement}
+          garmentHint={garmentHint}
+          variant={variant}
+        />
         {galleryImages.length > 0 && (
           <div className="space-y-2 border-t border-gray-100 pt-3">
             <span className="text-xs font-semibold text-gray-500 block">
@@ -1222,22 +1401,36 @@ function NoteModal({
 function StatusModal({
   orderId,
   current,
+  hasTailor,
+  isSuperAdmin,
   onClose,
 }: {
   orderId: string;
   current: string;
+  hasTailor: boolean;
   isSuperAdmin?: boolean;
   onClose: () => void;
 }) {
   const override = useOverrideStatus(orderId);
   const allowedStatuses = ORDER_STATUSES;
-  const [status, setStatus] = useState<string>(
-    (allowedStatuses as readonly string[]).includes(current)
-      ? current
-      : allowedStatuses[0]
+  const initialStatus =
+    current === 'in_stitching' && !hasTailor
+      ? isSuperAdmin
+        ? 'payment_confirmed'
+        : current
+      : (allowedStatuses as readonly string[]).includes(current)
+        ? current
+        : allowedStatuses[0];
+  const [status, setStatus] = useState<string>(initialStatus);
+  const selectedCheck = validateWorkflowStatusTransition(
+    current,
+    status as WorkflowOrderStatus,
+    hasTailor
   );
+  const isBlockedForRole = !isSuperAdmin && status === 'payment_confirmed';
 
   const submit = () => {
+    if (!selectedCheck.allowed || isBlockedForRole) return;
     if (status === current) return onClose();
     override.mutate(status, { onSuccess: onClose });
   };
@@ -1260,12 +1453,31 @@ function StatusModal({
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
-            {allowedStatuses.map((s) => (
-              <option key={s} value={s}>
-                {formatStatus(s)}
-              </option>
-            ))}
+            {allowedStatuses.map((s) => {
+              const check = validateWorkflowStatusTransition(
+                current,
+                s as WorkflowOrderStatus,
+                hasTailor
+              );
+              const superAdminOnlyBlocked =
+                !isSuperAdmin && s === 'payment_confirmed';
+              const disabled = !check.allowed || superAdminOnlyBlocked;
+              return (
+                <option key={s} value={s} disabled={disabled}>
+                  {formatStatus(s)}
+                  {superAdminOnlyBlocked
+                    ? ' (Super Admin only)'
+                    : !check.allowed && check.shortReason
+                      ? ` (${check.shortReason})`
+                      : ''}
+                </option>
+              );
+            })}
           </Select>
+          <p className="mt-2 text-xs text-gray-500">
+            Statuses progress in sequence. Assign a tailor to move to In
+            Stitching and unlock Dispatched.
+          </p>
         </DialogBody>
         <DialogFooter>
           <Button
@@ -1275,7 +1487,12 @@ function StatusModal({
           >
             Cancel
           </Button>
-          <Button onClick={submit} disabled={override.isPending}>
+          <Button
+            onClick={submit}
+            disabled={
+              override.isPending || !selectedCheck.allowed || isBlockedForRole
+            }
+          >
             {override.isPending ? 'Updating…' : 'Update status'}
           </Button>
         </DialogFooter>
