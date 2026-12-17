@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { OrderStatus } from '@prisma/client';
 import { requireAuth } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
@@ -12,9 +13,24 @@ export async function GET(request: NextRequest) {
     const user = await requireAuth();
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
-    const status = searchParams.get('status');
+    const page = Math.max(
+      1,
+      parseInt(searchParams.get('page') || '1', 10) || 1
+    );
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10)
+    );
+    const statusParam = searchParams.get('status');
+    const validStatuses = new Set<string>(Object.values(OrderStatus));
+    if (
+      statusParam &&
+      statusParam !== 'all' &&
+      !validStatuses.has(statusParam)
+    ) {
+      throw AppError.badRequest('Invalid order status filter');
+    }
+    const status = statusParam && statusParam !== 'all' ? statusParam : null;
 
     const result = await getCustomerOrders(
       user.id,

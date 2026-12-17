@@ -335,12 +335,19 @@ export default function OrderTrackingPage() {
       })
     : 'Recently';
 
+  const isSherwaniOrder =
+    styleSnapshot.garmentSubtype === 'sherwani' ||
+    styleSnapshot.waistcoatStyle === 'sherwani';
   const tierFallbackDays =
     styleSnapshot.stitchingTier === 'basic'
-      ? '7 - 10 Days'
+      ? isSherwaniOrder
+        ? '9 - 10 Days'
+        : '7 - 10 Days'
       : styleSnapshot.stitchingTier === 'luxury'
         ? '5 Days'
-        : '6 - 8 Days';
+        : isSherwaniOrder
+          ? '7 - 8 Days'
+          : '6 - 8 Days';
 
   const estDeliveryDate = order.estimatedDeliveryDate
     ? new Date(order.estimatedDeliveryDate).toLocaleDateString('en-PK', {

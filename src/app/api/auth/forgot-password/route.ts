@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { prisma } from '@/lib/prisma';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import { checkRateLimit } from '@/lib/utils/rate-limit';
+import { authLimiter, checkRateLimit } from '@/lib/utils/rate-limit';
 import { logger } from '@/lib/utils/logger';
 import {
   getSiteUrl,
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const ip =
       request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       'unknown';
-    const rl = await checkRateLimit(`forgot-password:${ip}`, 'auth');
+    const rl = await checkRateLimit(`forgot-password:${ip}`, authLimiter);
     if (!rl.success) {
       throw AppError.tooManyRequests(
         'Too many password reset requests. Please wait a few minutes and try again.'

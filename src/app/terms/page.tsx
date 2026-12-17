@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default function TermsOfServicePage() {
-  const lastUpdated = 'October 30, 2026';
+  const lastUpdated = 'April 2026';
 
   const sections = [
     { id: 'introduction', title: '1. Acceptance of Terms & Introduction' },
@@ -219,8 +219,8 @@ export default function TermsOfServicePage() {
                   <strong>Bespoke Custom Stitching:</strong> Tailoring of
                   women&apos;s ethnic wear (Shalwar Kameez, Frocks, Maxis,
                   Kurtis, Trousers) and men&apos;s traditional and formal wear
-                  (Shalwar Kameez, Waistcoats/Sadris, 2-Piece Pent Coats,
-                  Trousers).
+                  (Shalwar Kameez, Waistcoats/Sadris, Sherwanis, 2-Piece &amp;
+                  3-Piece Pent Coats, Trousers).
                 </li>
                 <li>
                   <strong>Curated In-House Fabric Stock:</strong> Direct
@@ -522,7 +522,7 @@ export default function TermsOfServicePage() {
                 </p>
                 <p>
                   <strong>Atelier Hours:</strong> Monday – Saturday, 9:00 AM –
-                  8:00 PM PKT
+                  9:00 PM PKT
                 </p>
               </div>
             </section>

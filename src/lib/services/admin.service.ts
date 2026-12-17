@@ -2,7 +2,10 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { emitOrderEvent } from '@/lib/services/orders.service';
+import {
+  adjustInHouseStock,
+  emitOrderEvent,
+} from '@/lib/services/orders.service';
 import {
   notifyOrderAssignedToUnit,
   notifyOrderCancelled,
@@ -361,24 +364,6 @@ export async function assignTailor(
     await notifyOrderStatusChanged(orderId, 'in_stitching');
   }
 
-  // Trigger tailor notification via edge function (fire-and-forget)
-  await fetch(
-    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/send-notification`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-      },
-      body: JSON.stringify({
-        userId: tailorId,
-        templateKey: 'ORDER_ASSIGNED',
-        variables: { orderId: order.orderNumber },
-        channel: 'in_app',
-      }),
-    }
-  ).catch(console.error);
-
   return updatedOrder;
 }
 
@@ -535,7 +520,7 @@ export async function cancelOrder(
 ) {
   const existing = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { status: true },
+    select: { status: true, productId: true, assignedTailorId: true },
   });
   if (!existing) throw AppError.notFound('Order not found');
 
@@ -551,8 +536,8 @@ export async function cancelOrder(
     );
   }
 
-  const [updatedOrder] = await prisma.$transaction([
-    prisma.order.update({
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.update({
       where: { id: orderId },
       data: {
         status: 'cancelled',
@@ -560,8 +545,9 @@ export async function cancelOrder(
         cancellationReason: reason,
         cancelledById: adminId,
       },
-    }),
-    prisma.orderStatusHistory.create({
+    });
+
+    await tx.orderStatusHistory.create({
       data: {
         orderId,
         fromStatus: existing.status,
@@ -569,8 +555,27 @@ export async function cancelOrder(
         changedById: adminId,
         notes: reason ? `Cancelled: ${reason}` : 'Cancelled by admin',
       },
-    }),
-  ]);
+    });
+
+    if (existing.productId) {
+      await adjustInHouseStock(tx, existing.productId, 1);
+    }
+
+    if (
+      existing.assignedTailorId &&
+      ['assigned', 'in_stitching'].includes(existing.status)
+    ) {
+      await tx.tailorProfile.updateMany({
+        where: {
+          userId: existing.assignedTailorId,
+          currentActiveOrders: { gt: 0 },
+        },
+        data: { currentActiveOrders: { decrement: 1 } },
+      });
+    }
+
+    return updated;
+  });
 
   await emitOrderEvent(orderId, 'cancelled', { reason });
   await NotificationsService.notifyCustomerOrderStatus({

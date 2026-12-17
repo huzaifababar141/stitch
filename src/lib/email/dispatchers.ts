@@ -1,7 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/utils/logger';
 import { OrderStatus } from '@prisma/client';
-import { getOrderFabricFee } from '@/lib/utils/order-display';
+import {
+  formatGarmentDisplay,
+  getOrderFabricFee,
+} from '@/lib/utils/order-display';
 import { canSendOptionalEmail, getAdminAlertEmail, sendEmail } from './index';
 import {
   accountStatusEmail,
@@ -32,7 +35,19 @@ function formatFullName(first?: string | null, last?: string | null): string {
   return [first, last].filter(Boolean).join(' ').trim() || 'Customer';
 }
 
-function formatGarmentLabel(garmentType?: string | null): string {
+function formatGarmentLabel(
+  garmentType?: string | null,
+  styleSnapshot?: unknown
+): string {
+  const snap =
+    styleSnapshot && typeof styleSnapshot === 'object'
+      ? (styleSnapshot as Record<string, unknown>)
+      : null;
+  if (snap && (snap.garmentSubtype || snap.gender || snap.waistcoatStyle)) {
+    const effectiveSubtype =
+      snap.waistcoatStyle === 'sherwani' ? 'sherwani' : snap.garmentSubtype;
+    return formatGarmentDisplay(effectiveSubtype, garmentType, snap.gender);
+  }
   if (!garmentType) return 'Custom Tailored Suit';
   return garmentType
     .replace(/_/g, ' ')
@@ -154,7 +169,10 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
       order.customer.firstName,
       order.customer.lastName
     );
-    const garmentLabel = formatGarmentLabel(order.garmentType);
+    const garmentLabel = formatGarmentLabel(
+      order.garmentType,
+      order.styleSnapshot
+    );
     const styleSnap = (order.styleSnapshot as Record<string, unknown>) || {};
     const styleSummary = [
       styleSnap.fitType,
@@ -175,12 +193,19 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
         typeof styleSnap.stitchingTier === 'string'
           ? styleSnap.stitchingTier.toLowerCase()
           : 'standard';
+      const isSherwani =
+        styleSnap.garmentSubtype === 'sherwani' ||
+        styleSnap.waistcoatStyle === 'sherwani';
       const turnaroundLabel =
         tierRaw === 'luxury'
           ? '5 working days'
           : tierRaw === 'basic'
-            ? '7–10 working days'
-            : '6–8 working days';
+            ? isSherwani
+              ? '9–10 working days'
+              : '7–10 working days'
+            : isSherwani
+              ? '7–8 working days'
+              : '6–8 working days';
 
       const receipt = orderConfirmationEmail({
         orderNumber: order.orderNumber,
@@ -325,7 +350,7 @@ export async function notifyOrderStatusChanged(
         order.customer.lastName
       ),
       status: newStatus as CustomerMilestoneStatus,
-      garmentLabel: formatGarmentLabel(order.garmentType),
+      garmentLabel: formatGarmentLabel(order.garmentType, order.styleSnapshot),
       trackingNumber:
         extra?.trackingNumber ?? order.delivery?.trackingNumber ?? null,
       courierName: extra?.courierName ?? order.delivery?.courierName ?? null,
@@ -645,7 +670,7 @@ export async function notifyOrderAssignedToUnit(
       unitName: unit.name,
       orderId: order.id,
       orderNumber: order.orderNumber,
-      garmentLabel: formatGarmentLabel(order.garmentType),
+      garmentLabel: formatGarmentLabel(order.garmentType, order.styleSnapshot),
       fabricSource,
       city: order.deliveryAddress?.city || 'Pakistan',
       priorityLevel: order.priorityLevel,

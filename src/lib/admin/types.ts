@@ -16,14 +16,12 @@ export type OrderStatus =
   | 'cancelled'
   | 'refunded';
 
-export type UserRole =
-  'customer' | 'admin' | 'tailor' | 'qc_inspector' | 'super_admin';
+export type UserRole = 'customer' | 'admin' | 'tailor' | 'super_admin';
 
 export type TailorSkillLevel = 'junior' | 'mid' | 'master';
 export type CouponType = 'percentage' | 'fixed_amount' | 'free_delivery';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
-export type PaymentMethod =
-  'cod' | 'card' | 'jazzcash' | 'easypaisa' | 'bank_transfer';
+export type PaymentMethod = 'bank_transfer' | 'card';
 export type DeliveryStatus =
   'assigned' | 'in_transit' | 'delivered' | 'failed' | 'returned';
 export type Gender = 'male' | 'female' | 'other';
