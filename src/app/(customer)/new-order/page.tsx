@@ -1970,12 +1970,29 @@ function NewOrderContent() {
         internalNotes: specialInstructions.trim() || undefined,
       };
 
-      // 1. Product Link / ID (include externalProduct fallback if parsed while guest so order always imports brand cloth)
+      // 1. Product Link / ID (also attach externalProduct when guest-parsed or when manualPrice fills a missing scraper price)
       if (parsedProduct?.id) {
         payload.productId = parsedProduct.id;
-      } else if (productUrl.trim() && (parsedProduct || manualTitle.trim())) {
+      }
+      const resolvedExtUrl = (
+        productUrl.trim() ||
+        parsedProduct?.sourceUrl ||
+        parsedProduct?.source_url ||
+        ''
+      ).trim();
+      const needsExternalFallback =
+        !parsedProduct?.id ||
+        (!parsedProduct?.isInHouseStock &&
+          !(Number(parsedProduct?.priceOriginal) > 0) &&
+          manualPrice !== '' &&
+          Number(manualPrice) > 0);
+      if (
+        needsExternalFallback &&
+        /^https?:\/\//i.test(resolvedExtUrl) &&
+        (parsedProduct || manualTitle.trim())
+      ) {
         payload.externalProduct = {
-          sourceUrl: productUrl.trim(),
+          sourceUrl: resolvedExtUrl,
           name:
             manualTitle.trim() ||
             parsedProduct?.name ||
@@ -1990,6 +2007,11 @@ function NewOrderContent() {
               : (parsedProduct?.priceOriginal ?? null),
           images: Array.isArray(parsedProduct?.images)
             ? parsedProduct.images
+                .filter(
+                  (img: unknown): img is string =>
+                    typeof img === 'string' && /^https?:\/\//i.test(img)
+                )
+                .slice(0, 12)
             : [],
           fabricMaterial:
             manualFabric.trim() || parsedProduct?.fabricMaterial || null,

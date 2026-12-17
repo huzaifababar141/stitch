@@ -85,7 +85,6 @@ const ROLE_META: Record<string, { label: string; variant: BadgeVariant }> = {
   customer: { label: 'Customer', variant: 'secondary' },
   admin: { label: 'Admin', variant: 'default' },
   tailor: { label: 'Tailor', variant: 'info' },
-  qc_inspector: { label: 'QC Inspector', variant: 'warning' },
   super_admin: { label: 'Super Admin', variant: 'default' },
 };
 

@@ -395,7 +395,7 @@ describe('Adversarial API Test Suite: /api/products/parse', () => {
       expect(json.data.currencyOriginal).toBe('PKR');
     });
 
-    it('hydrates and persists browser-fetched Shopify JSON payload when supplied', async () => {
+    it('ignores any client-supplied shopifyProduct payload to prevent cache poisoning', async () => {
       (getAuthUser as jest.Mock).mockResolvedValue({ id: 'user-auth-123' });
 
       const zellburyProduct = {
@@ -443,11 +443,7 @@ describe('Adversarial API Test Suite: /api/products/parse', () => {
       const res = await POST(req);
 
       expect(res.status).toBe(200);
-      expect(parseProductLink).toHaveBeenCalledWith(
-        targetUrl,
-        'user-auth-123',
-        { mockJson: { product: zellburyProduct } }
-      );
+      expect(parseProductLink).toHaveBeenCalledWith(targetUrl, 'user-auth-123');
       const json = await res.json();
       expect(json.data.id).toBe('prod-zellbury-1');
       expect(json.data.priceOriginal).toBe(4990);

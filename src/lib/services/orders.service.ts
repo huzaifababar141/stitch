@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { AppError } from '@/lib/utils/errors';
-import { GarmentType, OrderStatus } from '@prisma/client';
+import { GarmentType, OrderStatus, Prisma } from '@prisma/client';
 import { logger } from '@/lib/utils/logger';
 import crypto from 'crypto';
 
@@ -30,6 +30,59 @@ import {
   notifyOrderCreated,
 } from '@/lib/email/dispatchers';
 import { NotificationsService } from '@/lib/services/notifications.service';
+
+export async function adjustInHouseStock(
+  tx: Prisma.TransactionClient,
+  productId: string,
+  delta: -1 | 1
+): Promise<void> {
+  const rows = await tx.$queryRaw<
+    Array<{
+      parse_source: string | null;
+      is_active: boolean;
+      approval_status: string;
+      parse_metadata: Record<string, any> | null;
+    }>
+  >`SELECT parse_source, is_active, approval_status, parse_metadata FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
+
+  const row = rows[0];
+  if (!row || row.parse_source !== 'in_house') return;
+
+  const meta =
+    row.parse_metadata && typeof row.parse_metadata === 'object'
+      ? { ...row.parse_metadata }
+      : {};
+  const rawQty =
+    typeof meta.stockQuantity === 'number'
+      ? meta.stockQuantity
+      : Number(meta.stockQuantity || 0);
+  const currentQty = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
+
+  if (delta < 0) {
+    if (
+      !row.is_active ||
+      row.approval_status !== 'approved' ||
+      meta.inStock === false ||
+      currentQty <= 0
+    ) {
+      throw AppError.badRequest(
+        'This in-house fabric article is currently out of stock.'
+      );
+    }
+  }
+
+  const nextQty = Math.max(0, currentQty + delta);
+  await tx.product.update({
+    where: { id: productId },
+    data: {
+      parseMetadata: {
+        ...meta,
+        stockQuantity: nextQty,
+        inStock: nextQty > 0,
+      },
+    },
+  });
+}
 
 export function genOrderNum(isInHouseStock: boolean = false): string {
   const prefix = isInHouseStock ? 'STK' : 'ORD';
@@ -617,69 +670,57 @@ export async function createOrder(customerId: string, data: any) {
     ...(data.paymentProofUrl ? { paymentProofUrl: data.paymentProofUrl } : {}),
   };
 
-  // Create Order
-  const order = await prisma.order.create({
-    data: {
-      orderNumber,
-      customerId,
-      productId: resolvedProductId,
-      productSnapshot: productSnapshot as any,
-      assignedUnitId: null,
-      assignedUnitAt: null,
-      assignmentReason: null,
-      garmentType: data.garmentType,
-      measurementProfileId: measurement.id,
-      measurementSnapshot: measurement as any,
-      styleConfigId: style.id,
-      styleSnapshot: fullStyleSnapshot as any,
-      deliveryAddressId: address.id,
-      deliveryAddressSnapshot: address as any,
-      stitchingFee: pricing.stitchingFee,
-      deliveryFee: pricing.deliveryFee,
-      addonFee: pricing.addonFee,
-      discountAmount: pricing.discountAmount,
-      totalAmount: pricing.totalAmount,
-      isCod: false,
-      couponId: pricing.couponId,
-      internalNotes: data.internalNotes,
-      metadata: orderMetadata as any,
-      status: 'pending_payment',
-    },
-  });
+  // Create Order + Payment + Atomic Stock Decrement in a single transaction
+  const order = await prisma.$transaction(async (tx) => {
+    if (isInHouseStock && stockProduct) {
+      await adjustInHouseStock(tx, stockProduct.id, -1);
+    }
 
-  if (data.paymentProofUrl) {
-    await prisma.payment.create({
+    const created = await tx.order.create({
       data: {
-        orderId: order.id,
+        orderNumber,
         customerId,
-        amount: pricing.totalAmount,
-        currency: 'PKR',
-        method: 'bank_transfer',
-        status: 'processing',
-        gatewayResponse: { proofUrl: data.paymentProofUrl },
+        productId: resolvedProductId,
+        productSnapshot: productSnapshot as any,
+        assignedUnitId: null,
+        assignedUnitAt: null,
+        assignmentReason: null,
+        garmentType: data.garmentType,
+        measurementProfileId: measurement.id,
+        measurementSnapshot: measurement as any,
+        styleConfigId: style.id,
+        styleSnapshot: fullStyleSnapshot as any,
+        deliveryAddressId: address.id,
+        deliveryAddressSnapshot: address as any,
+        stitchingFee: pricing.stitchingFee,
+        deliveryFee: pricing.deliveryFee,
+        addonFee: pricing.addonFee,
+        discountAmount: pricing.discountAmount,
+        totalAmount: pricing.totalAmount,
+        isCod: false,
+        couponId: pricing.couponId,
+        internalNotes: data.internalNotes,
+        metadata: orderMetadata as any,
+        status: 'pending_payment',
       },
     });
-  }
 
-  // Decrement in-house stock quantity after successful order creation
-  if (isInHouseStock && stockProduct) {
-    const meta = (stockProduct.parseMetadata as Record<string, any>) || {};
-    const currentQty =
-      typeof meta.stockQuantity === 'number'
-        ? meta.stockQuantity
-        : Number(meta.stockQuantity || 0);
-    const nextQty = Math.max(0, currentQty - 1);
-    await prisma.product.update({
-      where: { id: stockProduct.id },
-      data: {
-        parseMetadata: {
-          ...meta,
-          stockQuantity: nextQty,
-          inStock: nextQty > 0,
+    if (data.paymentProofUrl) {
+      await tx.payment.create({
+        data: {
+          orderId: created.id,
+          customerId,
+          amount: pricing.totalAmount,
+          currency: 'PKR',
+          method: 'bank_transfer',
+          status: 'processing',
+          gatewayResponse: { proofUrl: data.paymentProofUrl },
         },
-      },
-    });
-  }
+      });
+    }
+
+    return created;
+  });
 
   // Emit Realtime Event
   await emitOrderEvent(order.id, 'created', { orderNumber });
@@ -756,6 +797,15 @@ export async function getOrderById(
   if (requesterRole === 'customer' && order.customerId !== requesterId) {
     throw AppError.forbidden('Access denied');
   }
+  if (requesterRole === 'admin') {
+    const unit = await prisma.tailoringUnit.findUnique({
+      where: { managerId: requesterId },
+      select: { id: true },
+    });
+    if (!unit || order.assignedUnitId !== unit.id) {
+      throw AppError.forbidden('Access denied');
+    }
+  }
   if (requesterRole === 'tailor' && order.assignedTailorId !== requesterId) {
     throw AppError.forbidden('Access denied');
   }
@@ -781,24 +831,32 @@ export async function cancelOrder(
     throw AppError.badRequest('Order cannot be cancelled at this stage');
   }
 
-  const updatedOrder = await prisma.order.update({
-    where: { id: orderId },
-    data: {
-      status: 'cancelled',
-      cancelledAt: new Date(),
-      cancellationReason: reason,
-      cancelledById: customerId,
-    },
-  });
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancellationReason: reason,
+        cancelledById: customerId,
+      },
+    });
 
-  await prisma.orderStatusHistory.create({
-    data: {
-      orderId,
-      fromStatus: order.status,
-      toStatus: 'cancelled',
-      notes: reason,
-      changedById: customerId,
-    },
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: order.status,
+        toStatus: 'cancelled',
+        notes: reason,
+        changedById: customerId,
+      },
+    });
+
+    if (order.productId) {
+      await adjustInHouseStock(tx, order.productId, 1);
+    }
+
+    return updated;
   });
 
   await emitOrderEvent(orderId, 'cancelled', { reason });

@@ -520,6 +520,49 @@ describe('Sui Dhagaa Email System', () => {
       expect(mockResendSend).toHaveBeenCalledTimes(3);
     });
 
+    it('notifyOrderCreated uses styleSnapshot for Sherwani garment name & 9-10 day turnaround', async () => {
+      mockPrisma.order.findUnique.mockResolvedValueOnce({
+        id: 'ord-sh-1',
+        orderNumber: 'ORD-SHERWANI',
+        garmentType: 'other',
+        stitchingFee: 12000,
+        deliveryFee: 150,
+        discountAmount: 0,
+        totalAmount: 12150,
+        isCod: false,
+        priorityLevel: 0,
+        styleSnapshot: {
+          gender: 'male',
+          garmentSubtype: 'waistcoat',
+          waistcoatStyle: 'sherwani',
+          stitchingTier: 'basic',
+        },
+        customer: {
+          id: 'cust-1',
+          email: 'cust@example.com',
+          phone: '+923001234567',
+          firstName: 'Ali',
+          lastName: 'Raza',
+        },
+        product: null,
+        deliveryAddress: {
+          addressLine1: 'Gulberg III',
+          city: 'Lahore',
+          province: 'Punjab',
+        },
+        assignedUnit: null,
+      });
+
+      await notifyOrderCreated('ord-sh-1');
+
+      const custCall = mockResendSend.mock.calls.find(
+        (c: any[]) => c[0].to === 'cust@example.com'
+      );
+      expect(custCall).toBeDefined();
+      expect(custCall?.[0].html).toContain('Men&#39;s Sherwani');
+      expect(custCall?.[0].html).toContain('9–10 working days');
+    });
+
     it('notifyOrderStatusChanged skips non-milestone statuses and respects email opt-out', async () => {
       // Non-milestone status should not even query DB
       await notifyOrderStatusChanged('ord-1', 'assigned');

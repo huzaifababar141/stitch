@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
+import { FabricType } from '@prisma/client';
 import { apiSuccess } from '@/lib/utils/response';
-import { handleApiError } from '@/lib/utils/errors';
+import { AppError, handleApiError } from '@/lib/utils/errors';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
@@ -14,10 +15,13 @@ export async function GET(request: NextRequest) {
       searchParams.get('garmentType') ||
       searchParams.get('garmentSubtype');
     const sortBy = searchParams.get('sortBy') || 'newest';
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+    const page = Math.max(
+      1,
+      parseInt(searchParams.get('page') || '1', 10) || 1
+    );
     const limit = Math.max(
       1,
-      Math.min(100, parseInt(searchParams.get('limit') || '24'))
+      Math.min(100, parseInt(searchParams.get('limit') || '24', 10) || 24)
     );
     const skip = (page - 1) * limit;
 
@@ -48,7 +52,11 @@ export async function GET(request: NextRequest) {
     }
 
     if (fabricType && fabricType !== 'all') {
-      where.fabricType = fabricType;
+      const validFabrics = new Set<string>(Object.values(FabricType));
+      if (!validFabrics.has(fabricType)) {
+        throw AppError.badRequest('Invalid fabric type filter');
+      }
+      where.fabricType = fabricType as FabricType;
     }
 
     const andConditions: any[] = [];

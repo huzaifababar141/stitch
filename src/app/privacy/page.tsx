@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = 'October 30, 2026';
+  const lastUpdated = 'April 2026';
 
   const sections = [
     { id: 'introduction', title: '1. Introduction & Overview' },
