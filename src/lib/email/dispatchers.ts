@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/utils/logger';
 import { OrderStatus } from '@prisma/client';
+import { getOrderFabricFee } from '@/lib/utils/order-display';
 import { canSendOptionalEmail, getAdminAlertEmail, sendEmail } from './index';
 import {
   accountStatusEmail,
@@ -168,14 +169,8 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
 
     // 2a. Customer Order Confirmation Receipt (always sent — mandatory transactional receipt)
     if (order.customer.email) {
-      const metaObj = (order.metadata as Record<string, unknown>) || {};
       const snapObj = (order.productSnapshot as Record<string, unknown>) || {};
-      const fabricFee =
-        typeof metaObj.fabricPrice === 'number'
-          ? metaObj.fabricPrice
-          : snapObj.isInHouseStock && snapObj.priceOriginal
-            ? Number(snapObj.priceOriginal)
-            : 0;
+      const fabricFee = getOrderFabricFee(order);
       const tierRaw =
         typeof styleSnap.stitchingTier === 'string'
           ? styleSnap.stitchingTier.toLowerCase()
@@ -194,6 +189,7 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
         productName: order.product?.name ?? null,
         styleSummary: styleSummary || null,
         fabricFee,
+        isInHouseFabric: Boolean(snapObj.isInHouseStock),
         stitchingFee: Number(order.stitchingFee),
         addonFee: Number(order.addonFee || 0),
         deliveryFee: Number(order.deliveryFee),

@@ -34,6 +34,9 @@ export const createOrderSchema = z.object({
       trouserStyle: z.string().optional(),
       pocketStyle: z.string().optional(),
       pantCoatPieces: z.enum(['2_piece', '3_piece']).optional(),
+      waistcoatStyle: z.enum(['waistcoat', 'sherwani']).optional(),
+      sherwaniStyle: z.string().optional(),
+      frontOpening: z.string().optional(),
       specialInstructions: z.string().optional(),
       referenceImages: z.array(z.string().min(1)).max(4).optional(),
     })

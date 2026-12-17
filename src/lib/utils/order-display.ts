@@ -4,7 +4,7 @@ const GARMENT_LABEL_MAP: Record<string, string> = {
   kameez_only: 'Only Shirt',
   kurta: 'Kurta / Shirt',
   frock_maxi: 'Frock / Maxi',
-  waistcoat: 'Waist Coat',
+  waistcoat: 'Waistcoat / Sherwani',
   pant_coat: 'Pent Coat',
   trouser_only: 'Trouser Only',
   shalwar: 'Shalwar',
@@ -69,11 +69,19 @@ export function formatStyleSnapshotEntries(
     cleanStr(style.pocketStyle) || cleanStr(style.pocketPreference);
   const specialInstr = cleanStr(style.specialInstructions);
 
+  const waistcoatStyle = cleanStr(style.waistcoatStyle);
+
   if (stitchMode === 'same_as_image') {
     entries.push({
       label: 'Stitching Mode',
       value: 'Same as Product Image',
     });
+    if (waistcoatStyle === 'waistcoat' || waistcoatStyle === 'sherwani') {
+      entries.push({
+        label: 'Garment Style',
+        value: waistcoatStyle === 'sherwani' ? 'Sherwani' : 'Waistcoat',
+      });
+    }
     if (pockets && pockets !== 'Same as Product Image') {
       entries.push({ label: 'Pockets', value: pockets });
     }
@@ -92,6 +100,18 @@ export function formatStyleSnapshotEntries(
           ? '3-Piece (Coat + Waistcoat + Pant)'
           : '2-Piece (Coat + Pant)',
     });
+  }
+
+  if (waistcoatStyle === 'waistcoat' || waistcoatStyle === 'sherwani') {
+    entries.push({
+      label: 'Garment Style',
+      value: waistcoatStyle === 'sherwani' ? 'Sherwani' : 'Waistcoat',
+    });
+  }
+
+  const sherwaniStyle = cleanStr(style.sherwaniStyle);
+  if (sherwaniStyle) {
+    entries.push({ label: 'Sherwani Style', value: sherwaniStyle });
   }
 
   const pantCoatStyle = cleanStr(style.pantCoatStyle);
@@ -159,6 +179,11 @@ export function formatStyleSnapshotEntries(
         label: gender === 'male' ? 'Collar / Neck' : 'Neck / Gala',
         value: neckCollar,
       });
+    }
+
+    const frontOpening = cleanStr(style.frontOpening);
+    if (frontOpening) {
+      entries.push({ label: 'Front Opening', value: frontOpening });
     }
 
     const sleeves = cleanStr(style.sleeveStyle);
@@ -239,9 +264,9 @@ export function formatProductSnapshotEntries(
   if (fabricType) {
     entries.push({ label: 'Fabric', value: titleCase(fabricType) });
   }
-  if (isInHouse && priceOriginal > 0) {
+  if (priceOriginal > 0) {
     entries.push({
-      label: 'Fabric Price',
+      label: isInHouse ? 'Fabric Price' : 'Suit Retail Price',
       value: `Rs ${Math.round(priceOriginal).toLocaleString()}`,
     });
   }
@@ -251,6 +276,44 @@ export function formatProductSnapshotEntries(
   });
 
   return entries;
+}
+
+/**
+ * Resolves the authoritative fabric/suit price charged on an order:
+ * prefers metadata.fabricPrice when stored, otherwise uses productSnapshot.priceOriginal
+ * only when totalAmount actually includes it (protecting legacy pre-fix orders).
+ */
+export function getOrderFabricFee(order: {
+  metadata?: unknown;
+  productSnapshot?: unknown;
+  totalAmount?: unknown;
+  stitchingFee?: unknown;
+  addonFee?: unknown;
+  deliveryFee?: unknown;
+  discountAmount?: unknown;
+}): number {
+  const meta =
+    order.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : {};
+  const metaFabric = Number(meta.fabricPrice ?? 0);
+  if (Number.isFinite(metaFabric) && metaFabric > 0) return metaFabric;
+
+  const snap =
+    order.productSnapshot && typeof order.productSnapshot === 'object'
+      ? (order.productSnapshot as Record<string, unknown>)
+      : {};
+  const snapPrice = Number(snap.priceOriginal ?? 0);
+  if (!Number.isFinite(snapPrice) || snapPrice <= 0) return 0;
+
+  const total = Number(order.totalAmount ?? 0);
+  const nonFabric =
+    Number(order.stitchingFee ?? 0) +
+    Number(order.addonFee ?? 0) +
+    Number(order.deliveryFee ?? 0) -
+    Number(order.discountAmount ?? 0);
+  if (total >= nonFabric + snapPrice - 1) return snapPrice;
+  return 0;
 }
 
 export function formatAddressSnapshotEntries(

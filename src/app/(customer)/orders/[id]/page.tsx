@@ -33,7 +33,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useOrderRealtime } from '@/hooks/useOrderRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { formatStyleSnapshotEntries } from '@/lib/utils/order-display';
+import {
+  formatStyleSnapshotEntries,
+  getOrderFabricFee,
+} from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
   getWorkflowStepIndex,
@@ -784,18 +787,21 @@ export default function OrderTrackingPage() {
             </h3>
 
             <div className="space-y-2.5 text-xs">
-              {Boolean(order.productSnapshot?.isInHouseStock) &&
-                Number(order.productSnapshot?.priceOriginal || 0) > 0 && (
+              {(() => {
+                const fabricFee = getOrderFabricFee(order);
+                return fabricFee > 0 ? (
                   <div className="flex justify-between text-gray-600">
-                    <span>In-House Suit Fabric</span>
+                    <span>
+                      {order.productSnapshot?.isInHouseStock
+                        ? 'In-House Suit Fabric'
+                        : 'Suit Fabric / Retail'}
+                    </span>
                     <span className="font-semibold text-gray-900 font-mono">
-                      PKR{' '}
-                      {Number(
-                        order.productSnapshot.priceOriginal
-                      ).toLocaleString()}
+                      PKR {fabricFee.toLocaleString()}
                     </span>
                   </div>
-                )}
+                ) : null;
+              })()}
               <div className="flex justify-between text-gray-600">
                 <span>Custom Stitching Fee</span>
                 <span className="font-semibold text-gray-900 font-mono">

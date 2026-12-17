@@ -13,13 +13,26 @@ export const WOMEN_COLLARS: DesignOption[] = [
 ];
 
 export const WOMEN_CUFFS: DesignOption[] = [
-  { name: 'Straight Sleeve', image: '/images/tailor/w_cuff_straight_v2.png' },
+  {
+    name: 'Straight Sleeve',
+    image: '/images/tailor/w_cuff_straight_v2.png',
+    extraPrice: 0,
+  },
   {
     name: 'Regular Cuff Sleeve',
     image: '/images/tailor/w_cuff_regular_v2.png',
+    extraPrice: 100,
   },
-  { name: 'Flared Sleeve', image: '/images/tailor/w_cuff_flared_v2.png' },
-  { name: 'Bell Sleeve', image: '/images/tailor/w_cuff_bell_v2.png' },
+  {
+    name: 'Flared Sleeve',
+    image: '/images/tailor/w_cuff_flared_v2.png',
+    extraPrice: 150,
+  },
+  {
+    name: 'Bell Sleeve',
+    image: '/images/tailor/w_cuff_bell_v2.png',
+    extraPrice: 150,
+  },
 ];
 
 export const WOMEN_SLEEVES: DesignOption[] = [
@@ -35,24 +48,156 @@ export const WOMEN_TROUSERS: DesignOption[] = [
   {
     name: 'Straight Trouser',
     image: '/images/tailor/w_trouser_straight_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Cigarette Trouser',
     image: '/images/tailor/w_trouser_cigarette_v2.png',
+    extraPrice: 0,
   },
-  { name: 'Wide-Leg Trouser', image: '/images/tailor/w_trouser_wide_v3.png' },
-  { name: 'Tapered Trouser', image: '/images/tailor/w_trouser_tapered_v2.png' },
+  {
+    name: 'Wide-Leg Trouser',
+    image: '/images/tailor/w_trouser_wide_v3.png',
+    extraPrice: 150,
+  },
+  {
+    name: 'Tapered Trouser',
+    image: '/images/tailor/w_trouser_tapered_v2.png',
+    extraPrice: 150,
+  },
 ];
 
 export const WOMEN_SHALWARS: DesignOption[] = [
-  { name: 'Classic Shalwar', image: '/images/tailor/w_shalwar_classic_v2.png' },
-  { name: 'Patiala Shalwar', image: '/images/tailor/w_shalwar_patiala_v2.png' },
-  { name: 'Dhoti Shalwar', image: '/images/tailor/w_shalwar_dhoti_v3.png' },
+  {
+    name: 'Classic Shalwar',
+    image: '/images/tailor/w_shalwar_classic_v2.png',
+    extraPrice: 0,
+  },
+  {
+    name: 'Patiala Shalwar',
+    image: '/images/tailor/w_shalwar_patiala_v2.png',
+    extraPrice: 300,
+  },
+  {
+    name: 'Dhoti Shalwar',
+    image: '/images/tailor/w_shalwar_dhoti_v3.png',
+    extraPrice: 300,
+  },
   {
     name: 'Straight Shalwar',
     image: '/images/tailor/w_shalwar_straight_v2.png',
+    extraPrice: 0,
   },
 ];
+
+export function calculateWomenSuitAddonFee(params: {
+  cuffStyle?: string | null;
+  sleeveStyle?: string | null;
+  trouserStyle?: string | null;
+  hasTrouser?: boolean;
+  stitchMode?: string | null;
+}): {
+  sleeveDesignExtra: number;
+  bottomExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image') {
+    return {
+      sleeveDesignExtra: 0,
+      bottomExtra: 0,
+      total: 0,
+    };
+  }
+
+  const sleeveDesignExtra =
+    params.sleeveStyle === 'Sleeveless'
+      ? 0
+      : (WOMEN_CUFFS.find((o) => o.name === params.cuffStyle)?.extraPrice ?? 0);
+
+  const bottomExtra =
+    params.hasTrouser === false
+      ? 0
+      : ([...WOMEN_TROUSERS, ...WOMEN_SHALWARS].find(
+          (o) => o.name === params.trouserStyle
+        )?.extraPrice ?? 0);
+
+  return {
+    sleeveDesignExtra,
+    bottomExtra,
+    total: sleeveDesignExtra + bottomExtra,
+  };
+}
+
+export const WOMEN_SHIRT_FRONT_OPENINGS: DesignOption[] = [
+  {
+    name: 'Full Front Button',
+    image: '/images/tailor/w_shirt_front_full_button.jpg',
+    extraPrice: 500,
+  },
+  {
+    name: 'Half Front Button',
+    image: '/images/tailor/w_shirt_front_half_button.jpg',
+    extraPrice: 300,
+  },
+  {
+    name: 'Concealed Button',
+    image: '/images/tailor/w_shirt_front_concealed.jpg',
+    extraPrice: 300,
+  },
+  {
+    name: 'Decorative Button',
+    image: '/images/tailor/w_shirt_front_decorative.jpg',
+    extraPrice: 300,
+  },
+];
+
+export const WOMEN_SHIRT_SLEEVE_TYPES: DesignOption[] = [
+  {
+    name: 'Regular Sleeve',
+    image: '/images/tailor/w_shirt_sleeve_regular.jpg',
+    extraPrice: 0,
+  },
+  {
+    name: 'Puff Sleeve',
+    image: '/images/tailor/w_shirt_sleeve_puff.jpg',
+    extraPrice: 500,
+  },
+];
+
+export function calculateWomenOnlyShirtAddonFee(params: {
+  sleeveType?: string | null;
+  sleeveStyle?: string | null;
+  frontOpening?: string | null;
+  stitchMode?: string | null;
+}): {
+  sleeveTypeExtra: number;
+  frontOpeningExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image') {
+    return {
+      sleeveTypeExtra: 0,
+      frontOpeningExtra: 0,
+      total: 0,
+    };
+  }
+
+  const sleeveTypeExtra =
+    params.sleeveStyle === 'Sleeveless'
+      ? 0
+      : (WOMEN_SHIRT_SLEEVE_TYPES.find((o) => o.name === params.sleeveType)
+          ?.extraPrice ?? 0);
+
+  const frontOpeningExtra =
+    WOMEN_SHIRT_FRONT_OPENINGS.find((o) => o.name === params.frontOpening)
+      ?.extraPrice ?? 0;
+
+  return {
+    sleeveTypeExtra,
+    frontOpeningExtra,
+    total: sleeveTypeExtra + frontOpeningExtra,
+  };
+}
 
 export const MEN_COLLARS: DesignOption[] = [
   { name: 'Plain Collar', image: '/images/tailor/m_collar_plain_v2.png' },
@@ -248,18 +393,83 @@ export function calculateFrockAddonFee(params: {
 
 export const WAISTCOAT_COLLARS: DesignOption[] = [
   {
-    name: 'Band Collar',
-    image: '/images/tailor/m_waistcoat_collar_band_v2.png',
-  },
-  {
-    name: 'Classic V-Neck',
-    image: '/images/tailor/m_waistcoat_collar_vneck_v2.png',
+    name: 'Classic V Neck Collar',
+    image: '/images/tailor/m_waistcoat_collar_classic_vneck.jpg',
+    extraPrice: 0,
   },
   {
     name: 'Sherwani Collar',
-    image: '/images/tailor/m_waistcoat_collar_sherwani_v2.png',
+    image: '/images/tailor/m_waistcoat_collar_sherwani_v3.jpg',
+    extraPrice: 300,
+  },
+  {
+    name: 'Waistcoat Style',
+    image: '/images/tailor/m_waistcoat_collar_waistcoat_style.jpg',
+    extraPrice: 500,
   },
 ];
+
+export const SHERWANI_STYLES: DesignOption[] = [
+  {
+    name: 'Classic Long Coat',
+    image: '/images/tailor/m_sherwani_classic.jpg',
+    extraPrice: 0,
+  },
+  {
+    name: 'Buttoned Long Coat',
+    image: '/images/tailor/m_sherwani_buttoned.jpg',
+    extraPrice: 500,
+  },
+  {
+    name: 'Embroidered Long Coat',
+    image: '/images/tailor/m_sherwani_embroidered.jpg',
+    extraPrice: 700,
+  },
+  {
+    name: 'Designer Long Coat',
+    image: '/images/tailor/m_sherwani_designer.jpg',
+    extraPrice: 1000,
+  },
+];
+
+export function calculateWaistcoatSherwaniAddonFee(params: {
+  waistcoatStyle?: string | null;
+  collarStyle?: string | null;
+  sherwaniStyle?: string | null;
+  stitchMode?: string | null;
+}): {
+  collarExtra: number;
+  sherwaniStyleExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image') {
+    return {
+      collarExtra: 0,
+      sherwaniStyleExtra: 0,
+      total: 0,
+    };
+  }
+
+  if (params.waistcoatStyle === 'sherwani') {
+    const sherwaniStyleExtra =
+      SHERWANI_STYLES.find((o) => o.name === params.sherwaniStyle)
+        ?.extraPrice ?? 0;
+    return {
+      collarExtra: 0,
+      sherwaniStyleExtra,
+      total: sherwaniStyleExtra,
+    };
+  }
+
+  const collarExtra =
+    WAISTCOAT_COLLARS.find((o) => o.name === params.collarStyle)?.extraPrice ??
+    0;
+  return {
+    collarExtra,
+    sherwaniStyleExtra: 0,
+    total: collarExtra,
+  };
+}
 
 export const WAISTCOAT_SLEEVES: DesignOption[] = [
   {

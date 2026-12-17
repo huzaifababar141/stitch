@@ -357,6 +357,7 @@ export function orderConfirmationEmail(params: {
   productName?: string | null;
   styleSummary?: string | null;
   fabricFee?: number;
+  isInHouseFabric?: boolean;
   stitchingFee: number;
   addonFee?: number;
   deliveryFee: number;
@@ -385,7 +386,7 @@ export function orderConfirmationEmail(params: {
     ? `
       <tr>
         <td class="em-border" style="padding: 14px 0; border-bottom: 1px solid #ECE7E0; vertical-align: top;">
-          <div class="em-ink" style="font-size: 13.5px; font-weight: 500; color: #141416;">${escapeHtml(primaryTitle)} (In-House Fabric)</div>
+          <div class="em-ink" style="font-size: 13.5px; font-weight: 500; color: #141416;">${escapeHtml(primaryTitle)} (${params.isInHouseFabric ? 'In-House Fabric' : 'Brand Suit'})</div>
         </td>
         <td align="right" class="em-ink em-border" style="padding: 14px 0; border-bottom: 1px solid #ECE7E0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 500; color: #141416; white-space: nowrap; vertical-align: top;">
           ${formatPkr(params.fabricFee!)}

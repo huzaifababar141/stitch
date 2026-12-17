@@ -75,6 +75,7 @@ import {
   ORDER_STATUSES,
 } from '@/lib/admin/format';
 import { downloadOrderPdf } from '@/lib/utils/order-pdf';
+import { getOrderFabricFee } from '@/lib/utils/order-display';
 import type { OrderDetail } from '@/lib/admin/types';
 
 const CLOSED_STATUSES = new Set([
@@ -294,13 +295,19 @@ export default function AdminOrderDetailPage() {
               <CardTitle>Order summary</CardTitle>
             </CardHeader>
             <CardContent>
-              {Boolean(order.productSnapshot?.isInHouseStock) &&
-                Number(order.productSnapshot?.priceOriginal || 0) > 0 && (
+              {(() => {
+                const fabricFee = getOrderFabricFee(order);
+                return fabricFee > 0 ? (
                   <FeeRow
-                    label="In-House Fabric"
-                    value={String(order.productSnapshot?.priceOriginal ?? 0)}
+                    label={
+                      order.productSnapshot?.isInHouseStock
+                        ? 'In-House Fabric'
+                        : 'Suit Fabric / Retail'
+                    }
+                    value={String(fabricFee)}
                   />
-                )}
+                ) : null;
+              })()}
               <FeeRow label="Stitching fee" value={order.stitchingFee} />
               <FeeRow label="Delivery fee" value={order.deliveryFee} />
               <FeeRow label="Add-ons" value={order.addonFee} />
