@@ -262,6 +262,7 @@ export interface OrderDetail {
   styleSnapshot: Record<string, unknown> | null;
   productSnapshot: Record<string, unknown> | null;
   deliveryAddressSnapshot: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
   customer: OrderCustomerFull;
   assignedUnitId?: string | null;
   assignedUnitAt?: string | null;

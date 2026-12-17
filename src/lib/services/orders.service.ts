@@ -10,10 +10,14 @@ import {
   extractCustomStitchingPrices,
   type CustomStitchingPrices,
   type PantCoatPieceOption,
+  type WaistcoatStyleOption,
 } from '@/lib/constants/pricing';
 import {
   calculateFrockAddonFee,
   calculatePantCoatAddonFee,
+  calculateWaistcoatSherwaniAddonFee,
+  calculateWomenOnlyShirtAddonFee,
+  calculateWomenSuitAddonFee,
 } from '@/lib/constants/customizations';
 import {
   extractOwnedDesignReferenceKey,
@@ -32,6 +36,16 @@ export function genOrderNum(isInHouseStock: boolean = false): string {
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
+function truncateStr(
+  val: string | null | undefined,
+  max: number
+): string | null {
+  if (!val) return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
+}
+
 export async function calculateTotal(
   garmentType: GarmentType | string,
   deliveryCity: string,
@@ -43,7 +57,8 @@ export async function calculateTotal(
   fabricFee: number = 0,
   customStitchingPrices?: CustomStitchingPrices,
   addonFeeInput: number = 0,
-  pantCoatPieces?: PantCoatPieceOption
+  pantCoatPieces?: PantCoatPieceOption,
+  waistcoatStyle?: WaistcoatStyleOption
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -57,7 +72,8 @@ export async function calculateTotal(
     garmentSubtype || garmentType,
     stitchingTier,
     customStitchingPrices,
-    pantCoatPieces
+    pantCoatPieces,
+    waistcoatStyle
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
@@ -105,12 +121,12 @@ export async function createOrder(customerId: string, data: any) {
     address = await prisma.address.create({
       data: {
         userId: customerId,
-        fullName: cAddr.fullName.trim(),
-        phone: cAddr.phone.trim(),
-        addressLine1: cAddr.addressLine1.trim(),
-        city: cAddr.city.trim(),
-        province: cAddr.province ? cAddr.province.trim() : 'Punjab',
-        landmark: cAddr.landmark ? cAddr.landmark.trim() : null,
+        fullName: truncateStr(cAddr.fullName, 200) || 'Customer',
+        phone: truncateStr(cAddr.phone, 20) || '0000000000',
+        addressLine1: truncateStr(cAddr.addressLine1, 255) || '',
+        city: truncateStr(cAddr.city, 100) || 'Lahore',
+        province: truncateStr(cAddr.province, 100) || 'Punjab',
+        landmark: truncateStr(cAddr.landmark, 255),
         country: 'Pakistan',
         isDefault: false,
       },
@@ -143,11 +159,14 @@ export async function createOrder(customerId: string, data: any) {
         if (c === null || c === undefined || c === '') continue;
         const n = typeof c === 'number' ? c : parseFloat(String(c));
         if (!isNaN(n) && n > 0) {
-          return isCm ? parseFloat((n / 2.54).toFixed(2)) : n;
+          const inches = isCm ? parseFloat((n / 2.54).toFixed(2)) : n;
+          return Math.min(inches, 999);
         }
       }
       return null;
     };
+    const rawGala = parseIn(rawM.gala_depth, rawM.galaDepth);
+    const boundedGala = rawGala !== null ? Math.min(rawGala, 99) : null;
 
     const gType =
       (data as any).garmentSubtype ||
@@ -189,10 +208,7 @@ export async function createOrder(customerId: string, data: any) {
         armhole: parseIn(rawM.armhole),
         neckCircumference: parseIn(rawM.neck, rawM.neckCircumference),
         wrist: parseIn(rawM.cuff, rawM.wrist),
-        galaDepth:
-          orderGender === 'female'
-            ? parseIn(rawM.gala_depth, rawM.galaDepth)
-            : null,
+        galaDepth: orderGender === 'female' ? boundedGala : null,
         trouserLength: hasLower
           ? parseIn(rawM.trouser_length, rawM.trouserLength)
           : null,
@@ -261,26 +277,45 @@ export async function createOrder(customerId: string, data: any) {
     style = await prisma.styleConfiguration.create({
       data: {
         userId: customerId,
-        label: isSameAsImage
-          ? `Same as Product Image (${data.gender === 'male' ? "Men's" : "Women's"})`
-          : `${prefs.fitType || 'Standard'} ${data.gender === 'male' ? "Men's" : "Women's"} Style`,
+        label:
+          truncateStr(
+            isSameAsImage
+              ? `Same as Product Image (${data.gender === 'male' ? "Men's" : "Women's"})`
+              : `${prefs.fitType || 'Standard'} ${data.gender === 'male' ? "Men's" : "Women's"} Style`,
+            100
+          ) || 'Custom Style',
         garmentType: (data.garmentType || 'full_suit') as GarmentType,
-        galaStyle: isSameAsImage
-          ? 'Same as Product Image'
-          : prefs.neckStyle ||
-            prefs.collarStyle ||
-            (data.gender === 'male'
-              ? 'Sherwani Ban Collar'
-              : 'Round Neck with Slit'),
-        sleeveStyle: isSameAsImage
-          ? 'Same as Product Image'
-          : prefs.sleeveStyle ||
-            (data.gender === 'male' ? 'Straight Open Sleeves' : 'Full Sleeve'),
-        trouserStyle: isSameAsImage
-          ? 'Same as Product Image'
-          : prefs.trouserStyle || null,
-        kameezHemStyle: isSameAsImage ? null : prefs.damanStyle || null,
-        pocketPreference: isSameAsImage ? null : prefs.pocketStyle || null,
+        galaStyle: truncateStr(
+          isSameAsImage
+            ? 'Same as Product Image'
+            : prefs.neckStyle ||
+                prefs.collarStyle ||
+                (data.gender === 'male'
+                  ? 'Sherwani Ban Collar'
+                  : 'Round Neck with Slit'),
+          100
+        ),
+        sleeveStyle: truncateStr(
+          isSameAsImage
+            ? 'Same as Product Image'
+            : prefs.sleeveStyle ||
+                (data.gender === 'male'
+                  ? 'Straight Open Sleeves'
+                  : 'Full Sleeve'),
+          100
+        ),
+        trouserStyle: truncateStr(
+          isSameAsImage ? 'Same as Product Image' : prefs.trouserStyle,
+          100
+        ),
+        kameezHemStyle: truncateStr(
+          isSameAsImage ? null : prefs.damanStyle,
+          100
+        ),
+        pocketPreference: truncateStr(
+          isSameAsImage ? null : prefs.pocketStyle,
+          50
+        ),
         specialInstructions: prefs.specialInstructions,
         referenceImages: verifiedReferenceImages,
       },
@@ -297,9 +332,33 @@ export async function createOrder(customerId: string, data: any) {
   } | null = null;
   let productSnapshot: Record<string, unknown> = {};
   let resolvedProductId: string | undefined = data.productId;
+  let product:
+    | (Awaited<ReturnType<typeof prisma.product.findUnique>> & {
+        unit?: {
+          id: string;
+          name: string;
+          location: string | null;
+          isActive: boolean;
+        } | null;
+      })
+    | null = null;
 
-  // If the customer parsed an external brand link before signing in (no productId yet),
-  // persist or link the imported product record so the brand cloth is never lost from the order.
+  if (resolvedProductId) {
+    product = await prisma.product.findUnique({
+      where: { id: resolvedProductId },
+      include: {
+        unit: {
+          select: { id: true, name: true, location: true, isActive: true },
+        },
+      },
+    });
+    if (!product) {
+      resolvedProductId = undefined;
+    }
+  }
+
+  // If no valid productId resolved yet, persist or link the external product record
+  // so brand cloth is never lost and stale productId never triggers a P2003 FK error.
   if (!resolvedProductId && data.externalProduct?.sourceUrl) {
     const ext = data.externalProduct;
     const normalizedExtUrl = ext.sourceUrl.split('?')[0].split('#')[0];
@@ -321,6 +380,11 @@ export async function createOrder(customerId: string, data: any) {
 
     let linkedProd = await prisma.product.findFirst({
       where: { normalizedUrl: normalizedExtUrl },
+      include: {
+        unit: {
+          select: { id: true, name: true, location: true, isActive: true },
+        },
+      },
     });
 
     if (!linkedProd) {
@@ -345,60 +409,66 @@ export async function createOrder(customerId: string, data: any) {
             'full_suit') as any,
           fabricType: fabricEnum,
         },
+        include: {
+          unit: {
+            select: { id: true, name: true, location: true, isActive: true },
+          },
+        },
       });
     }
+    product = linkedProd;
     resolvedProductId = linkedProd.id;
   }
 
-  if (resolvedProductId) {
-    const product = await prisma.product.findUnique({
-      where: { id: resolvedProductId },
-      include: {
-        unit: {
-          select: { id: true, name: true, location: true, isActive: true },
-        },
-      },
-    });
-    if (product) {
-      isInHouseStock = product.parseSource === 'in_house';
-      if (isInHouseStock) {
-        const meta = (product.parseMetadata as Record<string, any>) || {};
-        const currentQty =
-          typeof meta.stockQuantity === 'number'
-            ? meta.stockQuantity
-            : Number(meta.stockQuantity || 0);
-        if (
-          !product.isActive ||
-          product.approvalStatus !== 'approved' ||
-          meta.inStock === false ||
-          currentQty <= 0
-        ) {
-          throw AppError.badRequest(
-            'This in-house fabric article is currently out of stock.'
-          );
-        }
-        fabricFee = Number(product.priceOriginal || 0);
-        customStitchingPrices = extractCustomStitchingPrices(
-          product.parseMetadata
+  if (product) {
+    isInHouseStock = product.parseSource === 'in_house';
+    if (isInHouseStock) {
+      const meta = (product.parseMetadata as Record<string, any>) || {};
+      const currentQty =
+        typeof meta.stockQuantity === 'number'
+          ? meta.stockQuantity
+          : Number(meta.stockQuantity || 0);
+      if (
+        !product.isActive ||
+        product.approvalStatus !== 'approved' ||
+        meta.inStock === false ||
+        currentQty <= 0
+      ) {
+        throw AppError.badRequest(
+          'This in-house fabric article is currently out of stock.'
         );
-        stockProduct = { id: product.id, parseMetadata: product.parseMetadata };
       }
-
-      productSnapshot = {
-        id: product.id,
-        name: product.name,
-        brand: product.brand,
-        images: product.images,
-        source_url: product.sourceUrl,
-        fabricType: product.fabricType,
-        priceOriginal: product.priceOriginal
-          ? Number(product.priceOriginal)
-          : null,
-        unitId: product.unitId,
-        unitName: product.unit?.name ?? null,
-        isInHouseStock,
-      };
+      customStitchingPrices = extractCustomStitchingPrices(
+        product.parseMetadata
+      );
+      stockProduct = { id: product.id, parseMetadata: product.parseMetadata };
     }
+
+    const dbPrice = Number(product.priceOriginal || 0);
+    const fallbackExtPrice =
+      !isInHouseStock && dbPrice <= 0
+        ? Number(data.externalProduct?.priceOriginal || 0)
+        : 0;
+    fabricFee = Math.max(
+      0,
+      Number.isFinite(dbPrice) && dbPrice > 0 ? dbPrice : fallbackExtPrice
+    );
+
+    productSnapshot = {
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      images: product.images,
+      source_url: product.sourceUrl,
+      fabricType: product.fabricType,
+      priceOriginal: fabricFee > 0 ? fabricFee : null,
+      unitId: product.unitId,
+      unitName: product.unit?.name ?? null,
+      isInHouseStock,
+    };
+  } else if (data.externalProduct?.sourceUrl) {
+    const extPrice = Number(data.externalProduct.priceOriginal || 0);
+    fabricFee = Math.max(0, Number.isFinite(extPrice) ? extPrice : 0);
   }
 
   // Calculate pricing (includes in-house fabric price when applicable)
@@ -414,6 +484,12 @@ export async function createOrder(customerId: string, data: any) {
         ? '3_piece'
         : '2_piece'
       : undefined;
+  const waistcoatStyle: WaistcoatStyleOption | undefined =
+    gender === 'male' && garmentSubtype === 'waistcoat'
+      ? (data.stylePreferences as any)?.waistcoatStyle === 'sherwani'
+        ? 'sherwani'
+        : 'waistcoat'
+      : undefined;
 
   const designAddonFee =
     stitchMode === 'custom'
@@ -427,19 +503,46 @@ export async function createOrder(customerId: string, data: any) {
             damanStyle: data.stylePreferences?.damanStyle,
             stitchMode,
           }).total
-        : gender === 'male' && garmentSubtype === 'pant_coat'
-          ? calculatePantCoatAddonFee({
-              coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
-              coatLapel:
-                (data.stylePreferences as any)?.pantCoatLapel ||
-                data.stylePreferences?.collarStyle ||
-                data.stylePreferences?.neckStyle,
-              coatPocket:
-                (data.stylePreferences as any)?.pantCoatPocket ||
-                data.stylePreferences?.pocketStyle,
+        : gender === 'female' && garmentSubtype === 'kameez_only'
+          ? calculateWomenOnlyShirtAddonFee({
+              sleeveType: (data.stylePreferences as any)?.cuffStyle,
+              sleeveStyle: data.stylePreferences?.sleeveStyle,
+              frontOpening: (data.stylePreferences as any)?.frontOpening,
               stitchMode,
             }).total
-          : 0
+          : gender === 'female' && garmentSubtype !== 'frock_maxi'
+            ? calculateWomenSuitAddonFee({
+                cuffStyle: (data.stylePreferences as any)?.cuffStyle,
+                sleeveStyle: data.stylePreferences?.sleeveStyle,
+                trouserStyle: data.stylePreferences?.trouserStyle,
+                hasTrouser:
+                  garmentSubtype !== 'kameez_only' &&
+                  garmentSubtype !== 'kurta_only',
+                stitchMode,
+              }).total
+            : gender === 'male' && garmentSubtype === 'pant_coat'
+              ? calculatePantCoatAddonFee({
+                  coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
+                  coatLapel:
+                    (data.stylePreferences as any)?.pantCoatLapel ||
+                    data.stylePreferences?.collarStyle ||
+                    data.stylePreferences?.neckStyle,
+                  coatPocket:
+                    (data.stylePreferences as any)?.pantCoatPocket ||
+                    data.stylePreferences?.pocketStyle,
+                  stitchMode,
+                }).total
+              : gender === 'male' && garmentSubtype === 'waistcoat'
+                ? calculateWaistcoatSherwaniAddonFee({
+                    waistcoatStyle,
+                    collarStyle:
+                      data.stylePreferences?.collarStyle ||
+                      data.stylePreferences?.neckStyle,
+                    sherwaniStyle: (data.stylePreferences as any)
+                      ?.sherwaniStyle,
+                    stitchMode,
+                  }).total
+                : 0
       : 0;
 
   const pricing = await calculateTotal(
@@ -453,7 +556,8 @@ export async function createOrder(customerId: string, data: any) {
     fabricFee,
     customStitchingPrices,
     designAddonFee,
-    pantCoatPieces
+    pantCoatPieces,
+    waistcoatStyle
   );
 
   const prefs = (data.stylePreferences || {}) as Record<string, any>;
@@ -476,6 +580,9 @@ export async function createOrder(customerId: string, data: any) {
     frockStyle: prefs.frockStyle,
     bottomType: prefs.bottomType,
     pantCoatPieces,
+    waistcoatStyle,
+    sherwaniStyle: prefs.sherwaniStyle,
+    frontOpening: prefs.frontOpening,
     pantCoatStyle: prefs.pantCoatStyle,
     pantCoatLapel: prefs.pantCoatLapel,
     pantCoatPocket: prefs.pantCoatPocket,

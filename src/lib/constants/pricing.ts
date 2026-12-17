@@ -7,12 +7,52 @@ export type StitchingTierKey = 'basic' | 'standard' | 'luxury';
 
 export type PantCoatPieceOption = '2_piece' | '3_piece';
 
+export type WaistcoatStyleOption = 'waistcoat' | 'sherwani';
+
 export const PANT_COAT_PIECE_TIERS: Record<
   PantCoatPieceOption,
   Record<StitchingTierKey, number>
 > = {
   '2_piece': { basic: 10000, standard: 13000, luxury: 15000 },
   '3_piece': { basic: 13000, standard: 15000, luxury: 17000 },
+};
+
+export const WAISTCOAT_STYLE_TIERS: Record<
+  WaistcoatStyleOption,
+  Record<StitchingTierKey, number>
+> = {
+  waistcoat: { basic: 3500, standard: 4000, luxury: 4500 },
+  sherwani: { basic: 12000, standard: 15000, luxury: 17000 },
+};
+
+export const SHERWANI_TIER_CONFIG: Record<
+  StitchingTierKey,
+  { name: string; days: string; highlights: string[] }
+> = {
+  basic: {
+    name: 'Basic Stitching',
+    days: '9-10 Days',
+    highlights: [
+      'Clean, comfortable fit with simple buttons',
+      'Standard lining & neat finishing',
+    ],
+  },
+  standard: {
+    name: 'Standard Stitching',
+    days: '7-8 Days',
+    highlights: [
+      'Fancy buttons & improved lining',
+      'Refined collar, cuff detailing & superior finish',
+    ],
+  },
+  luxury: {
+    name: 'Premium Stitching',
+    days: '5 Days',
+    highlights: [
+      'Designer buttons & premium lining',
+      'Precision fit, fine detailing & hand-finished touches',
+    ],
+  },
 };
 
 export type CustomStitchingPrices =
@@ -108,8 +148,8 @@ export const MENS_GARMENTS: GarmentPricingOption[] = [
   },
   {
     key: 'waistcoat',
-    label: 'Waist Coat',
-    sublabel: 'Classic formal sadri / waistcoat with premium lining.',
+    label: 'Waistcoat / Sherwani',
+    sublabel: 'Formal waistcoat / sadri or tailored sherwani with lining.',
     image: '/images/tailor/garment_m_waistcoat_v2.png',
     prismaGarmentType: 'other',
     tiers: {
@@ -212,7 +252,8 @@ export function getStitchingTiers(
   gender: 'female' | 'male',
   garmentKey: string = 'full_suit',
   customPrices?: CustomStitchingPrices,
-  pantCoatPieces?: PantCoatPieceOption
+  pantCoatPieces?: PantCoatPieceOption,
+  waistcoatStyle?: WaistcoatStyleOption
 ): StitchingTierInfo[] {
   const garments = gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS;
   const garment =
@@ -223,29 +264,42 @@ export function getStitchingTiers(
   const tierKeys: StitchingTierKey[] = ['basic', 'standard', 'luxury'];
   const normalizedPieces: PantCoatPieceOption =
     pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
+  const normalizedWaistcoatStyle: WaistcoatStyleOption =
+    waistcoatStyle === 'sherwani' ? 'sherwani' : 'waistcoat';
+  const isSherwani =
+    gender === 'male' &&
+    garment.key === 'waistcoat' &&
+    normalizedWaistcoatStyle === 'sherwani';
 
   return tierKeys.map((key) => {
     const customVal = customPrices?.[key];
     const defaultPrice =
       gender === 'male' && garment.key === 'pant_coat'
         ? PANT_COAT_PIECE_TIERS[normalizedPieces][key]
-        : garment.tiers[key];
+        : gender === 'male' && garment.key === 'waistcoat'
+          ? WAISTCOAT_STYLE_TIERS[normalizedWaistcoatStyle][key]
+          : garment.tiers[key];
     const resolvedPrice =
       typeof customVal === 'number' &&
       Number.isFinite(customVal) &&
       customVal >= 0
         ? customVal
         : defaultPrice;
-    const highlights =
-      gender === 'male'
+    const highlights = isSherwani
+      ? SHERWANI_TIER_CONFIG[key].highlights
+      : gender === 'male'
         ? (MENS_TIER_HIGHLIGHTS[garment.key] || MENS_TIER_HIGHLIGHTS.full_suit)[
             key
           ]
         : FEMALE_TIER_HIGHLIGHTS[key];
     return {
       key,
-      name: TIER_METADATA[key].name,
-      days: TIER_METADATA[key].days,
+      name: isSherwani
+        ? SHERWANI_TIER_CONFIG[key].name
+        : TIER_METADATA[key].name,
+      days: isSherwani
+        ? SHERWANI_TIER_CONFIG[key].days
+        : TIER_METADATA[key].days,
       desc: highlights.join(' · '),
       highlights,
       price: resolvedPrice,
@@ -261,7 +315,8 @@ export function calculateStitchingFee(
   garmentKey: string = 'full_suit',
   tier: string = 'standard',
   customPrices?: CustomStitchingPrices,
-  pantCoatPieces?: PantCoatPieceOption
+  pantCoatPieces?: PantCoatPieceOption,
+  waistcoatStyle?: WaistcoatStyleOption
 ): number {
   const normalizedTier: StitchingTierKey =
     tier === 'basic' ? 'basic' : tier === 'luxury' ? 'luxury' : 'standard';
@@ -285,6 +340,12 @@ export function calculateStitchingFee(
     const normalizedPieces: PantCoatPieceOption =
       pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
     return PANT_COAT_PIECE_TIERS[normalizedPieces][normalizedTier];
+  }
+
+  if (gender === 'male' && garment.key === 'waistcoat') {
+    const normalizedStyle: WaistcoatStyleOption =
+      waistcoatStyle === 'sherwani' ? 'sherwani' : 'waistcoat';
+    return WAISTCOAT_STYLE_TIERS[normalizedStyle][normalizedTier];
   }
 
   return garment.tiers[normalizedTier];

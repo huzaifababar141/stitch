@@ -10,7 +10,6 @@ import {
   Trash2,
   Copy,
   Info,
-  BookOpen,
   Sliders,
   ShieldCheck,
   AlertCircle,
@@ -31,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { HowToMeasureModal } from '@/components/measurement-studio/HowToMeasureModal';
 import { SizeChartModal } from '@/components/measurement-studio/SizeChartModal';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -325,7 +323,6 @@ export default function MeasurementsStudioPage() {
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
   // Modals state
-  const [showHowToMeasure, setShowHowToMeasure] = useState(false);
   const [showSizeChart, setShowSizeChart] = useState(false);
   const [editingProfile, setEditingProfile] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1125,63 +1122,57 @@ export default function MeasurementsStudioPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 py-1 sm:py-2 font-sans min-w-0 w-full">
       {/* ── Top Header Banner ── */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-4 sm:p-5 lg:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4 min-w-0 w-full">
-        <div className="flex items-center justify-between gap-2.5 min-w-0">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-4 sm:p-5 lg:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 lg:gap-4 min-w-0 w-full">
+        <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center font-bold shrink-0">
               <Ruler size={18} className="sm:w-5 sm:h-5" />
             </div>
-            <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight truncate">
+            <h1 className="text-base sm:text-xl lg:text-2xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">
               Measurement Studio
             </h1>
           </div>
 
-          {renderUnitToggle('flex lg:hidden h-9')}
+          {renderUnitToggle('flex lg:hidden h-8.5')}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {renderUnitToggle('hidden lg:flex h-10')}
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-            {/* Guide Buttons */}
-            <Button
-              onClick={() => setShowHowToMeasure(true)}
-              variant="outline"
-              className="w-full sm:w-auto h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap justify-center"
-            >
-              <BookOpen size={14} className="mr-1.5 text-[#7E153A] shrink-0" />{' '}
-              How to Measure
-            </Button>
-
-            <Button
-              onClick={() => setShowSizeChart(true)}
-              variant="outline"
-              className="w-full sm:w-auto h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-2.5 sm:px-3.5 whitespace-nowrap justify-center"
-            >
-              <Sliders size={14} className="mr-1.5 text-[#7E153A] shrink-0" />{' '}
-              Size Chart
-            </Button>
-          </div>
+          <Button
+            onClick={() => setShowSizeChart(true)}
+            variant="outline"
+            className="flex-1 sm:flex-none h-10 text-xs font-semibold border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer rounded-xl px-3.5 whitespace-nowrap justify-center"
+          >
+            <Sliders size={14} className="mr-1.5 text-[#7E153A] shrink-0" />{' '}
+            Size Chart
+          </Button>
 
           {/* New Profile CTA */}
           <Button
             onClick={() => handleOpenCreate('women_suit')}
-            className="w-full sm:w-auto sm:ml-auto lg:ml-0 h-10.5 sm:h-10 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white px-4 sm:px-4.5 rounded-xl shadow-md shadow-[#7E153A]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+            className="flex-[1.35] sm:flex-none h-10 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white px-4 rounded-xl shadow-md shadow-[#7E153A]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus size={16} />
-            <span className="sm:hidden">New Measurement Profile</span>
-            <span className="hidden sm:inline">New Profile</span>
+            <span className="sm:hidden">New Profile</span>
+            <span className="hidden sm:inline">New Measurement Profile</span>
           </Button>
         </div>
       </div>
 
       {/* ── Category Filter Strip ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <div className="grid grid-cols-3 sm:inline-flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
         {[
-          { id: 'all', label: 'All Profiles', count: profiles.length },
+          {
+            id: 'all',
+            label: 'All Profiles',
+            shortLabel: 'All',
+            count: profiles.length,
+          },
           {
             id: 'men_suit',
             label: "Men's Stitching",
+            shortLabel: "Men's",
             count: profiles.filter(
               (p) => getProfileGarmentType(p) === 'men_suit'
             ).length,
@@ -1189,6 +1180,7 @@ export default function MeasurementsStudioPage() {
           {
             id: 'women_suit',
             label: "Women's Stitching",
+            shortLabel: "Women's",
             count: profiles.filter(
               (p) => getProfileGarmentType(p) === 'women_suit'
             ).length,
@@ -1199,13 +1191,14 @@ export default function MeasurementsStudioPage() {
             <button
               key={tab.id}
               onClick={() => setFilterCategory(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 border ${
+              className={`justify-center px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 border ${
                 isActive
                   ? 'bg-[#7E153A] text-white border-[#7E153A] shadow-xs'
                   : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
               }`}
             >
-              <span>{tab.label}</span>
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
                   isActive
@@ -1968,17 +1961,20 @@ export default function MeasurementsStudioPage() {
                           {field.label} ({unit === 'inches' ? 'in' : 'cm'})
                         </label>
                         <Input
-                          type="number"
-                          step="0.1"
+                          type="text"
+                          inputMode="decimal"
                           placeholder={field.defaultVal}
-                          value={formData[field.key] || ''}
+                          value={formData[field.key] ?? ''}
                           onFocus={() => setActiveField(field.key)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const cleaned = e.target.value
+                              .replace(/[^0-9.]/g, '')
+                              .replace(/(\..*)\./g, '$1');
                             setFormData({
                               ...formData,
-                              [field.key]: e.target.value,
-                            })
-                          }
+                              [field.key]: cleaned,
+                            });
+                          }}
                           className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
                         />
                       </div>
@@ -2002,17 +1998,20 @@ export default function MeasurementsStudioPage() {
                           {field.label} ({unit === 'inches' ? 'in' : 'cm'})
                         </label>
                         <Input
-                          type="number"
-                          step="0.1"
+                          type="text"
+                          inputMode="decimal"
                           placeholder={field.defaultVal}
-                          value={formData[field.key] || ''}
+                          value={formData[field.key] ?? ''}
                           onFocus={() => setActiveField(field.key)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const cleaned = e.target.value
+                              .replace(/[^0-9.]/g, '')
+                              .replace(/(\..*)\./g, '$1');
                             setFormData({
                               ...formData,
-                              [field.key]: e.target.value,
-                            })
-                          }
+                              [field.key]: cleaned,
+                            });
+                          }}
                           className="h-9 text-xs bg-white font-mono font-bold text-gray-900 border-gray-200"
                         />
                       </div>
@@ -2075,11 +2074,7 @@ export default function MeasurementsStudioPage() {
         </div>
       </div>
 
-      {/* ── Modals: Guide & Size Chart ── */}
-      <HowToMeasureModal
-        isOpen={showHowToMeasure}
-        onClose={() => setShowHowToMeasure(false)}
-      />
+      {/* ── Size Chart Modal ── */}
 
       <SizeChartModal
         isOpen={showSizeChart}

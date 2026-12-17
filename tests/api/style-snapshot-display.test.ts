@@ -1,8 +1,292 @@
-import { formatStyleSnapshotEntries } from '@/lib/utils/order-display';
+import {
+  formatProductSnapshotEntries,
+  formatStyleSnapshotEntries,
+  getOrderFabricFee,
+} from '@/lib/utils/order-display';
+import {
+  calculateStitchingFee,
+  getStitchingTiers,
+} from '@/lib/constants/pricing';
+import {
+  calculateFrockAddonFee,
+  calculatePantCoatAddonFee,
+  calculateWaistcoatSherwaniAddonFee,
+  calculateWomenOnlyShirtAddonFee,
+  calculateWomenSuitAddonFee,
+} from '@/lib/constants/customizations';
 
 function toMap(entries: Array<{ label: string; value: string }>) {
   return Object.fromEntries(entries.map((e) => [e.label, e.value]));
 }
+
+describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
+  it('returns Sherwani prices (12k / 15k / 17k), days, and Premium Stitching tier', () => {
+    const tiers = getStitchingTiers(
+      'male',
+      'waistcoat',
+      null,
+      undefined,
+      'sherwani'
+    );
+    expect(tiers).toHaveLength(3);
+    expect(tiers[0]).toMatchObject({
+      key: 'basic',
+      name: 'Basic Stitching',
+      days: '9-10 Days',
+      price: 12000,
+    });
+    expect(tiers[1]).toMatchObject({
+      key: 'standard',
+      name: 'Standard Stitching',
+      days: '7-8 Days',
+      price: 15000,
+    });
+    expect(tiers[2]).toMatchObject({
+      key: 'luxury',
+      name: 'Premium Stitching',
+      days: '5 Days',
+      price: 17000,
+    });
+    expect(
+      calculateStitchingFee(
+        'male',
+        'waistcoat',
+        'luxury',
+        null,
+        undefined,
+        'sherwani'
+      )
+    ).toBe(17000);
+    expect(
+      calculateStitchingFee(
+        'male',
+        'waistcoat',
+        'standard',
+        null,
+        undefined,
+        'waistcoat'
+      )
+    ).toBe(4000);
+  });
+
+  it('renders Sherwani garment style and design style in Admin/PDF formatter', () => {
+    const entries = formatStyleSnapshotEntries({
+      stitchMode: 'custom',
+      gender: 'male',
+      garmentSubtype: 'waistcoat',
+      waistcoatStyle: 'sherwani',
+      sherwaniStyle: 'Designer Long Coat',
+      sleeveStyle: 'Plain Sleeve',
+      fitType: 'Tailored Fit',
+    });
+    const map = toMap(entries);
+    expect(map['Garment Style']).toBe('Sherwani');
+    expect(map['Sherwani Style']).toBe('Designer Long Coat');
+    expect(map['Sleeves']).toBe('Plain Sleeve');
+  });
+
+  it('calculates Waistcoat collar and Sherwani style add-on prices accurately', () => {
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'waistcoat',
+        collarStyle: 'Classic V Neck Collar',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(0);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'waistcoat',
+        collarStyle: 'Sherwani Collar',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(300);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'waistcoat',
+        collarStyle: 'Waistcoat Style',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(500);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'sherwani',
+        sherwaniStyle: 'Classic Long Coat',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(0);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'sherwani',
+        sherwaniStyle: 'Buttoned Long Coat',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(500);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'sherwani',
+        sherwaniStyle: 'Embroidered Long Coat',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(700);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'sherwani',
+        sherwaniStyle: 'Designer Long Coat',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(1000);
+    expect(
+      calculateWaistcoatSherwaniAddonFee({
+        waistcoatStyle: 'sherwani',
+        sherwaniStyle: 'Designer Long Coat',
+        stitchMode: 'same_as_image',
+      }).total
+    ).toBe(0);
+  });
+
+  it("calculates Women's Shalwar Kameez and Only Shirt add-on prices accurately", () => {
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Straight Sleeve',
+        sleeveStyle: 'Full sleeve',
+        trouserStyle: 'Straight Trouser',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      }).total
+    ).toBe(0);
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Regular Cuff Sleeve',
+        sleeveStyle: 'Full sleeve',
+        trouserStyle: 'Wide-Leg Trouser',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveDesignExtra: 100, bottomExtra: 150, total: 250 });
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Flared Sleeve',
+        sleeveStyle: 'Three Quarter',
+        trouserStyle: 'Tapered Trouser',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveDesignExtra: 150, bottomExtra: 150, total: 300 });
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Bell Sleeve',
+        sleeveStyle: 'Full sleeve',
+        trouserStyle: 'Patiala Shalwar',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveDesignExtra: 150, bottomExtra: 300, total: 450 });
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Bell Sleeve',
+        sleeveStyle: 'Full sleeve',
+        trouserStyle: 'Dhoti Shalwar',
+        hasTrouser: false, // Only Shirt ignores bottom selection
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveDesignExtra: 150, bottomExtra: 0, total: 150 });
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Bell Sleeve',
+        sleeveStyle: 'Sleeveless', // Sleeveless ignores sleeve design
+        trouserStyle: 'Patiala Shalwar',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveDesignExtra: 0, bottomExtra: 300, total: 300 });
+
+    expect(
+      calculateWomenSuitAddonFee({
+        cuffStyle: 'Bell Sleeve',
+        sleeveStyle: 'Full sleeve',
+        trouserStyle: 'Patiala Shalwar',
+        hasTrouser: true,
+        stitchMode: 'same_as_image',
+      }).total
+    ).toBe(0);
+  });
+
+  it('resolves fabric fee consistently for stock and external brand links without mislabeling legacy orders', () => {
+    // External brand link order created with fabricPrice included in totalAmount
+    expect(
+      getOrderFabricFee({
+        metadata: { fabricPrice: 6500 },
+        productSnapshot: { isInHouseStock: false, priceOriginal: 6500 },
+        stitchingFee: 4000,
+        addonFee: 300,
+        deliveryFee: 150,
+        totalAmount: 10950,
+      })
+    ).toBe(6500);
+
+    // Stock order without metadata.fabricPrice but with totalAmount matching fabric + fees
+    expect(
+      getOrderFabricFee({
+        metadata: {},
+        productSnapshot: { isInHouseStock: true, priceOriginal: 5000 },
+        stitchingFee: 2500,
+        addonFee: 0,
+        deliveryFee: 150,
+        totalAmount: 7650,
+      })
+    ).toBe(5000);
+
+    // Legacy pre-fix external order where fabric price was NOT included in totalAmount
+    expect(
+      getOrderFabricFee({
+        metadata: {},
+        productSnapshot: { isInHouseStock: false, priceOriginal: 6500 },
+        stitchingFee: 4000,
+        addonFee: 0,
+        deliveryFee: 150,
+        totalAmount: 4150,
+      })
+    ).toBe(0);
+
+    // Product snapshot entries show Suit Retail Price for external brand links
+    const extProductEntries = toMap(
+      formatProductSnapshotEntries({
+        name: 'Boski Waistcoat Suit',
+        brand: 'J.',
+        priceOriginal: 6500,
+        isInHouseStock: false,
+      })
+    );
+    expect(extProductEntries['Suit Retail Price']).toBe('Rs 6,500');
+    expect(extProductEntries['Source']).toBe('External Brand Link');
+  });
+
+  it('calculates Frock and Pent Coat add-on fees accurately', () => {
+    expect(
+      calculateFrockAddonFee({
+        neckStyle: 'Keyhole',
+        sleeveStyle: 'Puff',
+        frockStyle: 'Tiered',
+        damanStyle: 'Scalloped',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(300 + 500 + 1500 + 500);
+
+    expect(
+      calculatePantCoatAddonFee({
+        coatStyle: 'Double-Breasted 6 Button',
+        coatLapel: 'Peak Lapel',
+        coatPocket: 'Patch Pocket',
+        stitchMode: 'custom',
+      }).total
+    ).toBe(300 + 400 + 300);
+  });
+});
 
 describe('formatStyleSnapshotEntries across all garment categories', () => {
   it("renders Women's Shalwar Kameez sleeve length AND sleeve design (Bell Sleeve)", () => {
@@ -26,23 +310,72 @@ describe('formatStyleSnapshotEntries across all garment categories', () => {
     expect(map['Daman / Hem']).toBeUndefined();
   });
 
-  it("renders Women's Only Shirt without bottom or daman leakage", () => {
+  it("renders Women's Only Shirt with Front Opening and Puff Sleeve without bottom or daman leakage", () => {
     const entries = formatStyleSnapshotEntries({
       stitchMode: 'custom',
       gender: 'female',
       garmentSubtype: 'kameez_only',
       collarStyle: 'V-Neck',
+      frontOpening: 'Full Front Button',
       sleeveStyle: 'Half sleeve',
-      cuffStyle: 'Flared Sleeve',
+      cuffStyle: 'Puff Sleeve',
       fitType: 'Tailored Fit',
     });
 
     const map = toMap(entries);
     expect(map['Neck / Gala']).toBe('V-Neck');
+    expect(map['Front Opening']).toBe('Full Front Button');
     expect(map['Sleeves']).toBe('Half sleeve');
-    expect(map['Sleeve Design']).toBe('Flared Sleeve');
+    expect(map['Sleeve Design']).toBe('Puff Sleeve');
     expect(map['Bottom / Trouser']).toBeUndefined();
     expect(map['Daman / Hem']).toBeUndefined();
+  });
+
+  it("calculates Women's Only Shirt Front Opening and Sleeve Type add-on prices accurately", () => {
+    expect(
+      calculateWomenOnlyShirtAddonFee({
+        sleeveType: 'Regular Sleeve',
+        sleeveStyle: 'Full sleeve',
+        frontOpening: undefined,
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveTypeExtra: 0, frontOpeningExtra: 0, total: 0 });
+
+    expect(
+      calculateWomenOnlyShirtAddonFee({
+        sleeveType: 'Puff Sleeve',
+        sleeveStyle: 'Half sleeve',
+        frontOpening: 'Full Front Button',
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveTypeExtra: 500, frontOpeningExtra: 500, total: 1000 });
+
+    expect(
+      calculateWomenOnlyShirtAddonFee({
+        sleeveType: 'Regular Sleeve',
+        sleeveStyle: 'Three Quarter',
+        frontOpening: 'Half Front Button',
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveTypeExtra: 0, frontOpeningExtra: 300, total: 300 });
+
+    expect(
+      calculateWomenOnlyShirtAddonFee({
+        sleeveType: 'Puff Sleeve',
+        sleeveStyle: 'Sleeveless', // sleeveless skips sleeve add-on
+        frontOpening: 'Decorative Button',
+        stitchMode: 'custom',
+      })
+    ).toEqual({ sleeveTypeExtra: 0, frontOpeningExtra: 300, total: 300 });
+
+    expect(
+      calculateWomenOnlyShirtAddonFee({
+        sleeveType: 'Puff Sleeve',
+        sleeveStyle: 'Full sleeve',
+        frontOpening: 'Concealed Button',
+        stitchMode: 'same_as_image',
+      }).total
+    ).toBe(0);
   });
 
   it("renders Women's Frock with selected neckStyle even if legacy collarStyle is present", () => {

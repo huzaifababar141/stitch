@@ -70,13 +70,17 @@ import {
   calculateStitchingFee,
   formatPKR,
   PANT_COAT_PIECE_TIERS,
+  WAISTCOAT_STYLE_TIERS,
   type StitchingTierKey,
   type PantCoatPieceOption,
+  type WaistcoatStyleOption,
 } from '@/lib/constants/pricing';
 import {
   WOMEN_COLLARS,
   WOMEN_CUFFS,
   WOMEN_SLEEVES,
+  WOMEN_SHIRT_FRONT_OPENINGS,
+  WOMEN_SHIRT_SLEEVE_TYPES,
   WOMEN_TROUSERS,
   WOMEN_SHALWARS,
   MEN_COLLARS,
@@ -85,6 +89,7 @@ import {
   MEN_SHALWARS,
   WAISTCOAT_COLLARS,
   WAISTCOAT_SLEEVES,
+  SHERWANI_STYLES,
   PANT_COAT_STYLES,
   PANT_COAT_LAPELS,
   PANT_COAT_POCKETS,
@@ -100,7 +105,43 @@ import {
   FROCK_DAMANS,
   calculateFrockAddonFee,
   calculatePantCoatAddonFee,
+  calculateWaistcoatSherwaniAddonFee,
+  calculateWomenOnlyShirtAddonFee,
+  calculateWomenSuitAddonFee,
 } from '@/lib/constants/customizations';
+
+function normalizeGarmentTypeForGender(
+  rawType: string | null | undefined,
+  targetGender: 'female' | 'male'
+): string | null {
+  const raw = (rawType || '').trim().toLowerCase();
+  if (!raw) return null;
+
+  const validKeys = (
+    targetGender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS
+  ).map((g) => g.key);
+  if (validKeys.includes(raw)) return raw;
+
+  if (targetGender === 'male') {
+    if (
+      raw === 'shalwar_kameez' ||
+      raw === 'kurta' ||
+      raw === 'kurta_only' ||
+      raw === 'kameez_only' ||
+      raw === 'kameez'
+    ) {
+      return 'full_suit';
+    }
+    return null;
+  }
+
+  if (raw === 'shalwar_kameez') return 'full_suit';
+  if (raw === 'kurta' || raw === 'kurta_only' || raw === 'kameez') {
+    return 'kameez_only';
+  }
+  if (raw === 'frock' || raw === 'maxi') return 'frock_maxi';
+  return null;
+}
 
 // ─── Main New Order Wizard Content ──────────────────────────────────────────
 
@@ -156,21 +197,28 @@ function NewOrderContent() {
   const [womenSleeveLength, setWomenSleeveLength] = useState<
     'Half sleeve' | 'Three Quarter' | 'Full sleeve'
   >('Full sleeve');
+  const [shirtFrontOpening, setShirtFrontOpening] = useState<string>('');
+  const [shirtSleeveType, setShirtSleeveType] = useState<string>(
+    WOMEN_SHIRT_SLEEVE_TYPES[0].name
+  );
   const [frockStyle, setFrockStyle] = useState('A-Line');
   // Men's / Women's Styles
   const [collarStyle, setCollarStyle] = useState('Band Collar');
   const [cuffStyle, setCuffStyle] = useState('Straight Sleeve');
+  const [waistcoatStyle, setWaistcoatStyle] =
+    useState<WaistcoatStyleOption>('waistcoat');
+  const [sherwaniStyle, setSherwaniStyle] = useState(SHERWANI_STYLES[0].name);
   const [waistcoatSleeveType, setWaistcoatSleeveType] = useState<
     'sleeveless' | 'full_sleeves'
   >('sleeveless');
   const [pocketStyle, setPocketStyle] = useState(
-    'Single Chest Pocket · Both Side Pockets (2) · Standard Side Pocket'
+    'No Chest Pocket · Single Side Pocket (Right) · No Pocket'
   );
-  const [mensChestPocket, setMensChestPocket] = useState('Single Chest Pocket');
-  const [mensSidePocket, setMensSidePocket] = useState('Both Side Pockets (2)');
-  const [mensBottomPocket, setMensBottomPocket] = useState(
-    'Standard Side Pocket'
+  const [mensChestPocket, setMensChestPocket] = useState('No Chest Pocket');
+  const [mensSidePocket, setMensSidePocket] = useState(
+    'Single Side Pocket (Right)'
   );
+  const [mensBottomPocket, setMensBottomPocket] = useState('No Pocket');
   // Pant Coat Styles
   const [pantCoatPieces, setPantCoatPieces] =
     useState<PantCoatPieceOption>('2_piece');
@@ -353,15 +401,18 @@ function NewOrderContent() {
     setSelectedTrouserCode(newGender === 'male' ? 'P-32' : 'T-30');
     if (newGender === 'male') {
       setGarmentType('full_suit');
-      setCollarStyle('Plain Collar');
+      setWaistcoatStyle('waistcoat');
+      setSherwaniStyle(SHERWANI_STYLES[0].name);
+      setWaistcoatSleeveType('sleeveless');
+      setCollarStyle('Classic V Neck Collar');
       setCuffStyle('Plain Sleeve');
       setSleeveStyle('Full Sleeve');
       setPocketStyle(
-        'Single Chest Pocket · Both Side Pockets (2) · Standard Side Pocket'
+        'No Chest Pocket · Single Side Pocket (Right) · No Pocket'
       );
-      setMensChestPocket('Single Chest Pocket');
-      setMensSidePocket('Both Side Pockets (2)');
-      setMensBottomPocket('Standard Side Pocket');
+      setMensChestPocket('No Chest Pocket');
+      setMensSidePocket('Single Side Pocket (Right)');
+      setMensBottomPocket('No Pocket');
       setDamanStyle('Straight');
       setBottomType('shalwar');
       setTrouserStyle('Classic Shalwar');
@@ -374,6 +425,8 @@ function NewOrderContent() {
       setFrockSleeveType('with_sleeves');
       setWomenSleeveType('with_sleeves');
       setWomenSleeveLength('Full sleeve');
+      setShirtFrontOpening('');
+      setShirtSleeveType(WOMEN_SHIRT_SLEEVE_TYPES[0].name);
       setSleeveStyle('Full sleeve');
       setFrockStyle('A-Line');
       setDamanStyle('Straight');
@@ -456,6 +509,12 @@ function NewOrderContent() {
         if (!WOMEN_SLEEVES.some((s) => s.name === womenSleeveLength)) {
           setWomenSleeveLength('Full sleeve');
         }
+        if (
+          garmentType === 'kameez_only' &&
+          !WOMEN_SHIRT_SLEEVE_TYPES.some((s) => s.name === shirtSleeveType)
+        ) {
+          setShirtSleeveType(WOMEN_SHIRT_SLEEVE_TYPES[0].name);
+        }
       }
       if (bottomType === 'shalwar') {
         if (!WOMEN_SHALWARS.some((s) => s.name === trouserStyle)) {
@@ -470,6 +529,9 @@ function NewOrderContent() {
       if (garmentType === 'waistcoat') {
         if (!WAISTCOAT_COLLARS.some((c) => c.name === collarStyle)) {
           setCollarStyle(WAISTCOAT_COLLARS[0].name);
+        }
+        if (!SHERWANI_STYLES.some((s) => s.name === sherwaniStyle)) {
+          setSherwaniStyle(SHERWANI_STYLES[0].name);
         }
         if (!WAISTCOAT_SLEEVES.some((s) => s.name === cuffStyle)) {
           setCuffStyle(WAISTCOAT_SLEEVES[0].name);
@@ -522,6 +584,8 @@ function NewOrderContent() {
     pantCoatStyle,
     pantCoatLapel,
     pantCoatTrouserFit,
+    sherwaniStyle,
+    shirtSleeveType,
   ]);
 
   // Apply Trouser Code Handler
@@ -690,6 +754,16 @@ function NewOrderContent() {
     if (suitPiecesParam === '2_piece' || suitPiecesParam === '3_piece') {
       setPantCoatPieces(suitPiecesParam);
     }
+    const waistcoatStyleParam = searchParams.get('waistcoatStyle');
+    if (
+      waistcoatStyleParam === 'waistcoat' ||
+      waistcoatStyleParam === 'sherwani'
+    ) {
+      setWaistcoatStyle(waistcoatStyleParam);
+      if (waistcoatStyleParam === 'sherwani') {
+        setWaistcoatSleeveType('full_sleeves');
+      }
+    }
     const productIdParam = searchParams.get('productId');
 
     if (productIdParam) {
@@ -702,6 +776,10 @@ function NewOrderContent() {
             setParsedProduct(prod);
             setSelectedImageIndex(0);
             const meta = prod.parseMetadata || {};
+            const resolvedGender: 'female' | 'male' =
+              meta.gender === 'male' || meta.gender === 'female'
+                ? meta.gender
+                : gender;
             if (meta.gender === 'male' || meta.gender === 'female') {
               handleGenderChange(meta.gender);
             }
@@ -709,10 +787,12 @@ function NewOrderContent() {
             if (prod.brand) setManualBrand(prod.brand);
             if (prod.priceOriginal) setManualPrice(Number(prod.priceOriginal));
             if (prod.fabricType) setManualFabric(prod.fabricType);
-            if (meta.garmentSubtype) {
-              setGarmentType(meta.garmentSubtype);
-            } else if (prod.garmentType) {
-              setGarmentType(prod.garmentType);
+            const normalizedType = normalizeGarmentTypeForGender(
+              meta.garmentSubtype || prod.garmentType,
+              resolvedGender
+            );
+            if (normalizedType) {
+              setGarmentType(normalizedType);
             }
 
             const hasValidTier =
@@ -799,6 +879,17 @@ function NewOrderContent() {
       });
       return false;
     }
+    const activeGarmentKeys = (
+      gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS
+    ).map((g) => g.key);
+    if (!garmentType || !activeGarmentKeys.includes(garmentType)) {
+      toast({
+        title: 'Garment Type Required',
+        description: 'Please select a garment type before continuing.',
+        variant: 'destructive',
+      });
+      return false;
+    }
     if (!parsedProduct && (!manualTitle || manualTitle.trim().length < 2)) {
       toast({
         title: 'Product Details Required',
@@ -851,66 +942,26 @@ function NewOrderContent() {
       return false;
     }
 
-    // If custom measurements, verify all key body measurements are filled
-    const requiredDims =
-      gender === 'male'
-        ? [
-            { key: 'bust', label: 'Chest' },
-            { key: 'waist', label: 'Waist' },
-            { key: 'shoulder', label: 'Shoulder (Teera)' },
-            ...(hasSleeves
-              ? [{ key: 'sleeve_length', label: 'Sleeve Length' }]
-              : []),
-            {
-              key: 'shirt_length',
-              label:
-                garmentType === 'waistcoat'
-                  ? 'Waist Coat Length'
-                  : garmentType === 'pant_coat'
-                    ? 'Coat / Blazer Length'
-                    : 'Kurta / Kameez Length',
-            },
-            ...(hasTrouser
-              ? [
-                  {
-                    key: 'trouser_length',
-                    label:
-                      garmentType === 'pant_coat'
-                        ? 'Pant Length'
-                        : bottomType === 'shalwar'
-                          ? 'Shalwar Length'
-                          : 'Trouser Length',
-                  },
-                ]
-              : []),
-          ]
-        : [
-            { key: 'bust', label: 'Bust / Chest' },
-            { key: 'waist', label: 'Waist' },
-            { key: 'hip', label: 'Hips' },
-            { key: 'shoulder', label: 'Shoulder Width' },
-            ...(hasSleeves
-              ? [{ key: 'sleeve_length', label: 'Sleeve Length' }]
-              : []),
-            {
-              key: 'shirt_length',
-              label:
-                garmentType === 'frock_maxi' ? 'Frock Length' : 'Kameez Length',
-            },
-            ...(hasTrouser
-              ? [
-                  { key: 'trouser_length', label: 'Trouser Length' },
-                  { key: 'waist_bottom', label: 'Trouser Waist' },
-                ]
-              : []),
-          ];
+    // If custom measurements, verify all active dimensions are filled with valid numbers
+    const { upper, lower } = getActiveCustomFields();
+    const allFields = [
+      ...upper.map((f) => ({ ...f, tab: 'shirt' as const })),
+      ...lower.map((f) => ({ ...f, tab: 'trouser' as const })),
+    ];
 
-    for (const item of requiredDims) {
-      const val = parseFloat(measurements[item.key] || '');
-      if (isNaN(val) || val <= 0) {
+    for (const field of allFields) {
+      const fallbackVal =
+        unit === 'cm'
+          ? (parseFloat(field.defaultVal) * 2.54).toFixed(1)
+          : field.defaultVal;
+      const rawVal = measurements[field.id] ?? fallbackVal;
+      const num = parseFloat(rawVal);
+      if (rawVal.trim() === '' || isNaN(num) || num <= 0) {
+        setActiveTab(field.tab);
+        setActiveField(field.id);
         toast({
           title: 'Measurement Required',
-          description: `Please enter a valid numeric measurement for "${item.label}".`,
+          description: `Please enter a valid numeric measurement for "${field.name}".`,
           variant: 'destructive',
         });
         return false;
@@ -1231,39 +1282,23 @@ function NewOrderContent() {
         }
 
         // 1. Gender Synchronization:
+        const targetGender: 'female' | 'male' =
+          prod.gender === 'male' || prod.gender === 'female'
+            ? prod.gender
+            : gender;
         if (prod.gender === 'male' || prod.gender === 'female') {
           handleGenderChange(prod.gender);
         }
 
-        // 2. Garment Type Synchronization:
-        if (prod.garmentType) {
-          const validMenGarmentTypes = [
-            'full_suit',
-            'waistcoat',
-            'pant_coat',
-            'kurta_only',
-            'kurta',
-            'kameez_only',
-            'other',
-          ];
-          const validWomenGarmentTypes = [
-            'full_suit',
-            'kameez_only',
-            'frock_maxi',
-            'trouser_only',
-            'other',
-          ];
-          const allowedTypes =
-            prod.gender === 'male'
-              ? validMenGarmentTypes
-              : validWomenGarmentTypes;
-          if (allowedTypes.includes(prod.garmentType)) {
-            const mappedType =
-              prod.garmentType === 'kurta' ? 'kurta_only' : prod.garmentType;
-            setGarmentType(mappedType);
-            if (mappedType === 'pant_coat') {
-              setBottomType('trouser');
-            }
+        // 2. Garment Type Synchronization (map strictly to visible cards so selection is never lost):
+        const mappedType = normalizeGarmentTypeForGender(
+          prod.garmentType,
+          targetGender
+        );
+        if (mappedType) {
+          setGarmentType(mappedType);
+          if (mappedType === 'pant_coat') {
+            setBottomType('trouser');
           }
         }
 
@@ -1350,9 +1385,16 @@ function NewOrderContent() {
                 id: 'shirt_length',
                 name:
                   garmentType === 'waistcoat'
-                    ? 'Waist Coat Length'
+                    ? waistcoatStyle === 'sherwani'
+                      ? 'Sherwani Length'
+                      : 'Waist Coat Length'
                     : 'Kurta / Kameez Length',
-                defaultVal: garmentType === 'waistcoat' ? '28' : '42',
+                defaultVal:
+                  garmentType === 'waistcoat'
+                    ? waistcoatStyle === 'sherwani'
+                      ? '40'
+                      : '28'
+                    : '42',
               },
               { id: 'bust', name: 'Chest Width', defaultVal: '40' },
               { id: 'waist', name: 'Waist', defaultVal: '36' },
@@ -1627,7 +1669,9 @@ function NewOrderContent() {
           ? 'Pent Coat (3-Piece)'
           : 'Pent Coat (2-Piece)'
         : garmentType === 'waistcoat'
-          ? 'Waist Coat'
+          ? waistcoatStyle === 'sherwani'
+            ? 'Sherwani'
+            : 'Waistcoat'
           : "Men's Shalwar Kameez";
 
   // Pricing Calculation
@@ -1638,7 +1682,8 @@ function NewOrderContent() {
     gender,
     garmentType,
     customStitchingPrices,
-    pantCoatPieces
+    pantCoatPieces,
+    waistcoatStyle
   );
   const currentTierObj =
     currentTiers.find((t) => t.key === stitchingTier) || currentTiers[0];
@@ -1652,7 +1697,8 @@ function NewOrderContent() {
         garmentType,
         stitchingTier,
         customStitchingPrices,
-        pantCoatPieces
+        pantCoatPieces,
+        waistcoatStyle
       );
   const deliveryFee = 150;
   const frockAddons =
@@ -1686,11 +1732,68 @@ function NewOrderContent() {
           coatPocketExtra: 0,
           total: 0,
         };
-  const designAddonTotal = frockAddons.total + pantCoatAddons.total;
+  const waistcoatSherwaniAddons =
+    gender === 'male' && garmentType === 'waistcoat'
+      ? calculateWaistcoatSherwaniAddonFee({
+          waistcoatStyle,
+          collarStyle,
+          sherwaniStyle,
+          stitchMode,
+        })
+      : {
+          collarExtra: 0,
+          sherwaniStyleExtra: 0,
+          total: 0,
+        };
+  const womenOnlyShirtAddons =
+    gender === 'female' && garmentType === 'kameez_only'
+      ? calculateWomenOnlyShirtAddonFee({
+          sleeveType: shirtSleeveType,
+          sleeveStyle:
+            womenSleeveType === 'sleeveless' ? 'Sleeveless' : womenSleeveLength,
+          frontOpening: shirtFrontOpening,
+          stitchMode,
+        })
+      : {
+          sleeveTypeExtra: 0,
+          frontOpeningExtra: 0,
+          total: 0,
+        };
+  const womenSuitAddons =
+    gender === 'female' &&
+    garmentType !== 'frock_maxi' &&
+    garmentType !== 'kameez_only'
+      ? calculateWomenSuitAddonFee({
+          cuffStyle,
+          sleeveStyle:
+            womenSleeveType === 'sleeveless' ? 'Sleeveless' : womenSleeveLength,
+          trouserStyle,
+          hasTrouser,
+          stitchMode,
+        })
+      : {
+          sleeveDesignExtra: 0,
+          bottomExtra: 0,
+          total: 0,
+        };
+  const designAddonTotal =
+    frockAddons.total +
+    pantCoatAddons.total +
+    waistcoatSherwaniAddons.total +
+    womenOnlyShirtAddons.total +
+    womenSuitAddons.total;
   const designAddonLabel =
     garmentType === 'pant_coat'
       ? 'Pant Coat Design Add-Ons'
-      : 'Frock Design Add-Ons';
+      : garmentType === 'waistcoat'
+        ? waistcoatStyle === 'sherwani'
+          ? 'Sherwani Design Add-Ons'
+          : 'Waistcoat Design Add-Ons'
+        : garmentType === 'frock_maxi'
+          ? 'Frock Design Add-Ons'
+          : garmentType === 'kameez_only'
+            ? 'Shirt Design Add-Ons'
+            : 'Suit Design Add-Ons';
   const grandTotal =
     suitFabricPrice + stitchingFee + designAddonTotal + deliveryFee;
 
@@ -1833,13 +1936,29 @@ function NewOrderContent() {
 
       const garmentsList = gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS;
       const matchedGarment = garmentsList.find((g) => g.key === garmentType);
-      const prismaGarmentType =
+      const validPrismaTypes = new Set([
+        'kameez',
+        'trouser',
+        'dupatta',
+        'kurta',
+        'shalwar',
+        'full_suit',
+        'kameez_only',
+        'trouser_only',
+        'other',
+      ]);
+      const rawPrismaGarmentType =
         matchedGarment?.prismaGarmentType ||
-        (garmentType === 'waistcoat' ||
-        garmentType === 'pant_coat' ||
-        garmentType === 'frock_maxi'
-          ? 'other'
-          : garmentType);
+        (garmentType === 'kurta_only'
+          ? 'kurta'
+          : garmentType === 'waistcoat' ||
+              garmentType === 'pant_coat' ||
+              garmentType === 'frock_maxi'
+            ? 'other'
+            : garmentType);
+      const prismaGarmentType = validPrismaTypes.has(rawPrismaGarmentType)
+        ? rawPrismaGarmentType
+        : 'other';
 
       const payload: Record<string, any> = {
         gender,
@@ -1893,19 +2012,14 @@ function NewOrderContent() {
             collarStyle: 'Same as Product Image',
             sleeveStyle: 'Same as Product Image',
             trouserStyle: hasTrouser ? 'Same as Product Image' : undefined,
-            pocketStyle: isMensShalwarKameez
-              ? [
-                  mensChestPocket,
-                  mensSidePocket,
-                  hasTrouser ? mensBottomPocket : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              : undefined,
-            chestPocket: isMensShalwarKameez ? mensChestPocket : undefined,
-            sidePocket: isMensShalwarKameez ? mensSidePocket : undefined,
-            shalwarPocket:
-              isMensShalwarKameez && hasTrouser ? mensBottomPocket : undefined,
+            pantCoatPieces:
+              garmentType === 'pant_coat' ? pantCoatPieces : undefined,
+            waistcoatStyle:
+              garmentType === 'waistcoat' ? waistcoatStyle : undefined,
+            sherwaniStyle:
+              garmentType === 'waistcoat' && waistcoatStyle === 'sherwani'
+                ? sherwaniStyle
+                : undefined,
             fitType: 'Same as Product Image',
             specialInstructions,
             referenceImages:
@@ -1919,14 +2033,17 @@ function NewOrderContent() {
               garmentType === 'frock_maxi'
                 ? neckStyle
                 : garmentType === 'waistcoat'
-                  ? collarStyle
+                  ? waistcoatStyle === 'sherwani'
+                    ? undefined
+                    : collarStyle
                   : garmentType === 'pant_coat'
                     ? pantCoatLapel
                     : gender === 'female'
                       ? collarStyle
                       : undefined,
             collarStyle:
-              garmentType === 'frock_maxi'
+              garmentType === 'frock_maxi' ||
+              (garmentType === 'waistcoat' && waistcoatStyle === 'sherwani')
                 ? undefined
                 : garmentType === 'pant_coat'
                   ? pantCoatLapel
@@ -1938,11 +2055,17 @@ function NewOrderContent() {
                   ? undefined
                   : gender === 'female'
                     ? womenSleeveType === 'with_sleeves'
-                      ? cuffStyle
+                      ? garmentType === 'kameez_only'
+                        ? shirtSleeveType
+                        : cuffStyle
                       : undefined
                     : hasSleeves
                       ? cuffStyle
                       : undefined,
+            frontOpening:
+              gender === 'female' && garmentType === 'kameez_only'
+                ? shirtFrontOpening || undefined
+                : undefined,
             pocketStyle:
               garmentType === 'pant_coat'
                 ? pantCoatPocket
@@ -2003,6 +2126,12 @@ function NewOrderContent() {
                   : undefined,
             pantCoatPieces:
               garmentType === 'pant_coat' ? pantCoatPieces : undefined,
+            waistcoatStyle:
+              garmentType === 'waistcoat' ? waistcoatStyle : undefined,
+            sherwaniStyle:
+              garmentType === 'waistcoat' && waistcoatStyle === 'sherwani'
+                ? sherwaniStyle
+                : undefined,
             pantCoatStyle:
               garmentType === 'pant_coat' ? pantCoatStyle : undefined,
             pantCoatLapel:
@@ -2810,14 +2939,102 @@ function NewOrderContent() {
                       ? pantCoatPieces === '3_piece'
                         ? 'Pent Coat (3-Piece)'
                         : 'Pent Coat (2-Piece)'
-                      : (gender === 'male'
-                          ? MENS_GARMENTS
-                          : FEMALE_GARMENTS
-                        ).find((g) => g.key === garmentType)?.label ||
-                        'Custom Garment'}
+                      : garmentType === 'waistcoat'
+                        ? waistcoatStyle === 'sherwani'
+                          ? 'Sherwani'
+                          : 'Waistcoat'
+                        : (gender === 'male'
+                            ? MENS_GARMENTS
+                            : FEMALE_GARMENTS
+                          ).find((g) => g.key === garmentType)?.label ||
+                          'Custom Garment'}
                   </span>
                 </div>
               </div>
+
+              {gender === 'male' && garmentType === 'waistcoat' && (
+                <div className="space-y-2.5 bg-gray-50/70 border border-gray-100 rounded-2xl p-3.5 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="text-xs font-extrabold text-gray-900">
+                      Select Garment Style
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#7E153A]">
+                      {waistcoatStyle === 'sherwani'
+                        ? 'Traditional Formal Sherwani'
+                        : 'Classic Formal Sadri / Waistcoat'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        {
+                          key: 'waistcoat' as const,
+                          title: 'Waistcoat',
+                          desc: 'Classic formal sadri',
+                          minPrice: WAISTCOAT_STYLE_TIERS.waistcoat.basic,
+                        },
+                        {
+                          key: 'sherwani' as const,
+                          title: 'Sherwani',
+                          desc: 'Formal tailored sherwani',
+                          minPrice: WAISTCOAT_STYLE_TIERS.sherwani.basic,
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = waistcoatStyle === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => {
+                            setWaistcoatStyle(opt.key);
+                            if (opt.key === 'sherwani') {
+                              setWaistcoatSleeveType('full_sleeves');
+                              if (
+                                !WAISTCOAT_SLEEVES.some(
+                                  (s) => s.name === cuffStyle
+                                )
+                              ) {
+                                setCuffStyle('Plain Sleeve');
+                              }
+                            } else {
+                              setWaistcoatSleeveType('sleeveless');
+                            }
+                          }}
+                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                            active
+                              ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
+                              : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p
+                              className={`text-xs font-extrabold ${
+                                active ? 'text-[#7E153A]' : 'text-gray-900'
+                              }`}
+                            >
+                              {opt.title}
+                            </p>
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              {opt.desc} · From PKR{' '}
+                              {opt.minPrice.toLocaleString()}
+                            </p>
+                          </div>
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                              active
+                                ? 'border-[#7E153A] bg-[#7E153A] text-white'
+                                : 'border-gray-300 bg-white'
+                            }`}
+                          >
+                            {active && <Check size={11} strokeWidth={3} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {gender === 'male' && garmentType === 'pant_coat' && (
                 <div className="space-y-2.5 bg-gray-50/70 border border-gray-100 rounded-2xl p-3.5 sm:p-4">
@@ -3132,11 +3349,15 @@ function NewOrderContent() {
                       ? pantCoatPieces === '3_piece'
                         ? 'Pent Coat (3-Piece)'
                         : 'Pent Coat (2-Piece)'
-                      : (gender === 'male'
-                          ? MENS_GARMENTS
-                          : FEMALE_GARMENTS
-                        ).find((g) => g.key === garmentType)?.label ||
-                        'Custom Garment'}
+                      : garmentType === 'waistcoat'
+                        ? waistcoatStyle === 'sherwani'
+                          ? 'Sherwani'
+                          : 'Waistcoat'
+                        : (gender === 'male'
+                            ? MENS_GARMENTS
+                            : FEMALE_GARMENTS
+                          ).find((g) => g.key === garmentType)?.label ||
+                          'Custom Garment'}
                   </span>
                 </div>
               </div>
@@ -3779,73 +4000,173 @@ function NewOrderContent() {
                       </div>
                     </div>
                   ) : garmentType === 'waistcoat' ? (
-                    /* ── MEN'S WAISTCOAT CUSTOMIZATION STUDIO ── */
+                    /* ── MEN'S WAISTCOAT / SHERWANI CUSTOMIZATION STUDIO ── */
                     <div className="space-y-6 pt-5 border-t border-gray-100">
                       <div>
                         <div className="flex items-center gap-2 text-xs font-bold text-gray-900">
-                          <span>Men’s Waistcoat Design Selection</span>
+                          <span>
+                            Men’s{' '}
+                            {waistcoatStyle === 'sherwani'
+                              ? 'Sherwani'
+                              : 'Waistcoat'}{' '}
+                            Design Selection
+                          </span>
                         </div>
                         <p className="text-[11px] text-gray-400 mt-0.5">
-                          Customize your waistcoat collar/neck design and sleeve
-                          options.
+                          {waistcoatStyle === 'sherwani'
+                            ? 'Choose your sherwani style and sleeve options.'
+                            : 'Customize your waistcoat collar style and sleeve options.'}
                         </p>
                       </div>
 
-                      {/* 1. Collar / Neck Design */}
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
-                            <span>1. Collar / Neck Design</span>
-                            <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                      {waistcoatStyle === 'sherwani' ? (
+                        /* ── 1. Sherwani / Long Coat Style ── */
+                        <div className="space-y-2.5 pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+                              <span>1. Sherwani Style</span>
+                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 1,000
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-bold text-[#7E153A]">
+                              {sherwaniStyle}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-gray-400">
+                            Choose the style of your sherwani / long coat.
+                          </p>
+
+                          <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+                            {SHERWANI_STYLES.map((item) => {
+                              const isSelected = sherwaniStyle === item.name;
+                              const extra = item.extraPrice ?? 0;
+                              return (
+                                <div
+                                  key={item.name}
+                                  onClick={() => setSherwaniStyle(item.name)}
+                                  className={`rounded-2xl border-2 overflow-hidden text-center cursor-pointer transition-all flex flex-col group ${
+                                    isSelected
+                                      ? 'border-[#7E153A] bg-[#FFF8FA] shadow-sm ring-1 ring-[#7E153A]/30'
+                                      : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
+                                  }`}
+                                >
+                                  <div className="w-full aspect-[1.22/1] overflow-hidden relative bg-[#efe9e2]">
+                                    <img
+                                      src={item.image}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                    {isSelected && (
+                                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                        <Check size={11} strokeWidth={3.5} />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1.5 min-h-[62px]">
+                                    <p
+                                      className={`text-xs font-bold leading-tight ${
+                                        isSelected
+                                          ? 'text-[#7E153A]'
+                                          : 'text-gray-900'
+                                      }`}
+                                    >
+                                      {item.name}
+                                    </p>
+                                    <span
+                                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                        isSelected && extra === 0
+                                          ? 'bg-[#7E153A] text-white'
+                                          : extra === 0
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : 'bg-red-50 text-[#7E153A]'
+                                      }`}
+                                    >
+                                      {extra === 0
+                                        ? 'Included'
+                                        : `+ Rs. ${extra.toLocaleString()}`}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        /* ── 1. Waistcoat Collar Style ── */
+                        <div className="space-y-2.5 pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+                              <span>1. Collar Style</span>
+                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 500
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-bold text-[#7E153A]">
                               {collarStyle}
                             </span>
                           </div>
-                        </div>
-                        <p className="text-[11px] text-gray-400">
-                          Choose your preferred front collar or neckline cut.
-                        </p>
+                          <p className="text-[11px] text-gray-400">
+                            Choose your preferred collar style for your
+                            waistcoat.
+                          </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
-                          {WAISTCOAT_COLLARS.map((item) => {
-                            const isSelected = collarStyle === item.name;
-                            return (
-                              <div
-                                key={item.name}
-                                onClick={() => setCollarStyle(item.name)}
-                                className={`rounded-2xl border-2 overflow-hidden text-center cursor-pointer transition-all flex flex-col group ${
-                                  isSelected
-                                    ? 'border-[#7E153A] bg-[#7E153A]/5 shadow-sm ring-1 ring-[#7E153A]/30'
-                                    : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
-                                }`}
-                              >
-                                <div className="w-full aspect-[4/3] sm:aspect-[1.15/1] overflow-hidden relative bg-[#ded7d3]">
-                                  <img
-                                    src={item.image}
-                                    alt={item.name}
-                                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                                  />
-                                  {isSelected && (
-                                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
-                                      <Check size={11} strokeWidth={3.5} />
-                                    </div>
-                                  )}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
+                            {WAISTCOAT_COLLARS.map((item) => {
+                              const isSelected = collarStyle === item.name;
+                              const extra = item.extraPrice ?? 0;
+                              return (
+                                <div
+                                  key={item.name}
+                                  onClick={() => setCollarStyle(item.name)}
+                                  className={`rounded-2xl border-2 overflow-hidden text-center cursor-pointer transition-all flex flex-col group ${
+                                    isSelected
+                                      ? 'border-[#7E153A] bg-[#FFF8FA] shadow-sm ring-1 ring-[#7E153A]/30'
+                                      : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
+                                  }`}
+                                >
+                                  <div className="w-full aspect-[1/1] sm:aspect-[1/1.05] overflow-hidden relative bg-[#e6dfd7]">
+                                    <img
+                                      src={item.image}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                    {isSelected && (
+                                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                        <Check size={11} strokeWidth={3.5} />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="py-2.5 px-2.5 bg-white flex flex-col items-center justify-center gap-1.5 min-h-[62px]">
+                                    <p
+                                      className={`text-xs font-bold leading-tight ${
+                                        isSelected
+                                          ? 'text-[#7E153A]'
+                                          : 'text-gray-900'
+                                      }`}
+                                    >
+                                      {item.name}
+                                    </p>
+                                    <span
+                                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                        isSelected && extra === 0
+                                          ? 'bg-[#7E153A] text-white'
+                                          : extra === 0
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : 'bg-red-50 text-[#7E153A]'
+                                      }`}
+                                    >
+                                      {extra === 0
+                                        ? 'Included'
+                                        : `+ Rs. ${extra.toLocaleString()}`}
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="py-2.5 px-3 bg-white flex items-center justify-center min-h-[44px]">
-                                  <p
-                                    className={`text-xs font-bold leading-tight ${
-                                      isSelected
-                                        ? 'text-[#7E153A]'
-                                        : 'text-gray-800'
-                                    }`}
-                                  >
-                                    {item.name}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {/* 2. Sleeve Option (Sleeveless vs Full Sleeves) */}
                       <div className="space-y-3 pt-4 border-t border-gray-100">
@@ -3860,8 +4181,11 @@ function NewOrderContent() {
                               </span>
                             </div>
                             <p className="text-[11px] text-gray-400">
-                              Choose whether your waistcoat is traditional
-                              sleeveless or has full sleeves.
+                              Choose whether your{' '}
+                              {waistcoatStyle === 'sherwani'
+                                ? 'sherwani'
+                                : 'waistcoat'}{' '}
+                              is sleeveless or has full sleeves.
                             </p>
                           </div>
 
@@ -4620,51 +4944,116 @@ function NewOrderContent() {
                         </div>
                       )}
 
-                      {/* 3. Cuff / Sleeve Design Row (Only for garments with sleeves) */}
-                      {hasSleeves && (
-                        <div className="space-y-2 border-t border-gray-100 pt-4">
-                          <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
-                            <span>
-                              {gender === 'female'
-                                ? 'Female Kurta Sleeves'
-                                : 'Cuff Design'}
-                            </span>
+                      {/* 3a. Front Opening Style (Women Only Shirt only) */}
+                      {gender === 'female' && garmentType === 'kameez_only' && (
+                        <div className="space-y-2.5 border-t border-gray-100 pt-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+                              <span>Front Opening Style</span>
+                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 300 – 500 · Optional
+                              </span>
+                            </div>
+                            {shirtFrontOpening && (
+                              <button
+                                type="button"
+                                onClick={() => setShirtFrontOpening('')}
+                                className="text-[11px] font-semibold text-gray-500 hover:text-[#7E153A] underline cursor-pointer"
+                              >
+                                Clear (Standard Front)
+                              </button>
+                            )}
                           </div>
                           <p className="text-[11px] text-gray-400">
-                            {gender === 'female'
-                              ? 'Choose the sleeve style for your kurta / kameez.'
-                              : 'Choose the cuff style for your sleeves.'}
+                            Choose your preferred front opening design, or leave
+                            unselected for a standard closed front.
                           </p>
 
-                          {/* Cards Grid */}
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
-                            {(() => {
-                              const activeCuffs =
-                                gender === 'female' ? WOMEN_CUFFS : MEN_CUFFS;
-                              return activeCuffs.map((item, idx) => {
+                            {WOMEN_SHIRT_FRONT_OPENINGS.map((item) => {
+                              const isSelected =
+                                shirtFrontOpening === item.name;
+                              const extra = item.extraPrice ?? 0;
+                              return (
+                                <div
+                                  key={item.name}
+                                  onClick={() =>
+                                    setShirtFrontOpening(
+                                      isSelected ? '' : item.name
+                                    )
+                                  }
+                                  className={`group rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col p-0 ${
+                                    isSelected
+                                      ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/20 shadow-sm'
+                                      : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
+                                  }`}
+                                >
+                                  <div className="w-full aspect-[2/1] sm:aspect-[1.95/1] bg-[#f2e5dd] overflow-hidden relative flex items-center justify-center">
+                                    <img
+                                      src={item.image}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                    {isSelected && (
+                                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                        <Check size={11} strokeWidth={3.5} />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="py-2.5 px-3 text-left bg-white space-y-1.5">
+                                    <p
+                                      className={`text-xs sm:text-sm font-bold leading-tight ${
+                                        isSelected
+                                          ? 'text-[#7E153A]'
+                                          : 'text-gray-900'
+                                      }`}
+                                    >
+                                      {item.name}
+                                    </p>
+                                    <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#7E153A]">
+                                      + Rs. {extra.toLocaleString()}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 3b. Sleeve Type (Women Only Shirt) vs Cuff / Sleeve Design Row */}
+                      {hasSleeves &&
+                        (gender === 'female' &&
+                        garmentType === 'kameez_only' ? (
+                          <div className="space-y-2 border-t border-gray-100 pt-4">
+                            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+                              <span>Sleeve Type</span>
+                              <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                + Rs. 0 – 500
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-400">
+                              Choose your sleeve type for the selected style.
+                            </p>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+                              {WOMEN_SHIRT_SLEEVE_TYPES.map((item) => {
                                 const isSelected =
-                                  cuffStyle === item.name ||
-                                  (!activeCuffs.some(
-                                    (c) => c.name === cuffStyle
-                                  ) &&
-                                    idx === 0);
+                                  shirtSleeveType === item.name;
+                                const extra = item.extraPrice ?? 0;
                                 return (
                                   <div
                                     key={item.name}
-                                    onClick={() => setCuffStyle(item.name)}
+                                    onClick={() =>
+                                      setShirtSleeveType(item.name)
+                                    }
                                     className={`group rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col p-0 ${
                                       isSelected
-                                        ? 'border-[#7E153A] bg-red-50/20 ring-2 ring-[#7E153A]/20 shadow-sm'
+                                        ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/20 shadow-sm'
                                         : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
                                     }`}
                                   >
-                                    <div
-                                      className={`w-full overflow-hidden relative flex items-center justify-center ${
-                                        gender === 'female'
-                                          ? 'aspect-[2.2/1] sm:aspect-[2.1/1] bg-[#d2bfad]'
-                                          : 'aspect-[2/1] sm:aspect-[1.86/1] bg-[#c4b4a6]'
-                                      }`}
-                                    >
+                                    <div className="w-full aspect-[2/1] sm:aspect-[1.95/1] bg-[#f2e5dd] overflow-hidden relative flex items-center justify-center">
                                       <img
                                         src={item.image}
                                         alt={item.name}
@@ -4676,7 +5065,7 @@ function NewOrderContent() {
                                         </div>
                                       )}
                                     </div>
-                                    <div className="py-2.5 px-3 text-left bg-white">
+                                    <div className="py-2.5 px-3 text-left bg-white space-y-1.5">
                                       <p
                                         className={`text-xs sm:text-sm font-bold leading-tight ${
                                           isSelected
@@ -4686,14 +5075,122 @@ function NewOrderContent() {
                                       >
                                         {item.name}
                                       </p>
+                                      <span
+                                        className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                          isSelected && extra === 0
+                                            ? 'bg-[#7E153A] text-white'
+                                            : extra === 0
+                                              ? 'bg-emerald-50 text-emerald-700'
+                                              : 'bg-red-50 text-[#7E153A]'
+                                        }`}
+                                      >
+                                        {extra === 0
+                                          ? 'Included'
+                                          : `+ Rs. ${extra.toLocaleString()}`}
+                                      </span>
                                     </div>
                                   </div>
                                 );
-                              });
-                            })()}
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        ) : (
+                          <div className="space-y-2 border-t border-gray-100 pt-4">
+                            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+                              <span>
+                                {gender === 'female'
+                                  ? 'Female Kurta Sleeves'
+                                  : 'Cuff Design'}
+                              </span>
+                              {gender === 'female' && (
+                                <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                  + Rs. 0 – 150
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-gray-400">
+                              {gender === 'female'
+                                ? 'Choose the sleeve style for your kurta / kameez.'
+                                : 'Choose the cuff style for your sleeves.'}
+                            </p>
+
+                            {/* Cards Grid */}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+                              {(() => {
+                                const activeCuffs =
+                                  gender === 'female' ? WOMEN_CUFFS : MEN_CUFFS;
+                                return activeCuffs.map((item, idx) => {
+                                  const isSelected =
+                                    cuffStyle === item.name ||
+                                    (!activeCuffs.some(
+                                      (c) => c.name === cuffStyle
+                                    ) &&
+                                      idx === 0);
+                                  const extra = item.extraPrice ?? 0;
+                                  return (
+                                    <div
+                                      key={item.name}
+                                      onClick={() => setCuffStyle(item.name)}
+                                      className={`group rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col p-0 ${
+                                        isSelected
+                                          ? 'border-[#7E153A] bg-red-50/20 ring-2 ring-[#7E153A]/20 shadow-sm'
+                                          : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
+                                      }`}
+                                    >
+                                      <div
+                                        className={`w-full overflow-hidden relative flex items-center justify-center ${
+                                          gender === 'female'
+                                            ? 'aspect-[2.2/1] sm:aspect-[2.1/1] bg-[#d2bfad]'
+                                            : 'aspect-[2/1] sm:aspect-[1.86/1] bg-[#c4b4a6]'
+                                        }`}
+                                      >
+                                        <img
+                                          src={item.image}
+                                          alt={item.name}
+                                          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                        />
+                                        {isSelected && (
+                                          <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                            <Check
+                                              size={11}
+                                              strokeWidth={3.5}
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="py-2.5 px-3 text-left bg-white space-y-1.5">
+                                        <p
+                                          className={`text-xs sm:text-sm font-bold leading-tight ${
+                                            isSelected
+                                              ? 'text-[#7E153A]'
+                                              : 'text-gray-900'
+                                          }`}
+                                        >
+                                          {item.name}
+                                        </p>
+                                        {gender === 'female' && (
+                                          <span
+                                            className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                              isSelected && extra === 0
+                                                ? 'bg-[#7E153A] text-white'
+                                                : extra === 0
+                                                  ? 'bg-emerald-50 text-emerald-700'
+                                                  : 'bg-red-50 text-[#7E153A]'
+                                            }`}
+                                          >
+                                            {extra === 0
+                                              ? 'Included'
+                                              : `+ Rs. ${extra.toLocaleString()}`}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                });
+                              })()}
+                            </div>
+                          </div>
+                        ))}
 
                       {/* 3. Trouser / Shalwar Design Row (Only for garments with trousers) */}
                       {hasTrouser && (
@@ -4706,6 +5203,13 @@ function NewOrderContent() {
                                     ? 'Shalwar Designs'
                                     : 'Trouser Designs'}
                                 </span>
+                                {gender === 'female' && (
+                                  <span className="text-[10px] text-[#7E153A] font-semibold bg-red-50 px-2 py-0.5 rounded-full border border-red-100">
+                                    {bottomType === 'shalwar'
+                                      ? '+ Rs. 0 – 300'
+                                      : '+ Rs. 0 – 150'}
+                                  </span>
+                                )}
                               </div>
                               <p className="text-[11px] text-gray-400">
                                 {bottomType === 'shalwar'
@@ -4775,6 +5279,7 @@ function NewOrderContent() {
                                     (t) => t.name === trouserStyle
                                   ) &&
                                     idx === 0);
+                                const extra = item.extraPrice ?? 0;
                                 return (
                                   <div
                                     key={item.name}
@@ -4803,7 +5308,7 @@ function NewOrderContent() {
                                         </div>
                                       )}
                                     </div>
-                                    <div className="py-2.5 px-3 text-left bg-white">
+                                    <div className="py-2.5 px-3 text-left bg-white space-y-1.5">
                                       <p
                                         className={`text-xs sm:text-sm font-bold leading-tight ${
                                           isSelected
@@ -4813,6 +5318,21 @@ function NewOrderContent() {
                                       >
                                         {item.name}
                                       </p>
+                                      {gender === 'female' && (
+                                        <span
+                                          className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                            isSelected && extra === 0
+                                              ? 'bg-[#7E153A] text-white'
+                                              : extra === 0
+                                                ? 'bg-emerald-50 text-emerald-700'
+                                                : 'bg-red-50 text-[#7E153A]'
+                                          }`}
+                                        >
+                                          {extra === 0
+                                            ? 'Included'
+                                            : `+ Rs. ${extra.toLocaleString()}`}
+                                        </span>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -4821,6 +5341,9 @@ function NewOrderContent() {
                           </div>
                         </div>
                       )}
+
+                      {/* Men's Shalwar Kameez Pocket Preferences */}
+                      {renderMensPocketPreferences()}
                     </div>
                   )}
 
@@ -4979,11 +5502,15 @@ function NewOrderContent() {
                           ? pantCoatPieces === '3_piece'
                             ? 'Pent Coat (3-Piece)'
                             : 'Pent Coat (2-Piece)'
-                          : (gender === 'male'
-                              ? MENS_GARMENTS
-                              : FEMALE_GARMENTS
-                            ).find((g) => g.key === garmentType)?.label ||
-                            'Custom Suit'}
+                          : garmentType === 'waistcoat'
+                            ? waistcoatStyle === 'sherwani'
+                              ? 'Sherwani'
+                              : 'Waistcoat'
+                            : (gender === 'male'
+                                ? MENS_GARMENTS
+                                : FEMALE_GARMENTS
+                              ).find((g) => g.key === garmentType)?.label ||
+                              'Custom Suit'}
                       </span>
                     </div>
                   </div>
@@ -5175,28 +5702,77 @@ function NewOrderContent() {
                     </>
                   ) : garmentType === 'waistcoat' ? (
                     <>
-                      {/* Collar / Neck Design */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#ded7d3] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          <img
-                            src={
-                              WAISTCOAT_COLLARS.find(
-                                (c) => c.name === collarStyle
-                              )?.image || WAISTCOAT_COLLARS[0].image
-                            }
-                            alt="Collar / Neck"
-                            className="w-full h-full object-cover object-center"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Collar / Neck Design
+                      {waistcoatStyle === 'sherwani' ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-12 h-8 rounded-lg bg-[#efe9e2] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                              <img
+                                src={
+                                  SHERWANI_STYLES.find(
+                                    (s) => s.name === sherwaniStyle
+                                  )?.image || SHERWANI_STYLES[0].image
+                                }
+                                alt="Sherwani Style"
+                                className="w-full h-full object-cover object-top"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[10px] text-gray-400 block leading-tight">
+                                Sherwani Style
+                              </span>
+                              <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                {sherwaniStyle}
+                              </span>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                              waistcoatSherwaniAddons.sherwaniStyleExtra === 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-red-50 text-[#7E153A]'
+                            }`}
+                          >
+                            {waistcoatSherwaniAddons.sherwaniStyleExtra === 0
+                              ? 'Included'
+                              : `+ Rs. ${waistcoatSherwaniAddons.sherwaniStyleExtra.toLocaleString()}`}
                           </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {collarStyle}
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-12 h-8 rounded-lg bg-[#e6dfd7] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                              <img
+                                src={
+                                  WAISTCOAT_COLLARS.find(
+                                    (c) => c.name === collarStyle
+                                  )?.image || WAISTCOAT_COLLARS[0].image
+                                }
+                                alt="Collar Style"
+                                className="w-full h-full object-cover object-top"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[10px] text-gray-400 block leading-tight">
+                                Collar Style
+                              </span>
+                              <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                {collarStyle}
+                              </span>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                              waistcoatSherwaniAddons.collarExtra === 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-red-50 text-[#7E153A]'
+                            }`}
+                          >
+                            {waistcoatSherwaniAddons.collarExtra === 0
+                              ? 'Included'
+                              : `+ Rs. ${waistcoatSherwaniAddons.collarExtra.toLocaleString()}`}
                           </span>
                         </div>
-                      </div>
+                      )}
 
                       {/* Sleeve Style */}
                       <div className="flex items-center gap-2.5">
@@ -5499,31 +6075,127 @@ function NewOrderContent() {
                             </div>
                           </div>
 
-                          {hasSleeves && (
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-12 h-8 rounded-lg bg-[#d2bfad] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                                <img
-                                  src={
-                                    (
-                                      WOMEN_CUFFS.find(
-                                        (c) => c.name === cuffStyle
-                                      ) || WOMEN_CUFFS[0]
-                                    ).image
-                                  }
-                                  alt={cuffStyle}
-                                  className="w-full h-full object-cover object-center"
-                                />
+                          {garmentType === 'kameez_only' && (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-12 h-8 rounded-lg bg-[#f2e5dd] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                                  {shirtFrontOpening ? (
+                                    <img
+                                      src={
+                                        WOMEN_SHIRT_FRONT_OPENINGS.find(
+                                          (o) => o.name === shirtFrontOpening
+                                        )?.image ||
+                                        WOMEN_SHIRT_FRONT_OPENINGS[0].image
+                                      }
+                                      alt={shirtFrontOpening}
+                                      className="w-full h-full object-cover object-center"
+                                    />
+                                  ) : (
+                                    <Scissors
+                                      size={14}
+                                      className="text-gray-400"
+                                    />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="text-[10px] text-gray-400 block leading-tight">
+                                    Front Opening
+                                  </span>
+                                  <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                    {shirtFrontOpening || 'Standard Front'}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <span className="text-[10px] text-gray-400 block leading-tight">
-                                  Sleeve Design
-                                </span>
-                                <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                                  {cuffStyle}
-                                </span>
-                              </div>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                  womenOnlyShirtAddons.frontOpeningExtra === 0
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-red-50 text-[#7E153A]'
+                                }`}
+                              >
+                                {womenOnlyShirtAddons.frontOpeningExtra === 0
+                                  ? 'Included'
+                                  : `+ Rs. ${womenOnlyShirtAddons.frontOpeningExtra.toLocaleString()}`}
+                              </span>
                             </div>
                           )}
+
+                          {hasSleeves &&
+                            (garmentType === 'kameez_only' ? (
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-12 h-8 rounded-lg bg-[#f2e5dd] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                                    <img
+                                      src={
+                                        (
+                                          WOMEN_SHIRT_SLEEVE_TYPES.find(
+                                            (s) => s.name === shirtSleeveType
+                                          ) || WOMEN_SHIRT_SLEEVE_TYPES[0]
+                                        ).image
+                                      }
+                                      alt={shirtSleeveType}
+                                      className="w-full h-full object-cover object-center"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-[10px] text-gray-400 block leading-tight">
+                                      Sleeve Type
+                                    </span>
+                                    <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                      {shirtSleeveType}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                    womenOnlyShirtAddons.sleeveTypeExtra === 0
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-red-50 text-[#7E153A]'
+                                  }`}
+                                >
+                                  {womenOnlyShirtAddons.sleeveTypeExtra === 0
+                                    ? 'Included'
+                                    : `+ Rs. ${womenOnlyShirtAddons.sleeveTypeExtra.toLocaleString()}`}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-12 h-8 rounded-lg bg-[#d2bfad] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                                    <img
+                                      src={
+                                        (
+                                          WOMEN_CUFFS.find(
+                                            (c) => c.name === cuffStyle
+                                          ) || WOMEN_CUFFS[0]
+                                        ).image
+                                      }
+                                      alt={cuffStyle}
+                                      className="w-full h-full object-cover object-center"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-[10px] text-gray-400 block leading-tight">
+                                      Sleeve Design
+                                    </span>
+                                    <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                      {cuffStyle}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                    womenSuitAddons.sleeveDesignExtra === 0
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-red-50 text-[#7E153A]'
+                                  }`}
+                                >
+                                  {womenSuitAddons.sleeveDesignExtra === 0
+                                    ? 'Included'
+                                    : `+ Rs. ${womenSuitAddons.sleeveDesignExtra.toLocaleString()}`}
+                                </span>
+                              </div>
+                            ))}
                         </>
                       ) : (
                         hasSleeves && (
@@ -5562,48 +6234,66 @@ function NewOrderContent() {
 
                       {/* Trouser Design */}
                       {hasTrouser && (
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden shrink-0 ${
-                              gender === 'male'
-                                ? 'w-12 h-8 bg-[#c4b4a6]'
-                                : 'w-12 h-8 bg-[#ded7d3]'
-                            }`}
-                          >
-                            <img
-                              src={
-                                (bottomType === 'shalwar'
-                                  ? gender === 'female'
-                                    ? WOMEN_SHALWARS
-                                    : MEN_SHALWARS
-                                  : gender === 'female'
-                                    ? WOMEN_TROUSERS
-                                    : MEN_TROUSERS
-                                ).find((t) => t.name === trouserStyle)?.image ||
-                                (bottomType === 'shalwar'
-                                  ? gender === 'female'
-                                    ? WOMEN_SHALWARS[0].image
-                                    : MEN_SHALWARS[0].image
-                                  : gender === 'female'
-                                    ? WOMEN_TROUSERS[0].image
-                                    : MEN_TROUSERS[0].image)
-                              }
-                              alt={
-                                bottomType === 'shalwar' ? 'Shalwar' : 'Trouser'
-                              }
-                              className="w-full h-full object-cover object-center"
-                            />
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={`rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden shrink-0 ${
+                                gender === 'male'
+                                  ? 'w-12 h-8 bg-[#c4b4a6]'
+                                  : 'w-12 h-8 bg-[#ded7d3]'
+                              }`}
+                            >
+                              <img
+                                src={
+                                  (bottomType === 'shalwar'
+                                    ? gender === 'female'
+                                      ? WOMEN_SHALWARS
+                                      : MEN_SHALWARS
+                                    : gender === 'female'
+                                      ? WOMEN_TROUSERS
+                                      : MEN_TROUSERS
+                                  ).find((t) => t.name === trouserStyle)
+                                    ?.image ||
+                                  (bottomType === 'shalwar'
+                                    ? gender === 'female'
+                                      ? WOMEN_SHALWARS[0].image
+                                      : MEN_SHALWARS[0].image
+                                    : gender === 'female'
+                                      ? WOMEN_TROUSERS[0].image
+                                      : MEN_TROUSERS[0].image)
+                                }
+                                alt={
+                                  bottomType === 'shalwar'
+                                    ? 'Shalwar'
+                                    : 'Trouser'
+                                }
+                                className="w-full h-full object-cover object-center"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-[10px] text-gray-400 block leading-tight">
+                                {bottomType === 'shalwar'
+                                  ? 'Shalwar Design'
+                                  : 'Trouser Design'}
+                              </span>
+                              <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                                {trouserStyle}
+                              </span>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <span className="text-[10px] text-gray-400 block leading-tight">
-                              {bottomType === 'shalwar'
-                                ? 'Shalwar Design'
-                                : 'Trouser Design'}
+                          {gender === 'female' && (
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                womenSuitAddons.bottomExtra === 0
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-red-50 text-[#7E153A]'
+                              }`}
+                            >
+                              {womenSuitAddons.bottomExtra === 0
+                                ? 'Included'
+                                : `+ Rs. ${womenSuitAddons.bottomExtra.toLocaleString()}`}
                             </span>
-                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                              {trouserStyle}
-                            </span>
-                          </div>
+                          )}
                         </div>
                       )}
                     </>
@@ -6282,7 +6972,9 @@ function NewOrderContent() {
                     >
                       {gender === 'male'
                         ? garmentType === 'waistcoat'
-                          ? 'Waist Coat Dimensions'
+                          ? waistcoatStyle === 'sherwani'
+                            ? 'Sherwani Dimensions'
+                            : 'Waist Coat Dimensions'
                           : garmentType === 'pant_coat'
                             ? 'Coat / Jacket Dimensions'
                             : 'Kurta / Kameez Dimensions'
@@ -6358,38 +7050,43 @@ function NewOrderContent() {
                     <div className="grid grid-cols-2 gap-x-3 sm:gap-x-8 gap-y-3.5 sm:gap-y-6 w-full">
                       {activeTab === 'shirt' && (
                         <>
-                          {getActiveCustomFields().upper.map((field) => (
-                            <div
-                              key={field.id}
-                              className="space-y-1 sm:space-y-1.5"
-                            >
-                              <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
-                                <span>
-                                  {field.name} (
-                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
-                                  <span className="text-[#7E153A]">*</span>
-                                </span>
-                              </label>
-                              <Input
-                                type="number"
-                                step="0.5"
-                                value={
-                                  measurements[field.id] ||
-                                  (unit === 'cm'
-                                    ? (
-                                        parseFloat(field.defaultVal) * 2.54
-                                      ).toFixed(1)
-                                    : field.defaultVal)
-                                }
-                                onFocus={() => setActiveField(field.id)}
-                                onChange={(e) =>
-                                  updateMeasurement(field.id, e.target.value)
-                                }
-                                className="h-10 sm:h-11 text-xs sm:text-sm bg-white font-mono font-bold px-3 sm:px-3.5 rounded-xl border border-gray-200 focus:border-[#7E153A] focus:ring-2 focus:ring-[#7E153A]/10 shadow-2xs transition-all w-full"
-                                required
-                              />
-                            </div>
-                          ))}
+                          {getActiveCustomFields().upper.map((field) => {
+                            const fallbackVal =
+                              unit === 'cm'
+                                ? (parseFloat(field.defaultVal) * 2.54).toFixed(
+                                    1
+                                  )
+                                : field.defaultVal;
+                            return (
+                              <div
+                                key={field.id}
+                                className="space-y-1 sm:space-y-1.5"
+                              >
+                                <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
+                                  <span>
+                                    {field.name} (
+                                    {unit === 'inches' ? 'in' : 'cm'}){' '}
+                                    <span className="text-[#7E153A]">*</span>
+                                  </span>
+                                </label>
+                                <Input
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder={fallbackVal}
+                                  value={measurements[field.id] ?? fallbackVal}
+                                  onFocus={() => setActiveField(field.id)}
+                                  onChange={(e) => {
+                                    const cleaned = e.target.value
+                                      .replace(/[^0-9.]/g, '')
+                                      .replace(/(\..*)\./g, '$1');
+                                    updateMeasurement(field.id, cleaned);
+                                  }}
+                                  className="h-10 sm:h-11 text-xs sm:text-sm bg-white font-mono font-bold px-3 sm:px-3.5 rounded-xl border border-gray-200 focus:border-[#7E153A] focus:ring-2 focus:ring-[#7E153A]/10 shadow-2xs transition-all w-full"
+                                  required
+                                />
+                              </div>
+                            );
+                          })}
                         </>
                       )}
 
@@ -6469,43 +7166,46 @@ function NewOrderContent() {
 
                       {hasTrouser && activeTab === 'trouser' && (
                         <>
-                          {getActiveCustomFields().lower.map((field) => (
-                            <div
-                              key={field.id}
-                              className="space-y-1 sm:space-y-1.5"
-                            >
-                              <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
-                                <span>
-                                  {field.name} (
-                                  {unit === 'inches' ? 'in' : 'cm'}){' '}
-                                  <span className="text-[#7E153A]">*</span>
-                                </span>
-                              </label>
-                              <Input
-                                type="number"
-                                step="0.5"
-                                value={
-                                  measurements[field.id] ||
-                                  (unit === 'cm'
-                                    ? (
-                                        parseFloat(field.defaultVal) * 2.54
-                                      ).toFixed(1)
-                                    : field.defaultVal)
-                                }
-                                onFocus={() => setActiveField(field.id)}
-                                onChange={(e) =>
-                                  updateMeasurement(field.id, e.target.value)
-                                }
-                                className="h-10 sm:h-11 text-xs sm:text-sm bg-white font-mono font-bold px-3 sm:px-3.5 rounded-xl border border-gray-200 focus:border-[#7E153A] focus:ring-2 focus:ring-[#7E153A]/10 shadow-2xs transition-all w-full"
-                                required
-                              />
-                            </div>
-                          ))}
+                          {getActiveCustomFields().lower.map((field) => {
+                            const fallbackVal =
+                              unit === 'cm'
+                                ? (parseFloat(field.defaultVal) * 2.54).toFixed(
+                                    1
+                                  )
+                                : field.defaultVal;
+                            return (
+                              <div
+                                key={field.id}
+                                className="space-y-1 sm:space-y-1.5"
+                              >
+                                <label className="text-xs font-bold text-gray-700 block leading-snug min-h-[32px] sm:h-auto flex items-end pb-1">
+                                  <span>
+                                    {field.name} (
+                                    {unit === 'inches' ? 'in' : 'cm'}){' '}
+                                    <span className="text-[#7E153A]">*</span>
+                                  </span>
+                                </label>
+                                <Input
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder={fallbackVal}
+                                  value={measurements[field.id] ?? fallbackVal}
+                                  onFocus={() => setActiveField(field.id)}
+                                  onChange={(e) => {
+                                    const cleaned = e.target.value
+                                      .replace(/[^0-9.]/g, '')
+                                      .replace(/(\..*)\./g, '$1');
+                                    updateMeasurement(field.id, cleaned);
+                                  }}
+                                  className="h-10 sm:h-11 text-xs sm:text-sm bg-white font-mono font-bold px-3 sm:px-3.5 rounded-xl border border-gray-200 focus:border-[#7E153A] focus:ring-2 focus:ring-[#7E153A]/10 shadow-2xs transition-all w-full"
+                                  required
+                                />
+                              </div>
+                            );
+                          })}
                         </>
                       )}
                     </div>
-
-                    {renderMensPocketPreferences()}
 
                     {/* Navigation Controls (Aligned with bottom line of Body Diagram) */}
                     <div className="flex items-center justify-between mt-auto pt-5 sm:pt-6 pb-2 gap-2">
@@ -6574,8 +7274,6 @@ function NewOrderContent() {
             {/* Navigation Controls (when Saved Fit Profile is selected) */}
             {selectedProfileId !== 'custom' && (
               <>
-                {renderMensPocketPreferences()}
-
                 <div className="flex items-center justify-between pt-4 border-t border-gray-100 gap-2">
                   <Button
                     variant="outline"
@@ -7007,14 +7705,6 @@ function NewOrderContent() {
                         Replicate exact collar, sleeves &amp; cut from reference
                         photo
                       </p>
-                      {gender === 'male' &&
-                        garmentType !== 'pant_coat' &&
-                        garmentType !== 'waistcoat' && (
-                          <p className="text-gray-600 text-[11px] font-medium pt-0.5">
-                            Pockets: {mensChestPocket} · {mensSidePocket}
-                            {hasTrouser ? ` · ${mensBottomPocket}` : ''}
-                          </p>
-                        )}
                       {stagedDesignPhotos.length > 0 && (
                         <div className="pt-1.5 space-y-1">
                           <span className="text-[10px] font-bold text-[#7E153A] block">
@@ -7043,7 +7733,9 @@ function NewOrderContent() {
                         {garmentType === 'pant_coat'
                           ? `${pantCoatPieces === '3_piece' ? '3-Piece' : '2-Piece'} · ${pantCoatStyle} · ${pantCoatLapel}`
                           : garmentType === 'waistcoat'
-                            ? collarStyle
+                            ? waistcoatStyle === 'sherwani'
+                              ? `Sherwani · ${sherwaniStyle}`
+                              : `Waistcoat · ${collarStyle}`
                             : gender === 'male'
                               ? collarStyle
                               : garmentType === 'frock_maxi'
@@ -7082,13 +7774,21 @@ function NewOrderContent() {
                                   .filter(Boolean)
                                   .join(' · ')
                               : [
+                                  garmentType === 'kameez_only' &&
+                                  shirtFrontOpening
+                                    ? shirtFrontOpening
+                                    : null,
                                   garmentType === 'frock_maxi'
                                     ? frockSleeveType === 'sleeveless'
                                       ? 'Sleeveless'
                                       : sleeveStyle
                                     : womenSleeveType === 'sleeveless'
                                       ? 'Sleeveless'
-                                      : `${womenSleeveLength} · ${cuffStyle}`,
+                                      : `${womenSleeveLength} · ${
+                                          garmentType === 'kameez_only'
+                                            ? shirtSleeveType
+                                            : cuffStyle
+                                        }`,
                                   garmentType === 'frock_maxi'
                                     ? frockStyle
                                     : null,

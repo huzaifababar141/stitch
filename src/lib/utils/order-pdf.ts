@@ -8,6 +8,7 @@ import {
   formatGarmentDisplay,
   formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
+  getOrderFabricFee,
 } from '@/lib/utils/order-display';
 
 function esc(value: unknown): string {
@@ -115,14 +116,15 @@ export function downloadOrderPdf(
           })
           .join('')}</div>`;
 
+  const fabricFee = getOrderFabricFee(order);
   const billingHtml = includeCustomerAndBilling
     ? `
       <div class="section">
         <div class="section-title">Pricing & Payment Summary</div>
         <table class="price-table">
           ${
-            isInHouse && Number(product.priceOriginal || 0) > 0
-              ? `<tr><td>In-House Suit Fabric</td><td class="num">PKR ${Number(product.priceOriginal).toLocaleString()}</td></tr>`
+            fabricFee > 0
+              ? `<tr><td>${isInHouse ? 'In-House Suit Fabric' : 'Suit Fabric / Retail'}</td><td class="num">PKR ${fabricFee.toLocaleString()}</td></tr>`
               : ''
           }
           <tr><td>Custom Stitching Fee</td><td class="num">PKR ${Number(order.stitchingFee || 0).toLocaleString()}</td></tr>
