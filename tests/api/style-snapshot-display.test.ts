@@ -2,6 +2,7 @@ import {
   formatProductSnapshotEntries,
   formatStyleSnapshotEntries,
   getOrderFabricFee,
+  resolveStyleOptionImage,
 } from '@/lib/utils/order-display';
 import {
   calculateStitchingFee,
@@ -75,13 +76,13 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
       gender: 'male',
       garmentSubtype: 'waistcoat',
       waistcoatStyle: 'sherwani',
-      sherwaniStyle: 'Designer Long Coat',
+      sherwaniStyle: 'Double Breast Coat',
       sleeveStyle: 'Plain Sleeve',
       fitType: 'Tailored Fit',
     });
     const map = toMap(entries);
     expect(map['Garment Style']).toBe('Sherwani');
-    expect(map['Sherwani Style']).toBe('Designer Long Coat');
+    expect(map['Sherwani Style']).toBe('Double Breast Coat');
     expect(map['Sleeves']).toBe('Plain Sleeve');
   });
 
@@ -117,28 +118,21 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
     expect(
       calculateWaistcoatSherwaniAddonFee({
         waistcoatStyle: 'sherwani',
-        sherwaniStyle: 'Buttoned Long Coat',
+        sherwaniStyle: 'Button Long Coat',
         stitchMode: 'custom',
       }).total
-    ).toBe(500);
+    ).toBe(750);
     expect(
       calculateWaistcoatSherwaniAddonFee({
         waistcoatStyle: 'sherwani',
-        sherwaniStyle: 'Embroidered Long Coat',
+        sherwaniStyle: 'Double Breast Coat',
         stitchMode: 'custom',
       }).total
-    ).toBe(700);
+    ).toBe(1500);
     expect(
       calculateWaistcoatSherwaniAddonFee({
         waistcoatStyle: 'sherwani',
-        sherwaniStyle: 'Designer Long Coat',
-        stitchMode: 'custom',
-      }).total
-    ).toBe(1000);
-    expect(
-      calculateWaistcoatSherwaniAddonFee({
-        waistcoatStyle: 'sherwani',
-        sherwaniStyle: 'Designer Long Coat',
+        sherwaniStyle: 'Double Breast Coat',
         stitchMode: 'same_as_image',
       }).total
     ).toBe(0);
@@ -478,5 +472,78 @@ describe('formatStyleSnapshotEntries across all garment categories', () => {
     expect(map['Pockets']).toBeUndefined();
     expect(map['Bottom / Trouser']).toBeUndefined();
     expect(map['Daman / Hem']).toBeUndefined();
+  });
+
+  it('resolves exact customization option images for Order PDF across all garment categories', () => {
+    expect(
+      resolveStyleOptionImage('Sherwani Style', 'Double Breast Coat', {
+        gender: 'male',
+        garmentSubtype: 'waistcoat',
+        waistcoatStyle: 'sherwani',
+      })
+    ).toBe('/images/tailor/m_sherwani_double_breast.jpg');
+
+    expect(
+      resolveStyleOptionImage('Collar / Neck', 'Sherwani Collar', {
+        gender: 'male',
+        garmentSubtype: 'waistcoat',
+      })
+    ).toBe('/images/tailor/m_waistcoat_collar_sherwani_v3.jpg');
+
+    expect(
+      resolveStyleOptionImage('Collar / Neck', 'Sherwani Collar', {
+        gender: 'male',
+        garmentSubtype: 'full_suit',
+      })
+    ).toBe('/images/tailor/m_collar_sherwani_v2.png');
+
+    expect(
+      resolveStyleOptionImage('Neck / Gala', 'Boat', {
+        gender: 'female',
+        garmentSubtype: 'frock_maxi',
+      })
+    ).toBe('/images/tailor/frock_neck_boat_v2.png');
+
+    expect(
+      resolveStyleOptionImage('Sleeve Design', 'Bell Sleeve', {
+        gender: 'female',
+        garmentSubtype: 'full_suit',
+      })
+    ).toBe('/images/tailor/w_cuff_bell_v2.png');
+
+    expect(
+      resolveStyleOptionImage('Front Opening', 'Full Front Button', {
+        gender: 'female',
+        garmentSubtype: 'kameez_only',
+      })
+    ).toBe('/images/tailor/w_shirt_front_full_button.jpg');
+
+    expect(
+      resolveStyleOptionImage('Lapel Style', 'Peak Lapel', {
+        gender: 'male',
+        garmentSubtype: 'pant_coat',
+      })
+    ).toBe('/images/tailor/m_suit_lapel_peak_v2.png');
+
+    expect(
+      resolveStyleOptionImage('Daman / Hem', 'Curved', {
+        gender: 'female',
+        garmentSubtype: 'full_suit',
+      })
+    ).toBe('/images/tailor/w_daman_curved.jpg');
+
+    expect(
+      resolveStyleOptionImage('Daman / Hem', 'Round', {
+        gender: 'male',
+        garmentSubtype: 'full_suit',
+      })
+    ).toBe('/images/tailor/m_daman_round.jpg');
+
+    expect(
+      resolveStyleOptionImage('Fit', 'Tailored Fit', {
+        gender: 'male',
+        garmentSubtype: 'full_suit',
+      })
+    ).toBeNull();
   });
 });

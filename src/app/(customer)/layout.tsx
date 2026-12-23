@@ -51,7 +51,7 @@ export default function CustomerLayout({
   // Close mobile drawer when route changes and scroll to top
   useEffect(() => {
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
   }, [pathname]);
 
   // Close mobile drawer on Escape and lock background scroll while open

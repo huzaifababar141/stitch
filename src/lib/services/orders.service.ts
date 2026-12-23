@@ -192,19 +192,24 @@ export async function createOrder(customerId: string, data: any) {
     );
   }
 
-  // 2. Resolve or Create Measurement Profile from user input
-  let measurement = null;
+  // 2. Resolve Saved Measurement Profile or Build Ephemeral Order Snapshot (never auto-save order custom measurements)
+  let measurementProfileId: string | null = null;
+  let measurementSnapshot: Record<string, unknown> | null = null;
   if (data.measurementProfileId) {
-    measurement = await prisma.measurementProfile.findFirst({
+    const savedProfile = await prisma.measurementProfile.findFirst({
       where: {
         id: data.measurementProfileId,
         userId: customerId,
         deletedAt: null,
       },
     });
+    if (savedProfile) {
+      measurementProfileId = savedProfile.id;
+      measurementSnapshot = savedProfile as unknown as Record<string, unknown>;
+    }
   }
 
-  if (!measurement && data.customMeasurements) {
+  if (!measurementSnapshot && data.customMeasurements) {
     const rawM = data.customMeasurements;
     const isCm = rawM.unit === 'cm';
     const parseIn = (...candidates: unknown[]): number | null => {
@@ -246,37 +251,33 @@ export async function createOrder(customerId: string, data: any) {
       (rawM.profileLabel && String(rawM.profileLabel).trim()) ||
       'Custom Fit Order';
 
-    measurement = await prisma.measurementProfile.create({
-      data: {
-        userId: customerId,
-        label: profileLabel,
-        isDefault: false,
-        notes: `${catTag} [Garment:${gType}]`,
-        chest: parseIn(rawM.bust, rawM.chest),
-        waist: parseIn(rawM.waist),
-        hips: parseIn(rawM.hip, rawM.hips),
-        shoulderWidth: parseIn(rawM.shoulder, rawM.shoulderWidth),
-        sleeveLength: parseIn(rawM.sleeve_length, rawM.sleeveLength),
-        kameezLength: parseIn(rawM.shirt_length, rawM.kameezLength),
-        armhole: parseIn(rawM.armhole),
-        neckCircumference: parseIn(rawM.neck, rawM.neckCircumference),
-        wrist: parseIn(rawM.cuff, rawM.wrist),
-        galaDepth: orderGender === 'female' ? boundedGala : null,
-        trouserLength: hasLower
-          ? parseIn(rawM.trouser_length, rawM.trouserLength)
-          : null,
-        trouserWaist: hasLower
-          ? parseIn(rawM.waist_bottom, rawM.trouserWaist)
-          : null,
-        ankle: hasLower ? parseIn(rawM.bottom_opening, rawM.ankle) : null,
-        seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
-        thigh: hasLower ? parseIn(rawM.thigh) : null,
-        knee: hasLower ? parseIn(rawM.knee) : null,
-      },
-    });
+    measurementSnapshot = {
+      label: profileLabel,
+      notes: `${catTag} [Garment:${gType}]`,
+      chest: parseIn(rawM.bust, rawM.chest),
+      waist: parseIn(rawM.waist),
+      hips: parseIn(rawM.hip, rawM.hips),
+      shoulderWidth: parseIn(rawM.shoulder, rawM.shoulderWidth),
+      sleeveLength: parseIn(rawM.sleeve_length, rawM.sleeveLength),
+      kameezLength: parseIn(rawM.shirt_length, rawM.kameezLength),
+      armhole: parseIn(rawM.armhole),
+      neckCircumference: parseIn(rawM.neck, rawM.neckCircumference),
+      wrist: parseIn(rawM.cuff, rawM.wrist),
+      galaDepth: orderGender === 'female' ? boundedGala : null,
+      trouserLength: hasLower
+        ? parseIn(rawM.trouser_length, rawM.trouserLength)
+        : null,
+      trouserWaist: hasLower
+        ? parseIn(rawM.waist_bottom, rawM.trouserWaist)
+        : null,
+      ankle: hasLower ? parseIn(rawM.bottom_opening, rawM.ankle) : null,
+      seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
+      thigh: hasLower ? parseIn(rawM.thigh) : null,
+      knee: hasLower ? parseIn(rawM.knee) : null,
+    };
   }
 
-  if (!measurement) {
+  if (!measurementSnapshot) {
     throw AppError.badRequest(
       'Measurement profile is required. Please select a profile or enter custom measurements.'
     );
@@ -298,7 +299,7 @@ export async function createOrder(customerId: string, data: any) {
       : [];
 
     const verifiedReferenceImages: string[] = [];
-    if (isSameAsImage) {
+    if (rawReferenceImages.length > 0) {
       if (rawReferenceImages.length > MAX_DESIGN_PHOTO_COUNT) {
         throw AppError.badRequest(
           `A maximum of ${MAX_DESIGN_PHOTO_COUNT} design reference photos can be attached.`
@@ -314,16 +315,6 @@ export async function createOrder(customerId: string, data: any) {
           );
         }
         verifiedReferenceImages.push(url);
-      }
-    } else if (rawReferenceImages.length > 0) {
-      // If mode switched away from same_as_image, purge any unused reference images
-      const extraUrls = rawReferenceImages.filter(
-        (u: unknown): u is string => typeof u === 'string' && u.length > 0
-      );
-      if (extraUrls.length > 0) {
-        await deleteDesignReferencesForUser(customerId, extraUrls).catch(
-          () => {}
-        );
       }
     }
 
@@ -530,7 +521,7 @@ export async function createOrder(customerId: string, data: any) {
   const garmentSubtype =
     (data as any).garmentSubtype ||
     (data.stylePreferences as any)?.garmentSubtype;
-  const stitchMode = (data.stylePreferences as any)?.stitchMode || 'custom';
+  const stitchMode = 'custom';
   const pantCoatPieces: PantCoatPieceOption | undefined =
     gender === 'male' && garmentSubtype === 'pant_coat'
       ? (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
@@ -686,8 +677,8 @@ export async function createOrder(customerId: string, data: any) {
         assignedUnitAt: null,
         assignmentReason: null,
         garmentType: data.garmentType,
-        measurementProfileId: measurement.id,
-        measurementSnapshot: measurement as any,
+        measurementProfileId,
+        measurementSnapshot: measurementSnapshot as any,
         styleConfigId: style.id,
         styleSnapshot: fullStyleSnapshot as any,
         deliveryAddressId: address.id,
@@ -738,6 +729,641 @@ export async function createOrder(customerId: string, data: any) {
   await notifyOrderCreated(order.id);
 
   return order;
+}
+
+export async function createBatchOrders(customerId: string, data: any) {
+  const items: any[] = Array.isArray(data.items) ? data.items : [];
+  if (items.length === 0) {
+    throw AppError.badRequest('At least one suit is required.');
+  }
+
+  // 1. Validate payment proof once for the entire batch
+  if (!data.paymentProofUrl) {
+    throw AppError.badRequest(
+      'Please upload your bank transfer receipt before placing the order.'
+    );
+  }
+  if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
+    throw AppError.badRequest(
+      'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
+    );
+  }
+
+  // 2. Resolve or create delivery address once for the entire batch
+  let address = null;
+  if (data.deliveryAddressId) {
+    address = await prisma.address.findFirst({
+      where: {
+        id: data.deliveryAddressId,
+        userId: customerId,
+        deletedAt: null,
+      },
+    });
+  }
+
+  if (!address && data.customAddress) {
+    const cAddr = data.customAddress;
+    if (!cAddr.fullName || !cAddr.phone || !cAddr.addressLine1 || !cAddr.city) {
+      throw AppError.badRequest(
+        'Complete delivery address (Name, Phone, Address, City) is required.'
+      );
+    }
+    address = await prisma.address.create({
+      data: {
+        userId: customerId,
+        fullName: truncateStr(cAddr.fullName, 200) || 'Customer',
+        phone: truncateStr(cAddr.phone, 20) || '0000000000',
+        addressLine1: truncateStr(cAddr.addressLine1, 255) || '',
+        city: truncateStr(cAddr.city, 100) || 'Lahore',
+        province: truncateStr(cAddr.province, 100) || 'Punjab',
+        landmark: truncateStr(cAddr.landmark, 255),
+        country: 'Pakistan',
+        isDefault: false,
+      },
+    });
+  }
+
+  if (!address) {
+    throw AppError.badRequest(
+      'Delivery address is required. Please select a saved address or enter delivery details.'
+    );
+  }
+
+  const batchId = `BCH-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+  // 3. Prepare and persist all suits atomically inside one transaction
+  const { createdOrders, batchTotal } = await prisma.$transaction(
+    async (tx) => {
+      interface PreparedOrder {
+        orderNumber: string;
+        item: any;
+        resolvedProductId?: string;
+        productSnapshot: Record<string, unknown>;
+        measurementProfileId: string | null;
+        measurementSnapshot: Record<string, unknown>;
+        styleId: string;
+        fullStyleSnapshot: Record<string, unknown>;
+        fabricFee: number;
+        stitchingFee: number;
+        deliveryFee: number;
+        addonFee: number;
+        discountAmount: number;
+        totalAmount: number;
+        couponId: string | null;
+      }
+
+      const prepared: PreparedOrder[] = [];
+
+      for (let idx = 0; idx < items.length; idx++) {
+        const item = items[idx];
+
+        // 3a. Measurement snapshot (saved profile OR ephemeral custom snapshot)
+        let measurementProfileId: string | null = null;
+        let measurementSnapshot: Record<string, unknown> | null = null;
+        if (item.measurementProfileId) {
+          const savedProfile = await tx.measurementProfile.findFirst({
+            where: {
+              id: item.measurementProfileId,
+              userId: customerId,
+              deletedAt: null,
+            },
+          });
+          if (savedProfile) {
+            measurementProfileId = savedProfile.id;
+            measurementSnapshot = savedProfile as unknown as Record<
+              string,
+              unknown
+            >;
+          }
+        }
+
+        if (!measurementSnapshot && item.customMeasurements) {
+          const rawM = item.customMeasurements;
+          const isCm = rawM.unit === 'cm';
+          const parseIn = (...candidates: unknown[]): number | null => {
+            for (const c of candidates) {
+              if (c === null || c === undefined || c === '') continue;
+              const n = typeof c === 'number' ? c : parseFloat(String(c));
+              if (!isNaN(n) && n > 0) {
+                const inches = isCm ? parseFloat((n / 2.54).toFixed(2)) : n;
+                return Math.min(inches, 999);
+              }
+            }
+            return null;
+          };
+          const rawGala = parseIn(rawM.gala_depth, rawM.galaDepth);
+          const boundedGala = rawGala !== null ? Math.min(rawGala, 99) : null;
+
+          const gType =
+            item.garmentSubtype ||
+            item.stylePreferences?.garmentSubtype ||
+            item.garmentType ||
+            'full_suit';
+          const orderGender =
+            item.gender || item.stylePreferences?.gender || 'female';
+          const hasLower =
+            gType !== 'waistcoat' &&
+            gType !== 'kameez_only' &&
+            gType !== 'frock_maxi' &&
+            gType !== 'kurta_only';
+
+          const catTag =
+            gType === 'pant_coat' || gType === 'waistcoat'
+              ? '[Category:coat]'
+              : gType === 'trouser_only'
+                ? '[Category:pant_trouser]'
+                : orderGender === 'male'
+                  ? '[Category:men_suit]'
+                  : '[Category:women_suit]';
+          const profileLabel =
+            (rawM.profileLabel && String(rawM.profileLabel).trim()) ||
+            'Custom Fit Order';
+
+          measurementSnapshot = {
+            label: profileLabel,
+            notes: `${catTag} [Garment:${gType}]`,
+            chest: parseIn(rawM.bust, rawM.chest),
+            waist: parseIn(rawM.waist),
+            hips: parseIn(rawM.hip, rawM.hips),
+            shoulderWidth: parseIn(rawM.shoulder, rawM.shoulderWidth),
+            sleeveLength: parseIn(rawM.sleeve_length, rawM.sleeveLength),
+            kameezLength: parseIn(rawM.shirt_length, rawM.kameezLength),
+            armhole: parseIn(rawM.armhole),
+            neckCircumference: parseIn(rawM.neck, rawM.neckCircumference),
+            wrist: parseIn(rawM.cuff, rawM.wrist),
+            galaDepth: orderGender === 'female' ? boundedGala : null,
+            trouserLength: hasLower
+              ? parseIn(rawM.trouser_length, rawM.trouserLength)
+              : null,
+            trouserWaist: hasLower
+              ? parseIn(rawM.waist_bottom, rawM.trouserWaist)
+              : null,
+            ankle: hasLower ? parseIn(rawM.bottom_opening, rawM.ankle) : null,
+            seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
+            thigh: hasLower ? parseIn(rawM.thigh) : null,
+            knee: hasLower ? parseIn(rawM.knee) : null,
+          };
+        }
+
+        if (!measurementSnapshot) {
+          throw AppError.badRequest(
+            `Suit #${idx + 1} is missing measurements. Please select a profile or enter custom measurements.`
+          );
+        }
+
+        // 3b. Style Configuration
+        let style = null;
+        if (item.styleConfigId) {
+          style = await tx.styleConfiguration.findFirst({
+            where: {
+              id: item.styleConfigId,
+              userId: customerId,
+              deletedAt: null,
+            },
+          });
+        }
+
+        if (!style) {
+          const prefs = item.stylePreferences || {};
+          const rawReferenceImages = Array.isArray(prefs.referenceImages)
+            ? prefs.referenceImages
+            : [];
+
+          const verifiedReferenceImages: string[] = [];
+          if (rawReferenceImages.length > 0) {
+            if (rawReferenceImages.length > MAX_DESIGN_PHOTO_COUNT) {
+              throw AppError.badRequest(
+                `A maximum of ${MAX_DESIGN_PHOTO_COUNT} design reference photos can be attached per suit.`
+              );
+            }
+            for (const url of rawReferenceImages) {
+              if (
+                typeof url !== 'string' ||
+                !extractOwnedDesignReferenceKey(customerId, url)
+              ) {
+                throw AppError.badRequest(
+                  'Invalid or unauthorized design reference image URL.'
+                );
+              }
+              verifiedReferenceImages.push(url);
+            }
+          }
+
+          style = await tx.styleConfiguration.create({
+            data: {
+              userId: customerId,
+              label:
+                truncateStr(
+                  `${prefs.fitType || 'Standard'} ${item.gender === 'male' ? "Men's" : "Women's"} Style`,
+                  100
+                ) || 'Custom Style',
+              garmentType: (item.garmentType || 'full_suit') as GarmentType,
+              galaStyle: truncateStr(
+                prefs.neckStyle ||
+                  prefs.collarStyle ||
+                  (item.gender === 'male'
+                    ? 'Sherwani Ban Collar'
+                    : 'Round Neck with Slit'),
+                100
+              ),
+              sleeveStyle: truncateStr(
+                prefs.sleeveStyle ||
+                  (item.gender === 'male'
+                    ? 'Straight Open Sleeves'
+                    : 'Full Sleeve'),
+                100
+              ),
+              trouserStyle: truncateStr(prefs.trouserStyle, 100),
+              kameezHemStyle: truncateStr(prefs.damanStyle, 100),
+              pocketPreference: truncateStr(prefs.pocketStyle, 50),
+              specialInstructions: prefs.specialInstructions || null,
+              referenceImages: verifiedReferenceImages,
+            },
+          });
+        }
+
+        // 3c. Product / External Suit + Atomic Stock Check & Decrement
+        let productSnapshot: Record<string, unknown> = {};
+        let isInHouseStock = false;
+        let fabricFee = 0;
+        let customStitchingPrices: CustomStitchingPrices = undefined;
+        let resolvedProductId: string | undefined = item.productId || undefined;
+
+        let product = null;
+        if (resolvedProductId) {
+          product = await tx.product.findUnique({
+            where: { id: resolvedProductId },
+            include: {
+              unit: {
+                select: {
+                  id: true,
+                  name: true,
+                  location: true,
+                  isActive: true,
+                },
+              },
+            },
+          });
+          if (!product) {
+            resolvedProductId = undefined;
+          }
+        }
+
+        if (!resolvedProductId && item.externalProduct?.sourceUrl) {
+          const ext = item.externalProduct;
+          const normalizedExtUrl = ext.sourceUrl.split('?')[0].split('#')[0];
+          const validFabrics = [
+            'cotton',
+            'lawn',
+            'chiffon',
+            'silk',
+            'linen',
+            'khaddar',
+            'karandi',
+            'organza',
+          ];
+          const fabricEnum =
+            ext.fabricMaterial &&
+            validFabrics.includes(ext.fabricMaterial.toLowerCase())
+              ? (ext.fabricMaterial.toLowerCase() as any)
+              : undefined;
+
+          let linkedProd = await tx.product.findFirst({
+            where: { normalizedUrl: normalizedExtUrl },
+            include: {
+              unit: {
+                select: {
+                  id: true,
+                  name: true,
+                  location: true,
+                  isActive: true,
+                },
+              },
+            },
+          });
+
+          if (!linkedProd) {
+            linkedProd = await tx.product.create({
+              data: {
+                sourceUrl: ext.sourceUrl,
+                normalizedUrl: normalizedExtUrl,
+                name: ext.name.substring(0, 500),
+                brand: (ext.brand || 'Pakistani Brand').substring(0, 200),
+                description:
+                  ext.description || 'Imported designer unstitched suit',
+                images: Array.isArray(ext.images) ? ext.images : [],
+                priceOriginal:
+                  ext.priceOriginal !== null && ext.priceOriginal !== undefined
+                    ? ext.priceOriginal
+                    : undefined,
+                currencyOriginal: 'PKR',
+                parseSource: 'external_import',
+                parsedAt: new Date(),
+                createdById: customerId,
+                garmentType: (ext.garmentType ||
+                  item.garmentType ||
+                  'full_suit') as any,
+                fabricType: fabricEnum,
+              },
+              include: {
+                unit: {
+                  select: {
+                    id: true,
+                    name: true,
+                    location: true,
+                    isActive: true,
+                  },
+                },
+              },
+            });
+          }
+          product = linkedProd;
+          resolvedProductId = linkedProd.id;
+        }
+
+        if (product) {
+          isInHouseStock = product.parseSource === 'in_house';
+          if (isInHouseStock) {
+            await adjustInHouseStock(tx, product.id, -1);
+            customStitchingPrices = extractCustomStitchingPrices(
+              product.parseMetadata
+            );
+          }
+
+          const dbPrice = Number(product.priceOriginal || 0);
+          const fallbackExtPrice =
+            !isInHouseStock && dbPrice <= 0
+              ? Number(item.externalProduct?.priceOriginal || 0)
+              : 0;
+          fabricFee = Math.max(
+            0,
+            Number.isFinite(dbPrice) && dbPrice > 0 ? dbPrice : fallbackExtPrice
+          );
+
+          productSnapshot = {
+            id: product.id,
+            name: product.name,
+            brand: product.brand,
+            images: product.images,
+            source_url: product.sourceUrl,
+            fabricType: product.fabricType,
+            priceOriginal: fabricFee > 0 ? fabricFee : null,
+            unitId: product.unitId,
+            unitName: product.unit?.name ?? null,
+            isInHouseStock,
+          };
+        } else if (item.externalProduct?.sourceUrl) {
+          const extPrice = Number(item.externalProduct.priceOriginal || 0);
+          fabricFee = Math.max(0, Number.isFinite(extPrice) ? extPrice : 0);
+        }
+
+        // 3d. Pricing Calculation (flat PKR 150 delivery charged once on Suit #1)
+        const gender = item.gender || item.stylePreferences?.gender || 'female';
+        const stitchingTier = item.stitchingTier || 'standard';
+        const garmentSubtype =
+          item.garmentSubtype || item.stylePreferences?.garmentSubtype;
+        const stitchMode = 'custom';
+        const pantCoatPieces: PantCoatPieceOption | undefined =
+          gender === 'male' && garmentSubtype === 'pant_coat'
+            ? item.stylePreferences?.pantCoatPieces === '3_piece'
+              ? '3_piece'
+              : '2_piece'
+            : undefined;
+        const waistcoatStyle: WaistcoatStyleOption | undefined =
+          gender === 'male' && garmentSubtype === 'waistcoat'
+            ? item.stylePreferences?.waistcoatStyle === 'sherwani'
+              ? 'sherwani'
+              : 'waistcoat'
+            : undefined;
+
+        const designAddonFee =
+          stitchMode === 'custom'
+            ? gender === 'female' && garmentSubtype === 'frock_maxi'
+              ? calculateFrockAddonFee({
+                  neckStyle:
+                    item.stylePreferences?.neckStyle ||
+                    item.stylePreferences?.collarStyle,
+                  sleeveStyle: item.stylePreferences?.sleeveStyle,
+                  frockStyle: item.stylePreferences?.frockStyle,
+                  damanStyle: item.stylePreferences?.damanStyle,
+                  stitchMode,
+                }).total
+              : gender === 'female' && garmentSubtype === 'kameez_only'
+                ? calculateWomenOnlyShirtAddonFee({
+                    sleeveType: item.stylePreferences?.cuffStyle,
+                    sleeveStyle: item.stylePreferences?.sleeveStyle,
+                    frontOpening: item.stylePreferences?.frontOpening,
+                    stitchMode,
+                  }).total
+                : gender === 'female' && garmentSubtype !== 'frock_maxi'
+                  ? calculateWomenSuitAddonFee({
+                      cuffStyle: item.stylePreferences?.cuffStyle,
+                      sleeveStyle: item.stylePreferences?.sleeveStyle,
+                      trouserStyle: item.stylePreferences?.trouserStyle,
+                      hasTrouser:
+                        garmentSubtype !== 'kameez_only' &&
+                        garmentSubtype !== 'kurta_only',
+                      stitchMode,
+                    }).total
+                  : gender === 'male' && garmentSubtype === 'pant_coat'
+                    ? calculatePantCoatAddonFee({
+                        coatStyle: item.stylePreferences?.pantCoatStyle,
+                        coatLapel:
+                          item.stylePreferences?.pantCoatLapel ||
+                          item.stylePreferences?.collarStyle ||
+                          item.stylePreferences?.neckStyle,
+                        coatPocket:
+                          item.stylePreferences?.pantCoatPocket ||
+                          item.stylePreferences?.pocketStyle,
+                        stitchMode,
+                      }).total
+                    : gender === 'male' && garmentSubtype === 'waistcoat'
+                      ? calculateWaistcoatSherwaniAddonFee({
+                          waistcoatStyle,
+                          collarStyle:
+                            item.stylePreferences?.collarStyle ||
+                            item.stylePreferences?.neckStyle,
+                          sherwaniStyle: item.stylePreferences?.sherwaniStyle,
+                          stitchMode,
+                        }).total
+                      : 0
+            : 0;
+
+        const basePricing = await calculateTotal(
+          item.garmentType,
+          address.city,
+          item.couponCode,
+          customerId,
+          stitchingTier,
+          gender,
+          garmentSubtype,
+          fabricFee,
+          customStitchingPrices,
+          designAddonFee,
+          pantCoatPieces,
+          waistcoatStyle
+        );
+
+        const itemDeliveryFee = idx === 0 ? basePricing.deliveryFee : 0;
+        const itemTotalAmount =
+          basePricing.stitchingFee +
+          basePricing.fabricFee +
+          itemDeliveryFee +
+          basePricing.addonFee -
+          basePricing.discountAmount;
+
+        const prefs = (item.stylePreferences || {}) as Record<string, any>;
+        const fullStyleSnapshot = {
+          ...style,
+          gender,
+          stitchingTier,
+          garmentSubtype,
+          stitchMode,
+          referenceImages: Array.isArray(style.referenceImages)
+            ? style.referenceImages
+            : [],
+          collarStyle: prefs.collarStyle,
+          cuffStyle: prefs.cuffStyle,
+          pocketStyle: prefs.pocketStyle,
+          chestPocket: prefs.chestPocket,
+          sidePocket: prefs.sidePocket,
+          shalwarPocket: prefs.shalwarPocket,
+          damanStyle: prefs.damanStyle,
+          frockStyle: prefs.frockStyle,
+          bottomType: prefs.bottomType,
+          pantCoatPieces,
+          waistcoatStyle,
+          sherwaniStyle: prefs.sherwaniStyle,
+          frontOpening: prefs.frontOpening,
+          pantCoatStyle: prefs.pantCoatStyle,
+          pantCoatLapel: prefs.pantCoatLapel,
+          pantCoatPocket: prefs.pantCoatPocket,
+          pantCoatCuff: prefs.pantCoatCuff,
+          pantCoatVent: prefs.pantCoatVent,
+          pantCoatTrouserFit: prefs.pantCoatTrouserFit,
+          pantCoatTrouserWaist: prefs.pantCoatTrouserWaist,
+          pantCoatTrouserPocket: prefs.pantCoatTrouserPocket,
+          pantCoatTrouserBottom: prefs.pantCoatTrouserBottom,
+          trouserStyle: prefs.trouserStyle,
+          neckStyle: prefs.neckStyle,
+          sleeveStyle: prefs.sleeveStyle,
+          fitType: prefs.fitType,
+        };
+
+        prepared.push({
+          orderNumber: genOrderNum(isInHouseStock),
+          item,
+          resolvedProductId,
+          productSnapshot,
+          measurementProfileId,
+          measurementSnapshot,
+          styleId: style.id,
+          fullStyleSnapshot,
+          fabricFee,
+          stitchingFee: basePricing.stitchingFee,
+          deliveryFee: itemDeliveryFee,
+          addonFee: basePricing.addonFee,
+          discountAmount: basePricing.discountAmount,
+          totalAmount: itemTotalAmount,
+          couponId: basePricing.couponId,
+        });
+      }
+
+      const computedBatchTotal = prepared.reduce(
+        (sum, p) => sum + p.totalAmount,
+        0
+      );
+
+      const orders = [];
+      for (let idx = 0; idx < prepared.length; idx++) {
+        const p = prepared[idx];
+        const orderMetadata: Record<string, unknown> = {
+          ...(p.fabricFee > 0 ? { fabricPrice: p.fabricFee } : {}),
+          paymentMethod: 'bank_transfer',
+          paymentProofUrl: data.paymentProofUrl,
+          batchId,
+          batchIndex: idx + 1,
+          batchSize: prepared.length,
+          batchTotal: computedBatchTotal,
+        };
+
+        const created = await tx.order.create({
+          data: {
+            orderNumber: p.orderNumber,
+            customerId,
+            productId: p.resolvedProductId,
+            productSnapshot: p.productSnapshot as any,
+            assignedUnitId: null,
+            assignedUnitAt: null,
+            assignmentReason: null,
+            garmentType: p.item.garmentType,
+            measurementProfileId: p.measurementProfileId,
+            measurementSnapshot: p.measurementSnapshot as any,
+            styleConfigId: p.styleId,
+            styleSnapshot: p.fullStyleSnapshot as any,
+            deliveryAddressId: address.id,
+            deliveryAddressSnapshot: address as any,
+            stitchingFee: p.stitchingFee,
+            deliveryFee: p.deliveryFee,
+            addonFee: p.addonFee,
+            discountAmount: p.discountAmount,
+            totalAmount: p.totalAmount,
+            isCod: false,
+            couponId: p.couponId,
+            internalNotes: p.item.internalNotes,
+            metadata: orderMetadata as any,
+            status: 'pending_payment',
+          },
+        });
+
+        await tx.payment.create({
+          data: {
+            orderId: created.id,
+            customerId,
+            amount: p.totalAmount,
+            currency: 'PKR',
+            method: 'bank_transfer',
+            status: 'processing',
+            gatewayResponse: {
+              proofUrl: data.paymentProofUrl,
+              batchId,
+              batchTotal: computedBatchTotal,
+            },
+          },
+        });
+
+        orders.push(created);
+      }
+
+      return { createdOrders: orders, batchTotal: computedBatchTotal };
+    }
+  );
+
+  // 4. Emit realtime events + consolidated HQ notification + emails
+  await Promise.allSettled(
+    createdOrders.map((o) =>
+      emitOrderEvent(o.id, 'created', { orderNumber: o.orderNumber, batchId })
+    )
+  );
+
+  await NotificationsService.notifySuperAdminsNewOrder({
+    orderId: createdOrders[0].id,
+    orderNumber:
+      createdOrders.length > 1
+        ? `${batchId} (${createdOrders.length} Suits)`
+        : createdOrders[0].orderNumber,
+    customerName: address.fullName || 'Customer',
+    totalAmount: Number(batchTotal),
+    assignedUnitId: null,
+  });
+
+  await Promise.allSettled(createdOrders.map((o) => notifyOrderCreated(o.id)));
+
+  return {
+    batchId,
+    batchTotal,
+    orders: createdOrders,
+  };
 }
 
 export async function getCustomerOrders(

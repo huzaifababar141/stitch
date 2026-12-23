@@ -45,7 +45,7 @@ export default function AdminUsersPage() {
   }, [searchInput]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
   }, [page]);
 
   const { data, isLoading, isError, isPlaceholderData } = useUsers({
