@@ -1,3 +1,33 @@
+import {
+  FROCK_DAMANS,
+  FROCK_NECKLINES,
+  FROCK_SLEEVES,
+  FROCK_STYLES,
+  MEN_COLLARS,
+  MEN_CUFFS,
+  MEN_DAMANS,
+  MEN_SHALWARS,
+  MEN_TROUSERS,
+  PANT_COAT_CUFFS,
+  PANT_COAT_LAPELS,
+  PANT_COAT_POCKETS,
+  PANT_COAT_STYLES,
+  PANT_COAT_TROUSER_DESIGNS,
+  PANT_COAT_VENTS,
+  SHERWANI_STYLES,
+  WAISTCOAT_COLLARS,
+  WAISTCOAT_SLEEVES,
+  WOMEN_COLLARS,
+  WOMEN_CUFFS,
+  WOMEN_DAMANS,
+  WOMEN_SHALWARS,
+  WOMEN_SHIRT_FRONT_OPENINGS,
+  WOMEN_SHIRT_SLEEVE_TYPES,
+  WOMEN_SLEEVES,
+  WOMEN_TROUSERS,
+  type DesignOption,
+} from '@/lib/constants/customizations';
+
 const GARMENT_LABEL_MAP: Record<string, string> = {
   full_suit: 'Shalwar Kameez / Trousers',
   shalwar_kameez: 'Shalwar Kameez / Trousers',
@@ -50,6 +80,113 @@ export function formatStitchingTierDisplay(tier?: unknown): string | null {
 export interface DisplayEntry {
   label: string;
   value: string;
+}
+
+function findOptionImage(
+  lists: DesignOption[][],
+  value: string
+): string | null {
+  const needle = value.trim().toLowerCase();
+  if (!needle) return null;
+  for (const list of lists) {
+    const match = list.find((o) => o.name.trim().toLowerCase() === needle);
+    if (match?.image) return match.image;
+  }
+  return null;
+}
+
+/**
+ * Resolves the visual preview image path (`/images/tailor/...`) for a selected
+ * customization entry produced by `formatStyleSnapshotEntries`, taking gender
+ * and garment subtype into account so shared names (e.g. "Round", "Straight")
+ * always resolve to the exact right garment photo.
+ */
+export function resolveStyleOptionImage(
+  label: string,
+  value: string,
+  context: {
+    gender?: unknown;
+    garmentSubtype?: unknown;
+    waistcoatStyle?: unknown;
+  } = {}
+): string | null {
+  const gender = cleanStr(context.gender)?.toLowerCase();
+  const subtype = cleanStr(context.garmentSubtype)?.toLowerCase();
+
+  switch (label) {
+    case 'Sherwani Style':
+      return findOptionImage([SHERWANI_STYLES], value);
+    case 'Coat / Blazer Style':
+      return findOptionImage([PANT_COAT_STYLES], value);
+    case 'Lapel Style':
+      return findOptionImage([PANT_COAT_LAPELS], value);
+    case 'Sleeve Cuff':
+      return findOptionImage([PANT_COAT_CUFFS], value);
+    case 'Coat Vent':
+      return findOptionImage([PANT_COAT_VENTS], value);
+    case 'Coat Pockets':
+      return findOptionImage([PANT_COAT_POCKETS], value);
+    case 'Trouser Fit':
+    case 'Trouser Waistband':
+    case 'Trouser Pockets':
+    case 'Trouser Hem':
+      return findOptionImage([PANT_COAT_TROUSER_DESIGNS], value);
+    case 'Neck / Gala':
+      return findOptionImage(
+        subtype === 'frock_maxi'
+          ? [FROCK_NECKLINES, WOMEN_COLLARS]
+          : [WOMEN_COLLARS, FROCK_NECKLINES],
+        value
+      );
+    case 'Collar / Neck':
+      return findOptionImage(
+        subtype === 'waistcoat'
+          ? [WAISTCOAT_COLLARS, MEN_COLLARS]
+          : [MEN_COLLARS, WAISTCOAT_COLLARS],
+        value
+      );
+    case 'Front Opening':
+      return findOptionImage([WOMEN_SHIRT_FRONT_OPENINGS], value);
+    case 'Sleeves':
+      if (subtype === 'frock_maxi') {
+        return findOptionImage([FROCK_SLEEVES], value);
+      }
+      if (subtype === 'waistcoat') {
+        return findOptionImage([WAISTCOAT_SLEEVES], value);
+      }
+      if (gender === 'female') {
+        return findOptionImage([WOMEN_SLEEVES, FROCK_SLEEVES], value);
+      }
+      return findOptionImage([MEN_CUFFS, WAISTCOAT_SLEEVES], value);
+    case 'Sleeve Design':
+      return findOptionImage(
+        subtype === 'kameez_only'
+          ? [WOMEN_SHIRT_SLEEVE_TYPES, WOMEN_CUFFS]
+          : [WOMEN_CUFFS, WOMEN_SHIRT_SLEEVE_TYPES],
+        value
+      );
+    case 'Cuff Design':
+      return findOptionImage([MEN_CUFFS, WAISTCOAT_SLEEVES], value);
+    case 'Frock Style':
+      return findOptionImage([FROCK_STYLES], value);
+    case 'Daman / Hem':
+      if (subtype === 'frock_maxi') {
+        return findOptionImage([FROCK_DAMANS], value);
+      }
+      if (gender === 'male') {
+        return findOptionImage([MEN_DAMANS], value);
+      }
+      return findOptionImage([WOMEN_DAMANS, FROCK_DAMANS], value);
+    case 'Bottom / Trouser':
+      return findOptionImage(
+        gender === 'male'
+          ? [MEN_TROUSERS, MEN_SHALWARS]
+          : [WOMEN_TROUSERS, WOMEN_SHALWARS],
+        value
+      );
+    default:
+      return null;
+  }
 }
 
 export function formatStyleSnapshotEntries(
@@ -248,7 +385,8 @@ export function formatStyleSnapshotEntries(
 }
 
 export function formatProductSnapshotEntries(
-  product: Record<string, unknown> | null | undefined
+  product: Record<string, unknown> | null | undefined,
+  options: { hidePrice?: boolean } = {}
 ): DisplayEntry[] {
   if (!product || typeof product !== 'object') return [];
 
@@ -264,7 +402,7 @@ export function formatProductSnapshotEntries(
   if (fabricType) {
     entries.push({ label: 'Fabric', value: titleCase(fabricType) });
   }
-  if (priceOriginal > 0) {
+  if (!options.hidePrice && priceOriginal > 0) {
     entries.push({
       label: isInHouse ? 'Fabric Price' : 'Suit Retail Price',
       value: `Rs ${Math.round(priceOriginal).toLocaleString()}`,

@@ -128,6 +128,25 @@ export function calculateWomenSuitAddonFee(params: {
   };
 }
 
+export const WOMEN_DAMANS: DesignOption[] = [
+  {
+    name: 'Straight',
+    image: '/images/tailor/w_daman_straight.jpg',
+    extraPrice: 0,
+  },
+  { name: 'Round', image: '/images/tailor/w_daman_round.jpg', extraPrice: 0 },
+  { name: 'Curved', image: '/images/tailor/w_daman_curved.jpg', extraPrice: 0 },
+];
+
+export const MEN_DAMANS: DesignOption[] = [
+  {
+    name: 'Straight',
+    image: '/images/tailor/m_daman_straight.jpg',
+    extraPrice: 0,
+  },
+  { name: 'Round', image: '/images/tailor/m_daman_round.jpg', extraPrice: 0 },
+];
+
 export const WOMEN_SHIRT_FRONT_OPENINGS: DesignOption[] = [
   {
     name: 'Full Front Button',
@@ -416,19 +435,14 @@ export const SHERWANI_STYLES: DesignOption[] = [
     extraPrice: 0,
   },
   {
-    name: 'Buttoned Long Coat',
-    image: '/images/tailor/m_sherwani_buttoned.jpg',
-    extraPrice: 500,
+    name: 'Button Long Coat',
+    image: '/images/tailor/m_sherwani_button.jpg',
+    extraPrice: 750,
   },
   {
-    name: 'Embroidered Long Coat',
-    image: '/images/tailor/m_sherwani_embroidered.jpg',
-    extraPrice: 700,
-  },
-  {
-    name: 'Designer Long Coat',
-    image: '/images/tailor/m_sherwani_designer.jpg',
-    extraPrice: 1000,
+    name: 'Double Breast Coat',
+    image: '/images/tailor/m_sherwani_double_breast.jpg',
+    extraPrice: 1500,
   },
 ];
 

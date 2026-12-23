@@ -74,6 +74,24 @@ export const createOrderSchema = z.object({
     .default('standard'),
 });
 
+export const createOrderItemSchema = createOrderSchema.omit({
+  deliveryAddressId: true,
+  customAddress: true,
+  paymentMethod: true,
+  paymentProofUrl: true,
+});
+
+export const createBatchOrderSchema = z.object({
+  items: z
+    .array(createOrderItemSchema)
+    .min(1, 'At least one suit is required')
+    .max(10, 'Maximum 10 suits can be placed in a single batch order'),
+  deliveryAddressId: createOrderSchema.shape.deliveryAddressId,
+  customAddress: createOrderSchema.shape.customAddress,
+  paymentMethod: createOrderSchema.shape.paymentMethod,
+  paymentProofUrl: createOrderSchema.shape.paymentProofUrl,
+});
+
 export const cancelOrderSchema = z.object({
   reason: z.string().min(5, 'Reason must be at least 5 characters long'),
 });

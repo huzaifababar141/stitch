@@ -56,7 +56,7 @@ function AdminOrdersContent() {
   }, [searchInput]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
   }, [page]);
 
   const { data, isLoading, isError, isPlaceholderData } = useOrders({
@@ -210,7 +210,9 @@ function AdminOrdersContent() {
                     )}
                     <TableHead>Status</TableHead>
                     <TableHead>Priority</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    {actor.isSuperAdmin && (
+                      <TableHead className="text-right">Amount</TableHead>
+                    )}
                     <TableHead>Placed</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -277,9 +279,11 @@ function AdminOrdersContent() {
                           <span className="text-gray-400">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(o.totalAmount)}
-                      </TableCell>
+                      {actor.isSuperAdmin && (
+                        <TableCell className="text-right">
+                          {formatCurrency(o.totalAmount)}
+                        </TableCell>
+                      )}
                       <TableCell className="text-gray-500">
                         {formatDate(o.createdAt)}
                       </TableCell>

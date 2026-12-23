@@ -9,6 +9,7 @@ import {
   formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
   getOrderFabricFee,
+  resolveStyleOptionImage,
 } from '@/lib/utils/order-display';
 
 function esc(value: unknown): string {
@@ -25,6 +26,64 @@ export interface OrderPdfOptions {
 }
 
 /**
+ * Prints an HTML document in a new tab, falling back to a hidden same-page
+ * iframe when popups are blocked (such as on iPhone Safari).
+ */
+export function printHtmlDocument(html: string): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+
+  try {
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      return true;
+    }
+  } catch {
+    // Fall through to hidden iframe fallback
+  }
+
+  try {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc) {
+      cleanup();
+      return false;
+    }
+
+    iframe.contentWindow?.addEventListener('afterprint', cleanup, {
+      once: true,
+    });
+    setTimeout(cleanup, 60000);
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Opens a formatted Sui Dhagaa printable order job-sheet window and triggers
  * browser Print / Save as PDF for Super Admin, Admin, and Tailor roles.
  */
@@ -33,9 +92,6 @@ export function downloadOrderPdf(
   options: OrderPdfOptions
 ): boolean {
   if (typeof window === 'undefined' || !order) return false;
-
-  const win = window.open('', '_blank');
-  if (!win) return false;
 
   const orderNumber =
     order.orderNumber || order.id?.substring(0, 12)?.toUpperCase() || 'ORDER';
@@ -67,6 +123,22 @@ export function downloadOrderPdf(
   const styleRows = formatStyleSnapshotEntries(style, {
     includeSpecialInstructions: false,
   });
+  const origin = window.location.origin;
+  const toAbsImg = (src: string) =>
+    src.startsWith('/') ? `${origin}${src}` : src;
+  const styleEntriesWithImg = styleRows.map((row) => {
+    const relImg = resolveStyleOptionImage(row.label, row.value, {
+      gender: style.gender,
+      garmentSubtype: style.garmentSubtype,
+      waistcoatStyle: style.waistcoatStyle,
+    });
+    return {
+      ...row,
+      imageUrl: relImg ? toAbsImg(relImg) : null,
+    };
+  });
+  const visualStyleEntries = styleEntriesWithImg.filter((e) => e.imageUrl);
+  const textStyleEntries = styleEntriesWithImg.filter((e) => !e.imageUrl);
   const referenceImages = Array.isArray(style.referenceImages)
     ? style.referenceImages.filter(
         (u): u is string => typeof u === 'string' && u.length > 0
@@ -80,7 +152,8 @@ export function downloadOrderPdf(
   const allPhotos =
     referenceImages.length > 0 ? referenceImages : productImages.slice(0, 2);
 
-  const includeCustomerAndBilling = options.role !== 'tailor';
+  const includeCustomer = options.role !== 'tailor';
+  const includeBilling = options.role === 'super_admin';
   const customerName = order.customer
     ? `${order.customer.firstName || ''} ${order.customer.lastName || ''}`.trim()
     : String(address.fullName || 'Customer');
@@ -117,7 +190,7 @@ export function downloadOrderPdf(
           .join('')}</div>`;
 
   const fabricFee = getOrderFabricFee(order);
-  const billingHtml = includeCustomerAndBilling
+  const billingHtml = includeBilling
     ? `
       <div class="section">
         <div class="section-title">Pricing & Payment Summary</div>
@@ -191,6 +264,12 @@ export function downloadOrderPdf(
     .kv-sep { color: #D1D5DB; font-weight: 400; }
     .kv-urdu { font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif; font-size: 13px; font-weight: 600; color: #7E153A; text-transform: none; letter-spacing: 0; line-height: 1.75; }
     .kv-val { display: block; font-size: 13px; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-word; }
+    .style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+    .style-card { border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden; background: #FFFFFF; page-break-inside: avoid; }
+    .style-card img { width: 100%; height: 96px; object-fit: cover; object-position: top center; display: block; background: #F3F4F6; border-bottom: 1px solid #F3F4F6; }
+    .style-card-body { padding: 7px 9px; }
+    .style-card-label { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px; color: #6B7280; }
+    .style-card-val { display: block; font-size: 12px; font-weight: 800; color: #111827; margin-top: 1px; line-height: 1.3; }
     .notes { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #78350F; }
     .photos { display: flex; flex-wrap: wrap; gap: 10px; }
     .photos img { width: 120px; height: 155px; object-fit: cover; border-radius: 8px; border: 1px solid #E5E7EB; }
@@ -230,11 +309,11 @@ export function downloadOrderPdf(
       </div>
     </div>
     <div class="box">
-      <div class="box-label">${includeCustomerAndBilling ? 'Customer & Delivery' : 'Customer & Workshop'}</div>
+      <div class="box-label">${includeCustomer ? 'Customer & Delivery' : 'Customer & Workshop'}</div>
       <div class="box-val">${esc(customerName)}</div>
       <div class="box-sub">
-        ${includeCustomerAndBilling && (order.customer?.phone || address.phone) ? `Phone: ${esc(order.customer?.phone || address.phone)}<br/>` : ''}
-        ${includeCustomerAndBilling && addressLine ? `${esc(addressLine)}<br/>` : ''}
+        ${includeCustomer && (order.customer?.phone || address.phone) ? `Phone: ${esc(order.customer?.phone || address.phone)}<br/>` : ''}
+        ${includeCustomer && addressLine ? `${esc(addressLine)}<br/>` : ''}
         ${order.assignedUnit?.name ? `Unit: ${esc(order.assignedUnit.name)} · ` : ''}Tailor: ${esc(tailorName)}
       </div>
     </div>
@@ -275,7 +354,26 @@ export function downloadOrderPdf(
 
   <div class="section">
     <div class="section-title">Style & Stitching Directives</div>
-    ${renderKvGrid(styleRows)}
+    ${
+      styleRows.length === 0
+        ? '<p class="muted">No details recorded.</p>'
+        : `${
+            visualStyleEntries.length > 0
+              ? `<div class="style-grid">${visualStyleEntries
+                  .map(
+                    (e) => `
+                  <div class="style-card">
+                    <img src="${esc(e.imageUrl)}" alt="${esc(e.value)}" />
+                    <div class="style-card-body">
+                      <span class="style-card-label">${esc(e.label)}</span>
+                      <span class="style-card-val">${esc(e.value)}</span>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}</div>`
+              : ''
+          }${textStyleEntries.length > 0 ? renderKvGrid(textStyleEntries) : ''}`
+    }
   </div>
 
   ${
@@ -301,14 +399,22 @@ export function downloadOrderPdf(
 
   <script>
     window.addEventListener('load', function () {
-      setTimeout(function () { window.print(); }, 250);
+      var imgs = Array.prototype.slice.call(document.images || []);
+      var waitImgs = imgs.map(function (img) {
+        if (img.complete) return Promise.resolve();
+        return new Promise(function (resolve) {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      });
+      var timeout = new Promise(function (resolve) { setTimeout(resolve, 1500); });
+      Promise.race([Promise.all(waitImgs), timeout]).then(function () {
+        setTimeout(function () { window.print(); }, 200);
+      });
     });
   </script>
 </body>
 </html>`;
 
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return printHtmlDocument(html);
 }

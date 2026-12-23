@@ -628,39 +628,10 @@ export default function OrderTrackingPage() {
                 </p>
 
                 {styleSnapshot?.stitchMode === 'same_as_image' ? (
-                  <div className="mt-2 space-y-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
-                        Style: Same as Product Image
-                      </span>
-                    </div>
-                    {Array.isArray(styleSnapshot?.referenceImages) &&
-                      styleSnapshot.referenceImages.length > 0 && (
-                        <div className="space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                            Uploaded Design Photos
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            {styleSnapshot.referenceImages.map(
-                              (imgUrl: string, idx: number) => (
-                                <a
-                                  key={`${imgUrl}-${idx}`}
-                                  href={imgUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="w-14 h-16 rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block shrink-0 transition-colors"
-                                >
-                                  <img
-                                    src={imgUrl}
-                                    alt={`Design reference ${idx + 1}`}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </a>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
+                      Style: Same as Product Image
+                    </span>
                   </div>
                 ) : (
                   (() => {
@@ -683,6 +654,34 @@ export default function OrderTrackingPage() {
                     );
                   })()
                 )}
+
+                {Array.isArray(styleSnapshot?.referenceImages) &&
+                  styleSnapshot.referenceImages.length > 0 && (
+                    <div className="mt-3 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                        Uploaded Reference Photos
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {styleSnapshot.referenceImages.map(
+                          (imgUrl: string, idx: number) => (
+                            <a
+                              key={`${imgUrl}-${idx}`}
+                              href={imgUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-14 h-16 rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block shrink-0 transition-colors"
+                            >
+                              <img
+                                src={imgUrl}
+                                alt={`Design reference ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </a>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                 {productSnapshot.source_url && (
                   <a

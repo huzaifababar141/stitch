@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { printHtmlDocument } from '@/lib/utils/order-pdf';
 
 export default function PaymentsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -104,9 +105,7 @@ export default function PaymentsPage() {
       description: `Invoice for Order #${tx.orderNumber} prepared.`,
     });
 
-    const invoiceWindow = window.open('', '_blank');
-    if (invoiceWindow) {
-      invoiceWindow.document.write(`
+    const invoiceHtml = `
         <!DOCTYPE html>
         <html>
         <head>
@@ -188,9 +187,8 @@ export default function PaymentsPage() {
           <script>window.onload = function() { window.print(); }</script>
         </body>
         </html>
-      `);
-      invoiceWindow.document.close();
-    }
+      `;
+    printHtmlDocument(invoiceHtml);
   };
 
   const filteredTransactions = transactions.filter((t) => {

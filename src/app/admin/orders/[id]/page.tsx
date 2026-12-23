@@ -21,6 +21,7 @@ import {
   Boxes,
   CheckCircle2,
   Download,
+  Star,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,7 @@ export default function AdminOrderDetailPage() {
   const { data: order, isLoading, isError } = useOrder(id);
   const updateStatus = useOverrideStatus(id);
   const [modal, setModal] = useState<ModalKind | null>(null);
+  const [confirmingBatch, setConfirmingBatch] = useState(false);
 
   if (isLoading) return <OrderDetailSkeleton />;
 
@@ -286,46 +288,137 @@ export default function AdminOrderDetailPage() {
         </div>
       </div>
 
+      {/* Multi-Suit Batch Banner (Super Admin only) */}
+      {isSuperAdmin &&
+        order.batchOrders &&
+        order.batchOrders.length > 1 &&
+        (() => {
+          const meta = (order.metadata || {}) as Record<string, unknown>;
+          const batchId = typeof meta.batchId === 'string' ? meta.batchId : '';
+          const batchTotal = Number(meta.batchTotal || 0);
+          const pendingInBatch = order.batchOrders.filter(
+            (b) => b.status === 'pending_payment'
+          );
+
+          const handleConfirmBatch = async () => {
+            if (!batchId || confirmingBatch) return;
+            setConfirmingBatch(true);
+            try {
+              const res = await fetch('/api/admin/orders/batch-confirm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ batchId }),
+              });
+              if (res.ok) {
+                window.location.reload();
+              }
+            } finally {
+              setConfirmingBatch(false);
+            }
+          };
+
+          return (
+            <div className="rounded-xl border border-[#7E153A]/20 bg-[#FDF2F4]/60 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#7E153A]">
+                      Multi-Suit Batch · {batchId}
+                    </span>
+                    <Badge variant="info">
+                      {order.batchOrders.length} Suits
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Paid via single Meezan Bank transfer
+                    {batchTotal > 0
+                      ? ` · Combined Transfer: ${formatCurrency(batchTotal)}`
+                      : ''}
+                  </p>
+                </div>
+                {pendingInBatch.length > 0 && (
+                  <Button
+                    size="sm"
+                    disabled={confirmingBatch}
+                    onClick={handleConfirmBatch}
+                    className="bg-emerald-700 hover:bg-emerald-800 text-white shrink-0"
+                  >
+                    <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                    {confirmingBatch
+                      ? 'Confirming Batch...'
+                      : `Confirm Payment for All ${pendingInBatch.length} Suits`}
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {order.batchOrders.map((sib) => {
+                  const isCurrent = sib.id === order.id;
+                  return (
+                    <Link
+                      key={sib.id}
+                      href={`/admin/orders/${sib.id}`}
+                      className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                        isCurrent
+                          ? 'border-[#7E153A] bg-[#7E153A] text-white font-bold'
+                          : 'border-gray-200 bg-white text-gray-800 hover:border-[#7E153A]'
+                      }`}
+                    >
+                      <span className="font-mono">{sib.orderNumber}</span>
+                      <span className="opacity-80">
+                        {formatCurrency(sib.totalAmount)}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
       {/* Body */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left: summary, snapshots, timeline */}
+        {/* Left: summary (Super Admin only), snapshots, timeline */}
         <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Order summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {(() => {
-                const fabricFee = getOrderFabricFee(order);
-                return fabricFee > 0 ? (
+          {isSuperAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Order summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {(() => {
+                  const fabricFee = getOrderFabricFee(order);
+                  return fabricFee > 0 ? (
+                    <FeeRow
+                      label={
+                        order.productSnapshot?.isInHouseStock
+                          ? 'In-House Fabric'
+                          : 'Suit Fabric / Retail'
+                      }
+                      value={String(fabricFee)}
+                    />
+                  ) : null;
+                })()}
+                <FeeRow label="Stitching fee" value={order.stitchingFee} />
+                <FeeRow label="Delivery fee" value={order.deliveryFee} />
+                <FeeRow label="Add-ons" value={order.addonFee} />
+                {discount > 0 && (
                   <FeeRow
-                    label={
-                      order.productSnapshot?.isInHouseStock
-                        ? 'In-House Fabric'
-                        : 'Suit Fabric / Retail'
-                    }
-                    value={String(fabricFee)}
+                    label="Discount"
+                    value={`-${formatCurrency(order.discountAmount)}`}
+                    raw
                   />
-                ) : null;
-              })()}
-              <FeeRow label="Stitching fee" value={order.stitchingFee} />
-              <FeeRow label="Delivery fee" value={order.deliveryFee} />
-              <FeeRow label="Add-ons" value={order.addonFee} />
-              {discount > 0 && (
-                <FeeRow
-                  label="Discount"
-                  value={`-${formatCurrency(order.discountAmount)}`}
-                  raw
-                />
-              )}
-              <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-3">
-                <span className="text-sm font-medium text-gray-900">Total</span>
-                <span className="text-lg font-semibold text-[#7E153A]">
-                  {formatCurrency(order.totalAmount)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+                )}
+                <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-3">
+                  <span className="text-sm font-medium text-gray-900">
+                    Total
+                  </span>
+                  <span className="text-lg font-semibold text-[#7E153A]">
+                    {formatCurrency(order.totalAmount)}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <SnapshotCard
             title="Measurements"
@@ -345,6 +438,7 @@ export default function AdminOrderDetailPage() {
             title="Product"
             snapshot={order.productSnapshot}
             variant="product"
+            hidePrice={!isSuperAdmin}
           />
 
           <Timeline order={order} />
@@ -536,90 +630,159 @@ export default function AdminOrderDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-[#7E153A]" />
-                Payments
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {order.payments.length === 0 ? (
-                <p className="text-sm text-gray-400">No payments recorded.</p>
-              ) : (
-                <div className="space-y-2">
-                  {order.payments.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between rounded-md border border-gray-100 px-3 py-2 text-sm"
-                    >
-                      <div>
-                        <div className="font-medium text-gray-800">
-                          {formatCurrency(p.amount)}
+          {isSuperAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-[#7E153A]" />
+                  Payments
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {order.payments.length === 0 ? (
+                  <p className="text-sm text-gray-400">No payments recorded.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {order.payments.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between rounded-md border border-gray-100 px-3 py-2 text-sm"
+                      >
+                        <div>
+                          <div className="font-medium text-gray-800">
+                            {formatCurrency(p.amount)}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {formatStatus(p.method)}
+                          </div>
                         </div>
-                        <div className="text-xs text-gray-500">
-                          {formatStatus(p.method)}
-                        </div>
+                        <Badge
+                          variant={
+                            p.status === 'completed' ? 'success' : 'warning'
+                          }
+                        >
+                          {formatStatus(p.status)}
+                        </Badge>
                       </div>
-                      <Badge
-                        variant={
-                          p.status === 'completed' ? 'success' : 'warning'
-                        }
-                      >
-                        {formatStatus(p.status)}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {(() => {
-                const rawProofUrl =
-                  ((order as any).metadata?.paymentProofUrl as
-                    string | undefined) ||
-                  ((order.payments?.[0] as any)?.gatewayResponse?.proofUrl as
-                    string | undefined);
-                const proofUrl =
-                  typeof rawProofUrl === 'string' &&
-                  /^(https?:\/\/|\/uploads\/)/i.test(rawProofUrl)
-                    ? rawProofUrl
-                    : null;
-                if (!proofUrl) return null;
-                return (
-                  <div className="space-y-2 border-t border-gray-100 pt-3">
-                    <span className="text-xs font-semibold text-gray-500 block">
-                      Bank Transfer Receipt
-                    </span>
-                    <a
-                      href={proofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] transition-colors bg-gray-50"
-                    >
-                      <img
-                        src={proofUrl}
-                        alt="Bank transfer payment receipt"
-                        className="w-full max-h-56 object-contain"
-                      />
-                    </a>
-                    {isSuperAdmin && order.status === 'pending_payment' && (
-                      <Button
-                        size="sm"
-                        disabled={updateStatus.isPending}
-                        onClick={() => updateStatus.mutate('payment_confirmed')}
-                        className="w-full bg-emerald-700 hover:bg-emerald-800 text-white"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                        {updateStatus.isPending
-                          ? 'Verifying...'
-                          : 'Confirm Payment (Payment Verified)'}
-                      </Button>
-                    )}
+                    ))}
                   </div>
-                );
-              })()}
-            </CardContent>
-          </Card>
+                )}
+
+                {(() => {
+                  const rawProofUrl =
+                    ((order as any).metadata?.paymentProofUrl as
+                      string | undefined) ||
+                    ((order.payments?.[0] as any)?.gatewayResponse?.proofUrl as
+                      string | undefined);
+                  const proofUrl =
+                    typeof rawProofUrl === 'string' &&
+                    /^(https?:\/\/|\/uploads\/)/i.test(rawProofUrl)
+                      ? rawProofUrl
+                      : null;
+                  if (!proofUrl) return null;
+                  return (
+                    <div className="space-y-2 border-t border-gray-100 pt-3">
+                      <span className="text-xs font-semibold text-gray-500 block">
+                        Bank Transfer Receipt
+                      </span>
+                      <a
+                        href={proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] transition-colors bg-gray-50"
+                      >
+                        <img
+                          src={proofUrl}
+                          alt="Bank transfer payment receipt"
+                          className="w-full max-h-56 object-contain"
+                        />
+                      </a>
+                      {order.status === 'pending_payment' && (
+                        <Button
+                          size="sm"
+                          disabled={updateStatus.isPending}
+                          onClick={() =>
+                            updateStatus.mutate('payment_confirmed')
+                          }
+                          className="w-full bg-emerald-700 hover:bg-emerald-800 text-white"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                          {updateStatus.isPending
+                            ? 'Verifying...'
+                            : 'Confirm Payment (Payment Verified)'}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          )}
+
+          {order.feedback && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Star className="h-4 w-4 text-amber-500 fill-amber-400" />
+                  Customer Review
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-gray-500">Overall Experience</span>
+                    <span className="inline-flex items-center gap-0.5">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`h-3.5 w-3.5 ${
+                            i < (order.feedback?.overallRating ?? 0)
+                              ? 'text-amber-500 fill-amber-400'
+                              : 'text-gray-200'
+                          }`}
+                        />
+                      ))}
+                      <span className="ml-1 font-semibold text-gray-800">
+                        {order.feedback.overallRating ?? '—'}/5
+                      </span>
+                    </span>
+                  </div>
+                  {order.feedback.fitRating != null && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-gray-500">Fit &amp; Accuracy</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-3.5 w-3.5 ${
+                              i < (order.feedback?.fitRating ?? 0)
+                                ? 'text-amber-500 fill-amber-400'
+                                : 'text-gray-200'
+                            }`}
+                          />
+                        ))}
+                        <span className="ml-1 font-semibold text-gray-800">
+                          {order.feedback.fitRating}/5
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {order.feedback.comment ? (
+                  <p className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2 text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">
+                    &ldquo;{order.feedback.comment}&rdquo;
+                  </p>
+                ) : (
+                  <p className="text-xs italic text-gray-400">
+                    No written comment provided.
+                  </p>
+                )}
+                <p className="text-[11px] text-gray-400">
+                  Submitted {formatDateTime(order.feedback.createdAt)}
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {order.coupon && (
             <Card>
@@ -826,12 +989,14 @@ function SnapshotEntries({
   isMeasurement = false,
   garmentHint,
   variant,
+  hidePrice = false,
 }: {
   snapshot: Record<string, unknown>;
   columns?: 1 | 2;
   isMeasurement?: boolean;
   garmentHint?: string | null;
   variant?: 'style' | 'product' | 'address';
+  hidePrice?: boolean;
 }) {
   if (variant) {
     const cleanEntries =
@@ -840,7 +1005,7 @@ function SnapshotEntries({
             includeSpecialInstructions: true,
           })
         : variant === 'product'
-          ? formatProductSnapshotEntries(snapshot)
+          ? formatProductSnapshotEntries(snapshot, { hidePrice })
           : formatAddressSnapshotEntries(snapshot);
 
     if (cleanEntries.length === 0) {
@@ -975,12 +1140,14 @@ function SnapshotCard({
   isMeasurement = false,
   garmentHint,
   variant,
+  hidePrice = false,
 }: {
   title: string;
   snapshot: Record<string, unknown> | null;
   isMeasurement?: boolean;
   garmentHint?: string | null;
   variant?: 'style' | 'product' | 'address';
+  hidePrice?: boolean;
 }) {
   if (!snapshot || Object.keys(snapshot).length === 0) return null;
 
@@ -1005,6 +1172,7 @@ function SnapshotCard({
           isMeasurement={isMeasurement}
           garmentHint={garmentHint}
           variant={variant}
+          hidePrice={hidePrice}
         />
         {galleryImages.length > 0 && (
           <div className="space-y-2 border-t border-gray-100 pt-3">

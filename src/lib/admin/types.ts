@@ -282,6 +282,55 @@ export interface OrderDetail {
   payments: PaymentItem[];
   delivery: DeliveryItem | null;
   coupon: OrderCouponRef | null;
+  feedback?: OrderFeedbackItem | null;
+  batchOrders?: BatchSiblingRef[];
+}
+
+export interface BatchSiblingRef {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  totalAmount: string;
+  garmentType: string;
+  styleSnapshot: Record<string, unknown> | null;
+}
+
+export interface OrderFeedbackItem {
+  id: string;
+  overallRating: number | null;
+  fitRating: number | null;
+  comment: string | null;
+  isPublic: boolean;
+  adminResponse: string | null;
+  createdAt: string;
+}
+
+export interface AdminReviewItem extends OrderFeedbackItem {
+  orderId: string;
+  order: {
+    id: string;
+    orderNumber: string;
+    garmentType: string;
+    styleSnapshot: Record<string, unknown> | null;
+    assignedUnit: { id: string; name: string } | null;
+    assignedTailor: {
+      id: string;
+      firstName: string;
+      lastName: string | null;
+    } | null;
+  };
+  customer: CustomerRef;
+}
+
+export interface AdminReviewsResponse {
+  reviews: AdminReviewItem[];
+  stats: {
+    totalReviews: number;
+    avgOverall: number;
+    avgFit: number;
+    fiveStarCount: number;
+  };
+  pagination: Pagination;
 }
 
 // --- Tailors ---------------------------------------------------------------

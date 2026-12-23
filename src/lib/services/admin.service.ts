@@ -160,6 +160,17 @@ export async function getOrder(orderId: string, scopedUnitId?: string | null) {
       statusHistory: { orderBy: { createdAt: 'desc' } },
       payments: { orderBy: { createdAt: 'desc' } },
       delivery: true,
+      feedback: {
+        select: {
+          id: true,
+          overallRating: true,
+          fitRating: true,
+          comment: true,
+          isPublic: true,
+          adminResponse: true,
+          createdAt: true,
+        },
+      },
       coupon: {
         select: {
           id: true,
@@ -177,7 +188,38 @@ export async function getOrder(orderId: string, scopedUnitId?: string | null) {
       'This order is not assigned to your tailoring unit.'
     );
   }
-  return order;
+
+  // Super Admin gets linked sibling orders when part of a multi-suit checkout batch
+  const meta = (order.metadata || {}) as Record<string, unknown>;
+  const batchId = typeof meta.batchId === 'string' ? meta.batchId : null;
+  let batchOrders: Array<{
+    id: string;
+    orderNumber: string;
+    status: OrderStatus;
+    totalAmount: Prisma.Decimal;
+    garmentType: string;
+    styleSnapshot: Prisma.JsonValue;
+  }> = [];
+
+  if (!scopedUnitId && batchId) {
+    batchOrders = await prisma.order.findMany({
+      where: {
+        deletedAt: null,
+        metadata: { path: ['batchId'], equals: batchId },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        totalAmount: true,
+        garmentType: true,
+        styleSnapshot: true,
+      },
+    });
+  }
+
+  return { ...order, batchOrders };
 }
 
 export async function assignOrderToUnit(
@@ -1101,4 +1143,171 @@ export async function getTailorPerformance(scopedUnitId?: string | null) {
     avgCompletionHours:
       p.avgCompletionHours != null ? Number(p.avgCompletionHours) : null,
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Customer Reviews / Order Feedback
+// ---------------------------------------------------------------------------
+
+export interface ReviewFilters {
+  rating?: number | null;
+  search?: string | null;
+  unitId?: string | null;
+}
+
+export async function listReviews(
+  filters: ReviewFilters,
+  pagination: Pagination
+) {
+  const skip = (pagination.page - 1) * pagination.limit;
+  const baseOrderWhere: Prisma.OrderWhereInput = { deletedAt: null };
+  if (filters.unitId) {
+    baseOrderWhere.assignedUnitId = filters.unitId;
+  }
+
+  const statsWhere: Prisma.OrderFeedbackWhereInput = {
+    order: baseOrderWhere,
+  };
+
+  const where: Prisma.OrderFeedbackWhereInput = {
+    order: baseOrderWhere,
+  };
+
+  if (
+    typeof filters.rating === 'number' &&
+    filters.rating >= 1 &&
+    filters.rating <= 5
+  ) {
+    where.overallRating = filters.rating;
+  }
+
+  if (filters.search?.trim()) {
+    const q = filters.search.trim();
+    where.OR = [
+      { comment: { contains: q, mode: 'insensitive' } },
+      { order: { orderNumber: { contains: q, mode: 'insensitive' } } },
+      { customer: { firstName: { contains: q, mode: 'insensitive' } } },
+      { customer: { lastName: { contains: q, mode: 'insensitive' } } },
+      { customer: { phone: { contains: q } } },
+    ];
+  }
+
+  const [total, reviews, agg, fiveStarCount] = await Promise.all([
+    prisma.orderFeedback.count({ where }),
+    prisma.orderFeedback.findMany({
+      where,
+      skip,
+      take: pagination.limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        orderId: true,
+        overallRating: true,
+        fitRating: true,
+        comment: true,
+        isPublic: true,
+        adminResponse: true,
+        createdAt: true,
+        customer: {
+          select: { id: true, firstName: true, lastName: true, phone: true },
+        },
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            garmentType: true,
+            styleSnapshot: true,
+            assignedUnit: { select: { id: true, name: true } },
+            assignedTailor: {
+              select: { id: true, firstName: true, lastName: true },
+            },
+          },
+        },
+      },
+    }),
+    prisma.orderFeedback.aggregate({
+      where: statsWhere,
+      _avg: { overallRating: true, fitRating: true },
+      _count: { _all: true },
+    }),
+    prisma.orderFeedback.count({
+      where: { ...statsWhere, overallRating: 5 },
+    }),
+  ]);
+
+  return {
+    total,
+    reviews,
+    stats: {
+      totalReviews: agg._count._all,
+      avgOverall: Number((agg._avg.overallRating ?? 0).toFixed(1)),
+      avgFit: Number((agg._avg.fitRating ?? 0).toFixed(1)),
+      fiveStarCount,
+    },
+  };
+}
+
+export async function confirmBatchPayment(batchId: string, adminId: string) {
+  if (!batchId || typeof batchId !== 'string') {
+    throw AppError.badRequest('Batch ID is required.');
+  }
+
+  const pendingOrders = await prisma.order.findMany({
+    where: {
+      deletedAt: null,
+      status: 'pending_payment',
+      metadata: { path: ['batchId'], equals: batchId },
+    },
+    select: {
+      id: true,
+      orderNumber: true,
+      customerId: true,
+      status: true,
+    },
+  });
+
+  if (pendingOrders.length === 0) {
+    throw AppError.badRequest('No pending-payment orders found in this batch.');
+  }
+
+  const orderIds = pendingOrders.map((o) => o.id);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.order.updateMany({
+      where: { id: { in: orderIds } },
+      data: { status: 'payment_confirmed' },
+    });
+
+    await tx.orderStatusHistory.createMany({
+      data: pendingOrders.map((o) => ({
+        orderId: o.id,
+        fromStatus: o.status,
+        toStatus: 'payment_confirmed' as OrderStatus,
+        changedById: adminId,
+        notes: `Batch payment verified (${batchId})`,
+      })),
+    });
+
+    await tx.payment.updateMany({
+      where: { orderId: { in: orderIds }, status: { not: 'completed' } },
+      data: { status: 'completed', paidAt: new Date() },
+    });
+  });
+
+  await Promise.allSettled(
+    pendingOrders.map(async (o) => {
+      await emitOrderEvent(o.id, 'status_changed', {
+        status: 'payment_confirmed',
+      });
+      await NotificationsService.notifyCustomerOrderStatus({
+        customerId: o.customerId,
+        orderId: o.id,
+        orderNumber: o.orderNumber,
+        status: 'payment_confirmed',
+      });
+      await notifyOrderStatusChanged(o.id, 'payment_confirmed');
+    })
+  );
+
+  return { confirmedCount: pendingOrders.length, orderIds };
 }

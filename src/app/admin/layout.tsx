@@ -20,6 +20,7 @@ import {
   Boxes,
   Building2,
   MapPin,
+  Star,
 } from 'lucide-react';
 import { useAdminRealtime } from '@/hooks/useAdminRealtime';
 import { useAuth } from '@/hooks/useAuth';
@@ -48,6 +49,7 @@ const SUPER_ADMIN_NAV: NavItem[] = [
   { icon: Building2, label: 'Tailoring Units', href: '/admin/units' },
   { icon: ShoppingBag, label: 'Orders Control', href: '/admin/orders' },
   { icon: Boxes, label: 'Stock / Inventory', href: '/admin/stock' },
+  { icon: Star, label: 'Customer Reviews', href: '/admin/reviews' },
   { icon: Users, label: 'Users & Roles', href: '/admin/users' },
   { icon: TrendingUp, label: 'Revenue Analytics', href: '/admin/analytics' },
 ];
@@ -228,6 +230,7 @@ export default function AdminLayout({
       },
       { icon: ShoppingBag, label: 'Assigned Orders', href: '/admin/orders' },
       { icon: Scissors, label: 'My Tailors (Darzis)', href: '/admin/tailors' },
+      { icon: Star, label: 'Unit Reviews', href: '/admin/reviews' },
     ];
     if (actor.unit?.hasStockAccess) {
       items.push({
