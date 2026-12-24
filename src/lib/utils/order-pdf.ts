@@ -9,6 +9,7 @@ import {
   formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
   getOrderFabricFee,
+  getOrderSuits,
   resolveStyleOptionImage,
 } from '@/lib/utils/order-display';
 
@@ -112,45 +113,10 @@ export function downloadOrderPdf(
     unknown
   >;
 
-  const garmentHint =
-    (typeof style.garmentSubtype === 'string' && style.garmentSubtype) ||
-    (typeof order.garmentType === 'string' && order.garmentType) ||
-    undefined;
-  const { groups: measurementGroups, profileLabel } = groupMeasurementSnapshot(
-    measurement,
-    garmentHint
-  );
-  const styleRows = formatStyleSnapshotEntries(style, {
-    includeSpecialInstructions: false,
-  });
+  const multiSuits = getOrderSuits(order);
   const origin = window.location.origin;
   const toAbsImg = (src: string) =>
     src.startsWith('/') ? `${origin}${src}` : src;
-  const styleEntriesWithImg = styleRows.map((row) => {
-    const relImg = resolveStyleOptionImage(row.label, row.value, {
-      gender: style.gender,
-      garmentSubtype: style.garmentSubtype,
-      waistcoatStyle: style.waistcoatStyle,
-    });
-    return {
-      ...row,
-      imageUrl: relImg ? toAbsImg(relImg) : null,
-    };
-  });
-  const visualStyleEntries = styleEntriesWithImg.filter((e) => e.imageUrl);
-  const textStyleEntries = styleEntriesWithImg.filter((e) => !e.imageUrl);
-  const referenceImages = Array.isArray(style.referenceImages)
-    ? style.referenceImages.filter(
-        (u): u is string => typeof u === 'string' && u.length > 0
-      )
-    : [];
-  const productImages = Array.isArray(product.images)
-    ? product.images.filter(
-        (u): u is string => typeof u === 'string' && u.length > 0
-      )
-    : [];
-  const allPhotos =
-    referenceImages.length > 0 ? referenceImages : productImages.slice(0, 2);
 
   const includeCustomer = options.role !== 'tailor';
   const includeBilling = options.role === 'super_admin';
@@ -188,6 +154,174 @@ export function downloadOrderPdf(
             return `<div class="kv-cell">${labelHtml}<span class="kv-val">${esc(r.value)}</span></div>`;
           })
           .join('')}</div>`;
+
+  const renderSuitSectionsHtml = (
+    suitStyle: Record<string, unknown>,
+    suitProduct: Record<string, unknown>,
+    suitMeasurement: Record<string, unknown>,
+    suitGarmentType: unknown,
+    suitNotes: string,
+    suitHeader?: {
+      index: number;
+      total: number;
+      title: string;
+      brand?: string | null;
+    }
+  ) => {
+    const gHint =
+      (typeof suitStyle.garmentSubtype === 'string' &&
+        suitStyle.garmentSubtype) ||
+      (typeof suitGarmentType === 'string' && suitGarmentType) ||
+      undefined;
+    const { groups: mGroups, profileLabel: pLabel } = groupMeasurementSnapshot(
+      suitMeasurement,
+      gHint
+    );
+    const sRows = formatStyleSnapshotEntries(suitStyle, {
+      includeSpecialInstructions: false,
+    });
+    const sWithImg = sRows.map((row) => {
+      const relImg = resolveStyleOptionImage(row.label, row.value, {
+        gender: suitStyle.gender,
+        garmentSubtype: suitStyle.garmentSubtype,
+        waistcoatStyle: suitStyle.waistcoatStyle,
+      });
+      return { ...row, imageUrl: relImg ? toAbsImg(relImg) : null };
+    });
+    const visEntries = sWithImg.filter((e) => e.imageUrl);
+    const txtEntries = sWithImg.filter((e) => !e.imageUrl);
+
+    const refImgs = Array.isArray(suitStyle.referenceImages)
+      ? suitStyle.referenceImages.filter(
+          (u): u is string => typeof u === 'string' && u.length > 0
+        )
+      : [];
+    const prodImgs = Array.isArray(suitProduct.images)
+      ? suitProduct.images.filter(
+          (u): u is string => typeof u === 'string' && u.length > 0
+        )
+      : [];
+    const photos = refImgs.length > 0 ? refImgs : prodImgs.slice(0, 2);
+
+    const headerBanner = suitHeader
+      ? `<div class="suit-banner">
+          <div>
+            <span class="suit-num">Suit #${suitHeader.index} of ${suitHeader.total}</span>
+            <span class="suit-title">${esc(suitHeader.title)}</span>
+          </div>
+          <div class="suit-meta">
+            ${suitHeader.brand ? `${esc(suitHeader.brand)} · ` : ''}${esc(formatGarmentDisplay(suitStyle.garmentSubtype, suitGarmentType, suitStyle.gender))}${formatStitchingTierDisplay(suitStyle.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(suitStyle.stitchingTier))}` : ''}
+          </div>
+        </div>`
+      : '';
+
+    return `
+      <div class="${suitHeader ? 'suit-block' : ''}">
+        ${headerBanner}
+        <div class="section">
+          <div class="section-title">Body Measurements (Inches)</div>
+          ${pLabel ? `<div class="profile-pill">Profile: ${esc(pLabel)}</div>` : ''}
+          ${
+            mGroups.length === 0
+              ? '<p class="muted">No measurements recorded.</p>'
+              : mGroups
+                  .map((group) => {
+                    const rows = group.entries.map((entry) => {
+                      const v = entry.value;
+                      const valStr = Array.isArray(v)
+                        ? v.map((x) => String(x)).join(', ')
+                        : typeof v === 'boolean'
+                          ? v
+                            ? 'Yes'
+                            : 'No'
+                          : `${v}${!isNaN(Number(v)) ? '"' : ''}`;
+                      return { label: entry.key, value: valStr };
+                    });
+                    return `
+                      <div class="meas-group">
+                        <div class="meas-group-title">
+                          <span>${esc(group.titleEn)}</span>
+                          <span class="kv-urdu" dir="rtl" lang="ur">${esc(group.titleUr)}</span>
+                        </div>
+                        ${renderKvGrid(rows, true)}
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+
+        <div class="section">
+          <div class="section-title">Style & Stitching Directives</div>
+          ${
+            sRows.length === 0
+              ? '<p class="muted">No details recorded.</p>'
+              : `${
+                  visEntries.length > 0
+                    ? `<div class="style-grid">${visEntries
+                        .map(
+                          (e) => `
+                        <div class="style-card">
+                          <img src="${esc(e.imageUrl)}" alt="${esc(e.value)}"${/daman/i.test(e.label) ? ' style="object-position: bottom center;"' : ''} />
+                          <div class="style-card-body">
+                            <span class="style-card-label">${esc(e.label)}</span>
+                            <span class="style-card-val">${esc(e.value)}</span>
+                          </div>
+                        </div>`
+                        )
+                        .join('')}</div>`
+                    : ''
+                }${txtEntries.length > 0 ? renderKvGrid(txtEntries) : ''}`
+          }
+        </div>
+
+        ${
+          suitNotes
+            ? `<div class="section"><div class="section-title">Special Instructions</div><div class="notes">${esc(suitNotes)}</div></div>`
+            : ''
+        }
+
+        ${
+          photos.length > 0
+            ? `<div class="section"><div class="section-title">Reference Photos</div><div class="photos">${photos
+                .map(
+                  (u, i) => `<img src="${esc(u)}" alt="Reference ${i + 1}" />`
+                )
+                .join('')}</div></div>`
+            : ''
+        }
+      </div>
+    `;
+  };
+
+  const allSuitsBodyHtml = multiSuits
+    ? multiSuits
+        .map((s) =>
+          renderSuitSectionsHtml(
+            (s.styleSnapshot || {}) as Record<string, unknown>,
+            (s.productSnapshot || {}) as Record<string, unknown>,
+            (s.measurementSnapshot || {}) as Record<string, unknown>,
+            s.garmentType,
+            (typeof s.styleSnapshot?.specialInstructions === 'string' &&
+              s.styleSnapshot.specialInstructions) ||
+              s.internalNotes ||
+              '',
+            {
+              index: s.index,
+              total: multiSuits.length,
+              title: s.title,
+              brand: s.brand,
+            }
+          )
+        )
+        .join('')
+    : renderSuitSectionsHtml(
+        style,
+        product,
+        measurement,
+        order.garmentType,
+        specialInstr
+      );
 
   const fabricFee = getOrderFabricFee(order);
   const billingHtml = includeBilling
@@ -270,6 +404,11 @@ export function downloadOrderPdf(
     .style-card-body { padding: 7px 9px; }
     .style-card-label { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px; color: #6B7280; }
     .style-card-val { display: block; font-size: 12px; font-weight: 800; color: #111827; margin-top: 1px; line-height: 1.3; }
+    .suit-block { border: 1.5px solid #E5E7EB; border-radius: 14px; padding: 14px 16px; margin-top: 18px; page-break-inside: avoid; }
+    .suit-banner { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid #7E153A; padding-bottom: 8px; margin-bottom: 6px; }
+    .suit-num { display: inline-block; background: #7E153A; color: #FFFFFF; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 8px; border-radius: 999px; margin-right: 8px; }
+    .suit-title { font-size: 14px; font-weight: 900; color: #111827; }
+    .suit-meta { font-size: 11px; font-weight: 600; color: #4B5563; }
     .notes { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #78350F; }
     .photos { display: flex; flex-wrap: wrap; gap: 10px; }
     .photos img { width: 120px; height: 155px; object-fit: cover; border-radius: 8px; border: 1px solid #E5E7EB; }
@@ -301,11 +440,13 @@ export function downloadOrderPdf(
   <div class="summary-grid">
     <div class="box">
       <div class="box-label">Garment & Fabric</div>
-      <div class="box-val">${esc(product.name || formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}</div>
+      <div class="box-val">${multiSuits ? `Multi-Suit Order (${multiSuits.length} Suits)` : esc(product.name || formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}</div>
       <div class="box-sub">
-        ${product.brand ? `${esc(product.brand)} · ` : ''}
-        ${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}
-        ${formatStitchingTierDisplay(style.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier))}` : ''}
+        ${
+          multiSuits
+            ? multiSuits.map((s) => esc(s.title)).join(' · ')
+            : `${product.brand ? `${esc(product.brand)} · ` : ''}${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}${formatStitchingTierDisplay(style.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier))}` : ''}`
+        }
       </div>
     </div>
     <div class="box">
@@ -319,76 +460,7 @@ export function downloadOrderPdf(
     </div>
   </div>
 
-  <div class="section">
-    <div class="section-title">Body Measurements (Inches)</div>
-    ${profileLabel ? `<div class="profile-pill">Profile: ${esc(profileLabel)}</div>` : ''}
-    ${
-      measurementGroups.length === 0
-        ? '<p class="muted">No measurements recorded.</p>'
-        : measurementGroups
-            .map((group) => {
-              const rows = group.entries.map((entry) => {
-                const v = entry.value;
-                const valStr = Array.isArray(v)
-                  ? v.map((x) => String(x)).join(', ')
-                  : typeof v === 'boolean'
-                    ? v
-                      ? 'Yes'
-                      : 'No'
-                    : `${v}${!isNaN(Number(v)) ? '"' : ''}`;
-                return { label: entry.key, value: valStr };
-              });
-              return `
-                <div class="meas-group">
-                  <div class="meas-group-title">
-                    <span>${esc(group.titleEn)}</span>
-                    <span class="kv-urdu" dir="rtl" lang="ur">${esc(group.titleUr)}</span>
-                  </div>
-                  ${renderKvGrid(rows, true)}
-                </div>
-              `;
-            })
-            .join('')
-    }
-  </div>
-
-  <div class="section">
-    <div class="section-title">Style & Stitching Directives</div>
-    ${
-      styleRows.length === 0
-        ? '<p class="muted">No details recorded.</p>'
-        : `${
-            visualStyleEntries.length > 0
-              ? `<div class="style-grid">${visualStyleEntries
-                  .map(
-                    (e) => `
-                  <div class="style-card">
-                    <img src="${esc(e.imageUrl)}" alt="${esc(e.value)}" />
-                    <div class="style-card-body">
-                      <span class="style-card-label">${esc(e.label)}</span>
-                      <span class="style-card-val">${esc(e.value)}</span>
-                    </div>
-                  </div>`
-                  )
-                  .join('')}</div>`
-              : ''
-          }${textStyleEntries.length > 0 ? renderKvGrid(textStyleEntries) : ''}`
-    }
-  </div>
-
-  ${
-    specialInstr
-      ? `<div class="section"><div class="section-title">Special Instructions</div><div class="notes">${esc(specialInstr)}</div></div>`
-      : ''
-  }
-
-  ${
-    allPhotos.length > 0
-      ? `<div class="section"><div class="section-title">Reference Photos</div><div class="photos">${allPhotos
-          .map((u, i) => `<img src="${esc(u)}" alt="Reference ${i + 1}" />`)
-          .join('')}</div></div>`
-      : ''
-  }
+  ${allSuitsBodyHtml}
 
   ${billingHtml}
 

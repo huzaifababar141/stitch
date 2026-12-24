@@ -63,7 +63,6 @@ import {
   orderConfirmationEmail,
   orderMilestoneEmail,
   orderCancelledEmail,
-  alterationRequestedEmail,
   hqNewOrderAlertEmail,
   hqOrderExceptionAlertEmail,
   hqStockSubmittedAlertEmail,
@@ -211,15 +210,6 @@ describe('Sui Dhagaa Email System', () => {
           }),
       ],
       [
-        'alterationRequestedEmail',
-        () =>
-          alterationRequestedEmail({
-            orderNumber: 'STK-9F4A2C10',
-            customerName: 'Huzaifa',
-            notes: 'Reduce sleeve length by 0.5 inch',
-          }),
-      ],
-      [
         'hqNewOrderAlertEmail',
         () =>
           hqNewOrderAlertEmail({
@@ -239,10 +229,10 @@ describe('Sui Dhagaa Email System', () => {
           hqOrderExceptionAlertEmail({
             orderId: 'ord-id-1',
             orderNumber: 'STK-9F4A2C10',
-            kind: 'alteration',
+            kind: 'cancelled',
             customerName: 'Huzaifa',
             assignedUnitName: 'Model Town Stitching Unit',
-            details: 'Sleeve hem adjustment',
+            details: 'Cancelled by customer before cutting',
           }),
       ],
       [

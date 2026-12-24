@@ -673,17 +673,30 @@ function buildZoneTapePath(
     }
 
     case 'gala': {
-      // Diagonal neckline drop from right High-Point Shoulder to center sternum V-point
+      // Straight diagonal neckline drop from High-Point Shoulder (neck base)
+      // to upper-chest center neckline (stays cleanly above bust/belly)
       const points: THREE.Vector3[] = [];
       const normals: THREE.Vector3[] = [];
-      const samples = 44;
+      const slices = isMale ? MALE_SLICES : FEMALE_SLICES;
+      const yStart = isMale ? 1.432 : 1.428;
+      const yEnd = isMale ? 1.328 : 1.315;
+      const xStart = isMale ? 0.062 : 0.054;
+      const samples = 40;
       for (let i = 0; i <= samples; i++) {
         const u = i / samples;
-        const y = 1.445 - u * 0.175;
-        const theta = (1 - u) * 0.56;
+        const y = yStart + u * (yEnd - yStart);
+        const xTarget = xStart * (1 - u);
+        const s = interpolateSlices(slices, y);
+        const sinTheta = Math.max(
+          -0.92,
+          Math.min(0.92, xTarget / Math.max(s.rx, 0.01))
+        );
+        const theta = Math.asin(sinTheta);
         const surf = evaluateTorsoPoint(y, theta, isMale, true);
-        const n = new THREE.Vector3(Math.sin(theta) * 0.3, 0.18, 1).normalize();
-        points.push(surf.addScaledVector(n, 0.007));
+        const n = new THREE.Vector3(sinTheta * 0.25, 0.2, 1).normalize();
+        points.push(
+          new THREE.Vector3(xTarget, y, surf.z).addScaledVector(n, 0.007)
+        );
         normals.push(n);
       }
       return { points, normals, isClosedLoop: false };

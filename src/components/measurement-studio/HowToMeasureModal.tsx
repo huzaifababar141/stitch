@@ -667,16 +667,15 @@ export function HowToMeasureModal({
             </div>
           </div>
 
-          {/* Guaranteed Reassurance Banner */}
+          {/* Precision Reminder Banner */}
           <div className="p-3.5 rounded-2xl bg-red-50/50 border border-red-100 flex items-center gap-3 text-xs text-gray-700">
             <ShieldCheck className="text-[#7E153A] shrink-0" size={20} />
             <p className="leading-relaxed text-[11px] sm:text-xs">
               <strong className="text-gray-900">
-                100% Free Alteration Guarantee:
+                Double-Check Your Dimensions:
               </strong>{' '}
-              Don&apos;t worry about minor errors! Our master tailors review all
-              dimensions with AI verification and provide 7 days of free
-              alterations.
+              Our master tailors cut and stitch your garment strictly to your
+              submitted measurements, with standard internal seam allowances.
             </p>
           </div>
         </div>

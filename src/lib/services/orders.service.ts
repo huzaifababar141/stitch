@@ -84,6 +84,41 @@ export async function adjustInHouseStock(
   });
 }
 
+/**
+ * Restores in-house fabric stock (+1 per in-house suit) when an order is
+ * cancelled — handles both single-suit orders and multi-suit orders stored in
+ * `order.metadata.items`.
+ */
+export async function restoreOrderInHouseStock(
+  tx: Prisma.TransactionClient,
+  order: { productId?: string | null; metadata?: unknown }
+): Promise<void> {
+  const meta =
+    order.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  const items = Array.isArray(meta?.items)
+    ? (meta.items as Array<Record<string, unknown>>)
+    : null;
+
+  if (items && items.length > 0) {
+    for (const item of items) {
+      if (
+        item?.isInHouseStock &&
+        typeof item.productId === 'string' &&
+        item.productId
+      ) {
+        await adjustInHouseStock(tx, item.productId, 1);
+      }
+    }
+    return;
+  }
+
+  if (order.productId) {
+    await adjustInHouseStock(tx, order.productId, 1);
+  }
+}
+
 export function genOrderNum(isInHouseStock: boolean = false): string {
   const prefix = isInHouseStock ? 'STK' : 'ORD';
   return `${prefix}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -789,10 +824,8 @@ export async function createBatchOrders(customerId: string, data: any) {
     );
   }
 
-  const batchId = `BCH-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-
-  // 3. Prepare and persist all suits atomically inside one transaction
-  const { createdOrders, batchTotal } = await prisma.$transaction(
+  // 3. Prepare and persist all suits atomically inside one single Order row
+  const { createdOrder, grandTotal, suitCount } = await prisma.$transaction(
     async (tx) => {
       interface PreparedOrder {
         orderNumber: string;
@@ -1269,100 +1302,159 @@ export async function createBatchOrders(customerId: string, data: any) {
         });
       }
 
-      const computedBatchTotal = prepared.reduce(
-        (sum, p) => sum + p.totalAmount,
+      const computedFabricTotal = prepared.reduce(
+        (sum, p) => sum + p.fabricFee,
         0
       );
+      const computedStitchingTotal = prepared.reduce(
+        (sum, p) => sum + p.stitchingFee,
+        0
+      );
+      const computedAddonTotal = prepared.reduce(
+        (sum, p) => sum + p.addonFee,
+        0
+      );
+      const computedDiscountTotal = prepared.reduce(
+        (sum, p) => sum + p.discountAmount,
+        0
+      );
+      const combinedDeliveryFee = prepared[0]?.deliveryFee ?? 150;
+      const computedGrandTotal =
+        computedFabricTotal +
+        computedStitchingTotal +
+        computedAddonTotal +
+        combinedDeliveryFee -
+        computedDiscountTotal;
 
-      const orders = [];
-      for (let idx = 0; idx < prepared.length; idx++) {
-        const p = prepared[idx];
-        const orderMetadata: Record<string, unknown> = {
-          ...(p.fabricFee > 0 ? { fabricPrice: p.fabricFee } : {}),
-          paymentMethod: 'bank_transfer',
-          paymentProofUrl: data.paymentProofUrl,
-          batchId,
-          batchIndex: idx + 1,
-          batchSize: prepared.length,
-          batchTotal: computedBatchTotal,
-        };
+      const hasAnyInHouseStock = prepared.some((p) =>
+        Boolean(p.productSnapshot?.isInHouseStock)
+      );
+      const unifiedOrderNumber = genOrderNum(hasAnyInHouseStock);
+      const primary = prepared[0];
 
-        const created = await tx.order.create({
-          data: {
-            orderNumber: p.orderNumber,
-            customerId,
-            productId: p.resolvedProductId,
-            productSnapshot: p.productSnapshot as any,
-            assignedUnitId: null,
-            assignedUnitAt: null,
-            assignmentReason: null,
-            garmentType: p.item.garmentType,
-            measurementProfileId: p.measurementProfileId,
-            measurementSnapshot: p.measurementSnapshot as any,
-            styleConfigId: p.styleId,
-            styleSnapshot: p.fullStyleSnapshot as any,
-            deliveryAddressId: address.id,
-            deliveryAddressSnapshot: address as any,
-            stitchingFee: p.stitchingFee,
-            deliveryFee: p.deliveryFee,
-            addonFee: p.addonFee,
-            discountAmount: p.discountAmount,
-            totalAmount: p.totalAmount,
-            isCod: false,
-            couponId: p.couponId,
-            internalNotes: p.item.internalNotes,
-            metadata: orderMetadata as any,
-            status: 'pending_payment',
+      const serializedItems = prepared.map((p, idx) => ({
+        index: idx + 1,
+        title:
+          (typeof p.productSnapshot?.name === 'string' &&
+            p.productSnapshot.name) ||
+          'Custom Tailored Suit',
+        brand:
+          (typeof p.productSnapshot?.brand === 'string' &&
+            p.productSnapshot.brand) ||
+          null,
+        garmentType: p.item.garmentType,
+        garmentSubtype:
+          p.item.garmentSubtype ||
+          p.item.stylePreferences?.garmentSubtype ||
+          p.item.garmentType,
+        gender: p.item.gender || p.item.stylePreferences?.gender || 'female',
+        stitchingTier: p.item.stitchingTier || 'standard',
+        productId: p.resolvedProductId ?? null,
+        isInHouseStock: Boolean(p.productSnapshot?.isInHouseStock),
+        productSnapshot: p.productSnapshot,
+        styleSnapshot: p.fullStyleSnapshot,
+        measurementSnapshot: p.measurementSnapshot,
+        fabricFee: p.fabricFee,
+        stitchingFee: p.stitchingFee,
+        addonFee: p.addonFee,
+        subtotal: p.fabricFee + p.stitchingFee + p.addonFee,
+        internalNotes: p.item.internalNotes || null,
+      }));
+
+      const combinedInternalNotes = prepared
+        .map((p, idx) =>
+          p.item.internalNotes?.trim()
+            ? `Suit #${idx + 1}: ${p.item.internalNotes.trim()}`
+            : null
+        )
+        .filter(Boolean)
+        .join('\n');
+
+      const orderMetadata: Record<string, unknown> = {
+        ...(computedFabricTotal > 0
+          ? { fabricPrice: computedFabricTotal }
+          : {}),
+        paymentMethod: 'bank_transfer',
+        paymentProofUrl: data.paymentProofUrl,
+        suitCount: prepared.length,
+        items: serializedItems,
+      };
+
+      const created = await tx.order.create({
+        data: {
+          orderNumber: unifiedOrderNumber,
+          customerId,
+          productId: primary.resolvedProductId,
+          productSnapshot: primary.productSnapshot as any,
+          assignedUnitId: null,
+          assignedUnitAt: null,
+          assignmentReason: null,
+          garmentType: primary.item.garmentType,
+          measurementProfileId: primary.measurementProfileId,
+          measurementSnapshot: primary.measurementSnapshot as any,
+          styleConfigId: primary.styleId,
+          styleSnapshot: primary.fullStyleSnapshot as any,
+          deliveryAddressId: address.id,
+          deliveryAddressSnapshot: address as any,
+          stitchingFee: computedStitchingTotal,
+          deliveryFee: combinedDeliveryFee,
+          addonFee: computedAddonTotal,
+          discountAmount: computedDiscountTotal,
+          totalAmount: computedGrandTotal,
+          isCod: false,
+          couponId: primary.couponId,
+          internalNotes: combinedInternalNotes || null,
+          metadata: orderMetadata as any,
+          status: 'pending_payment',
+        },
+      });
+
+      await tx.payment.create({
+        data: {
+          orderId: created.id,
+          customerId,
+          amount: computedGrandTotal,
+          currency: 'PKR',
+          method: 'bank_transfer',
+          status: 'processing',
+          gatewayResponse: {
+            proofUrl: data.paymentProofUrl,
+            suitCount: prepared.length,
           },
-        });
+        },
+      });
 
-        await tx.payment.create({
-          data: {
-            orderId: created.id,
-            customerId,
-            amount: p.totalAmount,
-            currency: 'PKR',
-            method: 'bank_transfer',
-            status: 'processing',
-            gatewayResponse: {
-              proofUrl: data.paymentProofUrl,
-              batchId,
-              batchTotal: computedBatchTotal,
-            },
-          },
-        });
-
-        orders.push(created);
-      }
-
-      return { createdOrders: orders, batchTotal: computedBatchTotal };
+      return {
+        createdOrder: created,
+        grandTotal: computedGrandTotal,
+        suitCount: prepared.length,
+      };
     }
   );
 
-  // 4. Emit realtime events + consolidated HQ notification + emails
-  await Promise.allSettled(
-    createdOrders.map((o) =>
-      emitOrderEvent(o.id, 'created', { orderNumber: o.orderNumber, batchId })
-    )
-  );
+  // 4. Emit realtime event + single Super Admin notification + transactional emails
+  await emitOrderEvent(createdOrder.id, 'created', {
+    orderNumber: createdOrder.orderNumber,
+    suitCount,
+  });
 
   await NotificationsService.notifySuperAdminsNewOrder({
-    orderId: createdOrders[0].id,
+    orderId: createdOrder.id,
     orderNumber:
-      createdOrders.length > 1
-        ? `${batchId} (${createdOrders.length} Suits)`
-        : createdOrders[0].orderNumber,
+      suitCount > 1
+        ? `${createdOrder.orderNumber} (${suitCount} Suits)`
+        : createdOrder.orderNumber,
     customerName: address.fullName || 'Customer',
-    totalAmount: Number(batchTotal),
+    totalAmount: Number(grandTotal),
     assignedUnitId: null,
   });
 
-  await Promise.allSettled(createdOrders.map((o) => notifyOrderCreated(o.id)));
+  await notifyOrderCreated(createdOrder.id);
 
   return {
-    batchId,
-    batchTotal,
-    orders: createdOrders,
+    ...createdOrder,
+    suitCount,
+    orders: [createdOrder],
   };
 }
 
@@ -1478,9 +1570,7 @@ export async function cancelOrder(
       },
     });
 
-    if (order.productId) {
-      await adjustInHouseStock(tx, order.productId, 1);
-    }
+    await restoreOrderInHouseStock(tx, order);
 
     return updated;
   });

@@ -21,10 +21,8 @@ import {
   Loader2,
   AlertCircle,
   XCircle,
-  RotateCcw,
   Star,
   X,
-  Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,13 +32,20 @@ import { useOrderRealtime } from '@/hooks/useOrderRealtime';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
+  formatGarmentDisplay,
+  formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
   getOrderFabricFee,
+  getOrderSuits,
 } from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
   getWorkflowStepIndex,
 } from '@/lib/constants/order-statuses';
+import {
+  groupMeasurementSnapshot,
+  splitMeasurementSnapshotKey,
+} from '@/lib/constants/measurement-labels';
 
 // ─── Status Steps Configuration (4 Clean Stages) ─────────────────────────────
 
@@ -71,15 +76,6 @@ const STATUS_STEPS = [
   },
 ];
 
-const ALTERATION_AREAS = [
-  { id: 'sleeves', label: 'Sleeves Length / Fitting' },
-  { id: 'waist', label: 'Waist Fitting / Chhati (Chest)' },
-  { id: 'daman', label: 'Daman / Kameez Total Length' },
-  { id: 'neckline', label: 'Gala / Neckline Cut' },
-  { id: 'trouser_waist', label: 'Trouser / Shalwar Waist' },
-  { id: 'trouser_length', label: 'Trouser Length / Paicha (Ankle)' },
-];
-
 export default function OrderTrackingPage() {
   const params = useParams();
   const router = useRouter();
@@ -92,14 +88,6 @@ export default function OrderTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [snapshotUnit, setSnapshotUnit] = useState<'inches' | 'cm'>('inches');
-
-  // Alteration Modal State
-  const [isAlterationModalOpen, setIsAlterationModalOpen] = useState(false);
-  const [selectedAlterationItems, setSelectedAlterationItems] = useState<
-    string[]
-  >([]);
-  const [alterationNotes, setAlterationNotes] = useState('');
-  const [submittingAlteration, setSubmittingAlteration] = useState(false);
 
   // Feedback Modal State
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -184,70 +172,6 @@ export default function OrderTrackingPage() {
     }
   };
 
-  const handleToggleAlterationItem = (item: string) => {
-    setSelectedAlterationItems((prev) =>
-      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
-    );
-  };
-
-  const handleSubmitAlteration = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!alterationNotes.trim()) {
-      toast({
-        title: 'Instructions Required',
-        description: 'Please describe the alterations needed for your suit.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    try {
-      setSubmittingAlteration(true);
-      const res = await fetch(`/api/orders/${orderId}/alteration`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: selectedAlterationItems,
-          notes: alterationNotes,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        toast({
-          title: 'Alteration Request Submitted',
-          description:
-            'Our team will contact you to collect the suit for adjustment under our 7-Day Guarantee.',
-        });
-        setIsAlterationModalOpen(false);
-        setOrder((prev: any) => ({
-          ...prev,
-          status: 'return_requested',
-          metadata: {
-            ...prev.metadata,
-            alterationRequest: json.data?.alteration,
-          },
-        }));
-      } else {
-        const err = await res.json();
-        toast({
-          title: 'Request Failed',
-          description:
-            err.error?.message || 'Could not submit alteration request.',
-          variant: 'destructive',
-        });
-      }
-    } catch (err) {
-      toast({
-        title: 'Network Error',
-        description: 'Failed to submit alteration request.',
-        variant: 'destructive',
-      });
-    } finally {
-      setSubmittingAlteration(false);
-    }
-  };
-
   const handleSubmitFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -323,7 +247,6 @@ export default function OrderTrackingPage() {
   const measurementSnapshot = order.measurementSnapshot || {};
   const styleSnapshot = order.styleSnapshot || {};
   const addressSnapshot = order.deliveryAddressSnapshot || {};
-  const alterationData = order.metadata?.alterationRequest;
 
   const placedDate = order.createdAt
     ? new Date(order.createdAt).toLocaleDateString('en-PK', {
@@ -403,21 +326,12 @@ export default function OrderTrackingPage() {
           )}
 
           {(activeStatus === 'dispatched' || activeStatus === 'delivered') && (
-            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-              <Button
-                onClick={() => setIsAlterationModalOpen(true)}
-                variant="outline"
-                className="h-9 sm:h-10 text-xs font-bold text-[#7E153A] border-[#7E153A]/30 hover:bg-red-50 cursor-pointer"
-              >
-                <RotateCcw size={14} className="mr-1.5" /> 7-Day Alteration
-              </Button>
-              <Button
-                onClick={() => setIsFeedbackModalOpen(true)}
-                className="h-9 sm:h-10 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer"
-              >
-                <Star size={14} className="mr-1.5 fill-current" /> Rate Fit
-              </Button>
-            </div>
+            <Button
+              onClick={() => setIsFeedbackModalOpen(true)}
+              className="w-full sm:w-auto h-9 sm:h-10 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white cursor-pointer"
+            >
+              <Star size={14} className="mr-1.5 fill-current" /> Rate Fit
+            </Button>
           )}
 
           <a
@@ -432,30 +346,6 @@ export default function OrderTrackingPage() {
           </a>
         </div>
       </div>
-
-      {/* Alteration in progress banner if status is return_requested */}
-      {activeStatus === 'return_requested' && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <RotateCcw size={18} className="sm:w-5 sm:h-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-extrabold text-amber-900 text-xs sm:text-sm">
-              7-Day Free Alteration in Progress
-            </h3>
-            <p className="text-xs text-amber-700 leading-relaxed">
-              Our team will contact you to collect your suit from your
-              registered address. Once adjusted by our master tailor, it will be
-              delivered back to your doorstep free of charge.
-            </p>
-            {alterationData?.notes && (
-              <p className="text-xs text-amber-800 font-medium italic mt-2">
-                Requested Adjustments: &quot;{alterationData.notes}&quot;
-              </p>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Real-time Order Timeline */}
       <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 lg:p-8 shadow-xs">
@@ -592,110 +482,226 @@ export default function OrderTrackingPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Left 2 Cols: Product & Tailoring Specs */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6">
-          {/* Suit Spec Card */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs">
-            <h3 className="font-extrabold text-sm text-gray-900 mb-3 sm:mb-4">
-              Garment & Product Details
-            </h3>
+          {/* Suit Spec Card(s) */}
+          {(() => {
+            const multiSuits = getOrderSuits(order);
+            if (!multiSuits) return null;
+            return (
+              <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-sm text-gray-900">
+                    Suits in This Order ({multiSuits.length})
+                  </h3>
+                  <span className="text-[11px] font-bold text-[#7E153A] bg-red-50 px-2.5 py-0.5 rounded-full">
+                    Single Order · {multiSuits.length} Suits
+                  </span>
+                </div>
+                <div className="space-y-4">
+                  {multiSuits.map((suit) => {
+                    const sProd = (suit.productSnapshot || {}) as Record<
+                      string,
+                      any
+                    >;
+                    const sStyle = (suit.styleSnapshot || {}) as Record<
+                      string,
+                      any
+                    >;
+                    const sEntries = formatStyleSnapshotEntries(sStyle, {
+                      includeSpecialInstructions: true,
+                    });
+                    const sImg =
+                      sProd.images?.[0] ||
+                      sStyle.referenceImages?.[0] ||
+                      '/login_bg.jpg';
 
-            <div className="flex flex-col sm:flex-row gap-3.5 sm:gap-4 items-start">
-              <div className="w-20 h-28 sm:w-24 sm:h-32 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100 relative">
-                <img
-                  src={
-                    productSnapshot.images?.[0] ||
-                    styleSnapshot?.referenceImages?.[0] ||
-                    '/login_bg.jpg'
-                  }
-                  alt={productSnapshot.name || 'Suit'}
-                  className="object-cover w-full h-full"
-                  onError={(e: any) => {
-                    e.currentTarget.src =
-                      'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=300&auto=format&fit=crop&q=60';
-                  }}
-                />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7E153A]">
-                  {productSnapshot.brand || 'Designer Brand'}
-                </span>
-                <h4 className="font-bold text-gray-900 text-sm sm:text-base leading-tight mt-0.5">
-                  {productSnapshot.name ||
-                    `${order.garmentType?.replace(/_/g, ' ') || 'Custom'} Tailored Suit`}
-                </h4>
-                <p className="text-xs text-gray-500 mt-1 capitalize">
-                  Garment Type: {order.garmentType?.replace(/_/g, ' ')}
-                </p>
-
-                {styleSnapshot?.stitchMode === 'same_as_image' ? (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
-                      Style: Same as Product Image
-                    </span>
-                  </div>
-                ) : (
-                  (() => {
-                    const styleEntries = formatStyleSnapshotEntries(
-                      styleSnapshot as Record<string, unknown>,
-                      { includeSpecialInstructions: false }
-                    );
-                    if (styleEntries.length === 0) return null;
                     return (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {styleEntries.map((entry) => (
-                          <span
-                            key={`${entry.label}-${entry.value}`}
-                            className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md"
-                          >
-                            {entry.label}: {entry.value}
-                          </span>
-                        ))}
+                      <div
+                        key={`suit-${suit.index}`}
+                        className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3.5 sm:p-4 space-y-3"
+                      >
+                        <div className="flex gap-3 sm:gap-4 items-start">
+                          <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+                            <img
+                              src={sImg}
+                              alt={suit.title}
+                              className="object-cover w-full h-full"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7E153A]">
+                                Suit #{suit.index}
+                                {suit.brand ? ` · ${suit.brand}` : ''}
+                              </span>
+                              <span className="text-xs font-mono font-extrabold text-gray-900">
+                                PKR{' '}
+                                {Number(suit.subtotal || 0).toLocaleString()}
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-gray-900 text-sm leading-tight mt-0.5">
+                              {suit.title}
+                            </h4>
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              {formatGarmentDisplay(
+                                suit.garmentSubtype,
+                                suit.garmentType,
+                                suit.gender
+                              )}
+                              {formatStitchingTierDisplay(suit.stitchingTier)
+                                ? ` · ${formatStitchingTierDisplay(suit.stitchingTier)}`
+                                : ''}
+                            </p>
+
+                            {sEntries.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {sEntries.map((entry) => (
+                                  <span
+                                    key={`${entry.label}-${entry.value}`}
+                                    className="text-[10px] font-semibold bg-white border border-gray-200 text-gray-700 px-2 py-0.5 rounded-md"
+                                  >
+                                    {entry.label}: {entry.value}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {Array.isArray(sStyle.referenceImages) &&
+                              sStyle.referenceImages.length > 0 && (
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {sStyle.referenceImages.map(
+                                    (u: string, i: number) => (
+                                      <a
+                                        key={`${u}-${i}`}
+                                        href={u}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-12 h-14 rounded-lg overflow-hidden border border-gray-200 bg-white block shrink-0"
+                                      >
+                                        <img
+                                          src={u}
+                                          alt={`Suit ${suit.index} ref ${i + 1}`}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </a>
+                                    )
+                                  )}
+                                </div>
+                              )}
+                          </div>
+                        </div>
                       </div>
                     );
-                  })()
-                )}
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
-                {Array.isArray(styleSnapshot?.referenceImages) &&
-                  styleSnapshot.referenceImages.length > 0 && (
-                    <div className="mt-3 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                        Uploaded Reference Photos
+          {!getOrderSuits(order) && (
+            <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs">
+              <h3 className="font-extrabold text-sm text-gray-900 mb-3 sm:mb-4">
+                Garment & Product Details
+              </h3>
+
+              <div className="flex flex-col sm:flex-row gap-3.5 sm:gap-4 items-start">
+                <div className="w-20 h-28 sm:w-24 sm:h-32 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100 relative">
+                  <img
+                    src={
+                      productSnapshot.images?.[0] ||
+                      styleSnapshot?.referenceImages?.[0] ||
+                      '/login_bg.jpg'
+                    }
+                    alt={productSnapshot.name || 'Suit'}
+                    className="object-cover w-full h-full"
+                    onError={(e: any) => {
+                      e.currentTarget.src =
+                        'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=300&auto=format&fit=crop&q=60';
+                    }}
+                  />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7E153A]">
+                    {productSnapshot.brand || 'Designer Brand'}
+                  </span>
+                  <h4 className="font-bold text-gray-900 text-sm sm:text-base leading-tight mt-0.5">
+                    {productSnapshot.name ||
+                      `${order.garmentType?.replace(/_/g, ' ') || 'Custom'} Tailored Suit`}
+                  </h4>
+                  <p className="text-xs text-gray-500 mt-1 capitalize">
+                    Garment Type: {order.garmentType?.replace(/_/g, ' ')}
+                  </p>
+
+                  {styleSnapshot?.stitchMode === 'same_as_image' ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="text-[10px] font-semibold bg-red-50 text-[#7E153A] px-2.5 py-0.5 rounded-md border border-red-100">
+                        Style: Same as Product Image
                       </span>
-                      <div className="flex flex-wrap gap-2">
-                        {styleSnapshot.referenceImages.map(
-                          (imgUrl: string, idx: number) => (
-                            <a
-                              key={`${imgUrl}-${idx}`}
-                              href={imgUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-14 h-16 rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block shrink-0 transition-colors"
-                            >
-                              <img
-                                src={imgUrl}
-                                alt={`Design reference ${idx + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                            </a>
-                          )
-                        )}
-                      </div>
                     </div>
+                  ) : (
+                    (() => {
+                      const styleEntries = formatStyleSnapshotEntries(
+                        styleSnapshot as Record<string, unknown>,
+                        { includeSpecialInstructions: false }
+                      );
+                      if (styleEntries.length === 0) return null;
+                      return (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {styleEntries.map((entry) => (
+                            <span
+                              key={`${entry.label}-${entry.value}`}
+                              className="text-[10px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md"
+                            >
+                              {entry.label}: {entry.value}
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()
                   )}
 
-                {productSnapshot.source_url && (
-                  <a
-                    href={productSnapshot.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-[#7E153A] font-semibold mt-3 hover:underline"
-                  >
-                    <ExternalLink size={13} /> View Original Brand Link
-                  </a>
-                )}
+                  {Array.isArray(styleSnapshot?.referenceImages) &&
+                    styleSnapshot.referenceImages.length > 0 && (
+                      <div className="mt-3 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                          Uploaded Reference Photos
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {styleSnapshot.referenceImages.map(
+                            (imgUrl: string, idx: number) => (
+                              <a
+                                key={`${imgUrl}-${idx}`}
+                                href={imgUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-14 h-16 rounded-xl overflow-hidden border border-gray-200 hover:border-[#7E153A] bg-gray-50 block shrink-0 transition-colors"
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={`Design reference ${idx + 1}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                  {productSnapshot.source_url && (
+                    <a
+                      href={productSnapshot.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#7E153A] font-semibold mt-3 hover:underline"
+                    >
+                      <ExternalLink size={13} /> View Original Brand Link
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Measurements Snapshot Card */}
           <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs">
@@ -737,50 +743,107 @@ export default function OrderTrackingPage() {
               </div>
             </div>
 
-            {Object.keys(measurementSnapshot).length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
-                {Object.entries(measurementSnapshot)
-                  .filter(
-                    ([key, val]) =>
-                      (typeof val === 'number' ||
-                        (typeof val === 'string' && !isNaN(Number(val)))) &&
-                      ![
-                        'id',
-                        'userId',
-                        'createdAt',
-                        'updatedAt',
-                        'deletedAt',
-                        'label',
-                        'isDefault',
-                        'unit',
-                      ].includes(key)
-                  )
-                  .map(([key, val]) => {
-                    const num = Number(val);
-                    const formatted =
-                      snapshotUnit === 'cm'
-                        ? `${(num * 2.54).toFixed(1)} cm`
-                        : `${num}"`;
-                    return (
-                      <div
-                        key={key}
-                        className="p-2.5 bg-gray-50 rounded-xl border border-gray-100 flex flex-col justify-between"
-                      >
-                        <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider truncate">
-                          {key.replace(/_/g, ' ')}
-                        </span>
-                        <span className="font-extrabold text-gray-900 text-sm mt-1 font-mono">
-                          {formatted}
-                        </span>
+            {(() => {
+              const renderMeasurementGrid = (
+                snap: Record<string, unknown> | null | undefined,
+                garmentHint?: string | null
+              ) => {
+                const { groups } = groupMeasurementSnapshot(snap, garmentHint);
+                const numericGroups = groups
+                  .map((group) => ({
+                    ...group,
+                    entries: group.entries.filter(
+                      ({ value }) =>
+                        typeof value === 'number' ||
+                        (typeof value === 'string' &&
+                          value.trim() !== '' &&
+                          !isNaN(Number(value)))
+                    ),
+                  }))
+                  .filter((group) => group.entries.length > 0);
+
+                if (numericGroups.length === 0) {
+                  return (
+                    <p className="text-xs text-gray-500">
+                      Standard tailoring profile applied.
+                    </p>
+                  );
+                }
+
+                return (
+                  <div className="space-y-4">
+                    {numericGroups.map((group) => (
+                      <div key={group.id} className="space-y-2">
+                        <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-[#7E153A] border-b border-gray-100 pb-1">
+                          {group.titleEn}
+                        </h4>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
+                          {group.entries.map(({ key, value }) => {
+                            const num = Number(value);
+                            const formatted =
+                              snapshotUnit === 'cm'
+                                ? `${(num * 2.54).toFixed(1)} cm`
+                                : `${num}"`;
+                            const label =
+                              splitMeasurementSnapshotKey(key).english;
+                            return (
+                              <div
+                                key={key}
+                                className="p-2.5 bg-gray-50 rounded-xl border border-gray-100 flex flex-col justify-between"
+                              >
+                                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider truncate">
+                                  {label}
+                                </span>
+                                <span className="font-extrabold text-gray-900 text-sm mt-1 font-mono">
+                                  {formatted}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                    );
-                  })}
-              </div>
-            ) : (
-              <p className="text-xs text-gray-500">
-                Standard tailoring profile applied.
-              </p>
-            )}
+                    ))}
+                  </div>
+                );
+              };
+
+              const multiSuits = getOrderSuits(order);
+              if (multiSuits) {
+                return (
+                  <div className="space-y-5">
+                    {multiSuits.map((suit) => {
+                      const suitStyle = (suit.styleSnapshot || {}) as Record<
+                        string,
+                        unknown
+                      >;
+                      const suitHint =
+                        (suitStyle.garmentSubtype as string | undefined) ||
+                        suit.garmentSubtype ||
+                        suit.garmentType;
+                      return (
+                        <div
+                          key={`cust-meas-${suit.index}`}
+                          className="space-y-3 border-t first:border-t-0 border-gray-100 pt-4 first:pt-0"
+                        >
+                          <div className="text-xs font-extrabold text-gray-900">
+                            Suit #{suit.index}: {suit.title}
+                          </div>
+                          {renderMeasurementGrid(
+                            suit.measurementSnapshot,
+                            suitHint
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              const singleHint =
+                (styleSnapshot.garmentSubtype as string | undefined) ||
+                order.garmentType;
+              return renderMeasurementGrid(measurementSnapshot, singleHint);
+            })()}
           </div>
         </div>
 
@@ -875,114 +938,6 @@ export default function OrderTrackingPage() {
           </div>
         </div>
       </div>
-
-      {/* ── 7-Day Alteration Modal ── */}
-      {isAlterationModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl space-y-4 sm:space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-red-50 text-[#7E153A] flex items-center justify-center">
-                  <RotateCcw size={16} />
-                </div>
-                <h3 className="font-extrabold text-gray-900 text-sm sm:text-base">
-                  7-Day Free Alteration Request
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsAlterationModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 cursor-pointer"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Sui Dhagaa guarantees 100% fitting satisfaction. Select the areas
-              that need adjustment and our team will arrange pickup for
-              complimentary alteration.
-            </p>
-
-            <form onSubmit={handleSubmitAlteration} className="space-y-4">
-              <div>
-                <label className="text-xs font-bold text-gray-700 block mb-2">
-                  Select Areas Needing Adjustment:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {ALTERATION_AREAS.map((area) => {
-                    const isChecked = selectedAlterationItems.includes(area.id);
-                    return (
-                      <button
-                        key={area.id}
-                        type="button"
-                        onClick={() => handleToggleAlterationItem(area.id)}
-                        className={`p-2.5 rounded-xl border text-left text-xs font-medium transition-all flex items-center gap-2 cursor-pointer ${
-                          isChecked
-                            ? 'bg-red-50 border-[#7E153A] text-[#7E153A] font-bold'
-                            : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                        }`}
-                      >
-                        <div
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center text-white text-[10px] shrink-0 ${
-                            isChecked
-                              ? 'bg-[#7E153A] border-[#7E153A]'
-                              : 'border-gray-300 bg-white'
-                          }`}
-                        >
-                          {isChecked && <Check size={12} strokeWidth={3} />}
-                        </div>
-                        <span className="truncate">{area.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-gray-700 block mb-1.5">
-                  Detailed Alteration Instructions:
-                </label>
-                <Textarea
-                  value={alterationNotes}
-                  onChange={(e) => setAlterationNotes(e.target.value)}
-                  placeholder="e.g., Please loosen chest by 1 inch and shorten sleeves by 1.5 inches."
-                  rows={3}
-                  className="text-xs rounded-xl"
-                  required
-                />
-              </div>
-
-              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 text-[11px] text-gray-600 flex items-center gap-2">
-                <Truck size={16} className="text-[#7E153A] shrink-0" />
-                <span>
-                  Complimentary doorstep pickup under our 7-Day Fit Guarantee.
-                </span>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsAlterationModalOpen(false)}
-                  className="flex-1 text-xs h-10 cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={submittingAlteration}
-                  className="flex-1 bg-[#7E153A] hover:bg-[#630f2d] text-white text-xs font-bold h-10 cursor-pointer"
-                >
-                  {submittingAlteration ? (
-                    <Loader2 size={14} className="animate-spin mr-1.5" />
-                  ) : null}
-                  Submit Alteration
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ── Rate Fit / Feedback Modal ── */}
       {isFeedbackModalOpen && (

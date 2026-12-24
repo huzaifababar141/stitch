@@ -54,6 +54,7 @@ import {
   formatProductSnapshotEntries,
   formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
+  getOrderSuits,
 } from '@/lib/utils/order-display';
 import {
   useOrder,
@@ -100,6 +101,7 @@ export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const actor = useAdminActor();
   const isSuperAdmin = actor.isSuperAdmin;
+  const canDispatch = isSuperAdmin || Boolean(actor.unit?.hasStockAccess);
 
   const { data: order, isLoading, isError } = useOrder(id);
   const updateStatus = useOverrideStatus(id);
@@ -150,26 +152,35 @@ export default function AdminOrderDetailPage() {
                 {order.orderNumber}
               </h1>
               <StatusBadge status={order.status} />
+              {(() => {
+                const multiSuits = getOrderSuits(order);
+                return multiSuits ? (
+                  <Badge variant="info">{multiSuits.length} Suits</Badge>
+                ) : null;
+              })()}
               {order.priorityLevel > 0 && (
                 <Badge variant="warning">Priority {order.priorityLevel}</Badge>
               )}
             </div>
             <p className="mt-1 text-sm text-gray-500">
-              {formatGarmentDisplay(
-                (order.styleSnapshot as Record<string, unknown> | null)
-                  ?.garmentSubtype,
-                order.garmentType,
-                (order.styleSnapshot as Record<string, unknown> | null)?.gender
-              )}
-              {formatStitchingTierDisplay(
-                (order.styleSnapshot as Record<string, unknown> | null)
-                  ?.stitchingTier
-              )
-                ? ` · ${formatStitchingTierDisplay(
-                    (order.styleSnapshot as Record<string, unknown> | null)
-                      ?.stitchingTier
-                  )}`
-                : ''}{' '}
+              {(() => {
+                const multiSuits = getOrderSuits(order);
+                if (multiSuits) {
+                  return `${multiSuits.length} Suits in Single Order`;
+                }
+                const styleMeta = order.styleSnapshot as Record<
+                  string,
+                  unknown
+                > | null;
+                const tierLabel = formatStitchingTierDisplay(
+                  styleMeta?.stitchingTier
+                );
+                return `${formatGarmentDisplay(
+                  styleMeta?.garmentSubtype,
+                  order.garmentType,
+                  styleMeta?.gender
+                )}${tierLabel ? ` · ${tierLabel}` : ''}`;
+              })()}{' '}
               · Placed {formatDateTime(order.createdAt)}
             </p>
           </div>
@@ -221,7 +232,8 @@ export default function AdminOrderDetailPage() {
                 {order.assignedTailor ? 'Reassign tailor' : 'Assign tailor'}
               </Button>
             )}
-            {order.status === 'in_stitching' &&
+            {canDispatch &&
+              order.status === 'in_stitching' &&
               Boolean(order.assignedTailor) &&
               !isClosed && (
                 <Button
@@ -420,26 +432,97 @@ export default function AdminOrderDetailPage() {
             </Card>
           )}
 
-          <SnapshotCard
-            title="Measurements"
-            snapshot={order.measurementSnapshot}
-            isMeasurement
-            garmentHint={
-              ((order.styleSnapshot as Record<string, unknown> | null)
-                ?.garmentSubtype as string | undefined) || order.garmentType
+          {(() => {
+            const multiSuits = getOrderSuits(order);
+            if (!multiSuits) {
+              return (
+                <>
+                  <SnapshotCard
+                    title="Measurements"
+                    snapshot={order.measurementSnapshot}
+                    isMeasurement
+                    garmentHint={
+                      ((order.styleSnapshot as Record<string, unknown> | null)
+                        ?.garmentSubtype as string | undefined) ||
+                      order.garmentType
+                    }
+                  />
+                  <SnapshotCard
+                    title="Style details"
+                    snapshot={order.styleSnapshot}
+                    variant="style"
+                  />
+                  <SnapshotCard
+                    title="Product"
+                    snapshot={order.productSnapshot}
+                    variant="product"
+                    hidePrice={!isSuperAdmin}
+                  />
+                </>
+              );
             }
-          />
-          <SnapshotCard
-            title="Style details"
-            snapshot={order.styleSnapshot}
-            variant="style"
-          />
-          <SnapshotCard
-            title="Product"
-            snapshot={order.productSnapshot}
-            variant="product"
-            hidePrice={!isSuperAdmin}
-          />
+
+            return multiSuits.map((suit) => {
+              const sStyle = (suit.styleSnapshot || {}) as Record<
+                string,
+                unknown
+              >;
+              const garmentLabel = formatGarmentDisplay(
+                suit.garmentSubtype,
+                suit.garmentType,
+                suit.gender
+              );
+              const tierLabel = formatStitchingTierDisplay(suit.stitchingTier);
+
+              return (
+                <div
+                  key={`admin-suit-${suit.index}`}
+                  className="space-y-4 rounded-2xl border-2 border-[#7E153A]/15 bg-[#7E153A]/[0.02] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7E153A]/10 pb-2.5">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#7E153A]">
+                        Suit #{suit.index} of {multiSuits.length}
+                      </span>
+                      <h3 className="text-base font-semibold text-gray-900">
+                        {suit.title}
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {garmentLabel}
+                        {tierLabel ? ` · ${tierLabel}` : ''}
+                      </p>
+                    </div>
+                    {isSuperAdmin && (
+                      <span className="text-sm font-semibold text-[#7E153A]">
+                        {formatCurrency(suit.subtotal)}
+                      </span>
+                    )}
+                  </div>
+
+                  <SnapshotCard
+                    title={`Suit #${suit.index} — Measurements`}
+                    snapshot={suit.measurementSnapshot}
+                    isMeasurement
+                    garmentHint={
+                      (sStyle?.garmentSubtype as string | undefined) ||
+                      suit.garmentType
+                    }
+                  />
+                  <SnapshotCard
+                    title={`Suit #${suit.index} — Style details`}
+                    snapshot={suit.styleSnapshot}
+                    variant="style"
+                  />
+                  <SnapshotCard
+                    title={`Suit #${suit.index} — Product`}
+                    snapshot={suit.productSnapshot}
+                    variant="product"
+                    hidePrice={!isSuperAdmin}
+                  />
+                </div>
+              );
+            });
+          })()}
 
           <Timeline order={order} />
         </div>
@@ -874,6 +957,7 @@ export default function AdminOrderDetailPage() {
           current={order.status}
           hasTailor={Boolean(order.assignedTailor)}
           isSuperAdmin={isSuperAdmin}
+          canDispatch={canDispatch}
           onClose={() => setModal(null)}
         />
       )}
@@ -1578,12 +1662,14 @@ function StatusModal({
   current,
   hasTailor,
   isSuperAdmin,
+  canDispatch,
   onClose,
 }: {
   orderId: string;
   current: string;
   hasTailor: boolean;
   isSuperAdmin?: boolean;
+  canDispatch?: boolean;
   onClose: () => void;
 }) {
   const override = useOverrideStatus(orderId);
@@ -1602,7 +1688,9 @@ function StatusModal({
     status as WorkflowOrderStatus,
     hasTailor
   );
-  const isBlockedForRole = !isSuperAdmin && status === 'payment_confirmed';
+  const isBlockedForRole =
+    (!isSuperAdmin && status === 'payment_confirmed') ||
+    (!canDispatch && status === 'dispatched');
 
   const submit = () => {
     if (!selectedCheck.allowed || isBlockedForRole) return;
@@ -1636,15 +1724,19 @@ function StatusModal({
               );
               const superAdminOnlyBlocked =
                 !isSuperAdmin && s === 'payment_confirmed';
-              const disabled = !check.allowed || superAdminOnlyBlocked;
+              const dispatchBlocked = !canDispatch && s === 'dispatched';
+              const disabled =
+                !check.allowed || superAdminOnlyBlocked || dispatchBlocked;
               return (
                 <option key={s} value={s} disabled={disabled}>
                   {formatStatus(s)}
                   {superAdminOnlyBlocked
                     ? ' (Super Admin only)'
-                    : !check.allowed && check.shortReason
-                      ? ` (${check.shortReason})`
-                      : ''}
+                    : dispatchBlocked
+                      ? ' (HQ / Stock units only)'
+                      : !check.allowed && check.shortReason
+                        ? ` (${check.shortReason})`
+                        : ''}
                 </option>
               );
             })}

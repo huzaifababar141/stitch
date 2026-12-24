@@ -3,8 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { AppError } from '@/lib/utils/errors';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import {
-  adjustInHouseStock,
   emitOrderEvent,
+  restoreOrderInHouseStock,
 } from '@/lib/services/orders.service';
 import {
   notifyOrderAssignedToUnit,
@@ -443,7 +443,11 @@ export async function overrideOrderStatus(
   orderId: string,
   status: OrderStatus,
   adminId: string,
-  options?: { scopedUnitId?: string | null; isSuperAdmin?: boolean }
+  options?: {
+    scopedUnitId?: string | null;
+    isSuperAdmin?: boolean;
+    canDispatch?: boolean;
+  }
 ) {
   if (
     !isWorkflowOrderStatus(status) ||
@@ -470,6 +474,11 @@ export async function overrideOrderStatus(
     if (status === 'payment_confirmed') {
       throw AppError.forbidden(
         'Only Super Admin can verify HQ bank transfer payments.'
+      );
+    }
+    if (status === 'dispatched' && !options?.canDispatch) {
+      throw AppError.forbidden(
+        'Only Super Admin or stock-enabled tailoring units can mark orders as Dispatched.'
       );
     }
   }
@@ -562,7 +571,12 @@ export async function cancelOrder(
 ) {
   const existing = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { status: true, productId: true, assignedTailorId: true },
+    select: {
+      status: true,
+      productId: true,
+      assignedTailorId: true,
+      metadata: true,
+    },
   });
   if (!existing) throw AppError.notFound('Order not found');
 
@@ -599,9 +613,7 @@ export async function cancelOrder(
       },
     });
 
-    if (existing.productId) {
-      await adjustInHouseStock(tx, existing.productId, 1);
-    }
+    await restoreOrderInHouseStock(tx, existing);
 
     if (
       existing.assignedTailorId &&

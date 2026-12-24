@@ -200,7 +200,6 @@ export {
   orderConfirmationEmail,
   orderMilestoneEmail,
   orderCancelledEmail,
-  alterationRequestedEmail,
   hqNewOrderAlertEmail,
   hqOrderExceptionAlertEmail,
   hqStockSubmittedAlertEmail,

@@ -181,7 +181,7 @@ export default function PaymentsPage() {
 
           <div class="footer">
             <p>Thank you for choosing Sui Dhagaa — Pakistan's Bespoke Online Tailoring Platform.</p>
-            <p>For questions or 7-day free alterations, contact support@suidhagaa.com.</p>
+            <p>For order inquiries or billing assistance, contact support@suidhagaa.com.</p>
           </div>
 
           <script>window.onload = function() { window.print(); }</script>
@@ -274,10 +274,10 @@ export default function PaymentsPage() {
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-extrabold text-gray-900 truncate">
-              7-Day Free Alteration
+              Nationwide Doorstep Delivery
             </h4>
             <p className="text-[11px] text-gray-500 truncate">
-              100% fit satisfaction guarantee
+              Flat PKR 150 delivery fee per order
             </p>
           </div>
         </div>

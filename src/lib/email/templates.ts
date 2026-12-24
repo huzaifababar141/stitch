@@ -337,13 +337,13 @@ export function welcomeCustomerEmail(params: {
           value: '5–10 days (Basic 7–10, Standard 6–8, Luxury 5)',
         },
         { label: 'Quality Standard', value: 'Master Tailor Craftsmanship' },
-        { label: 'Fit Guarantee', value: '7-Day Complimentary Alteration' },
+        { label: 'Doorstep Delivery', value: 'Nationwide across Pakistan' },
       ]),
       cta: { label: 'Explore Fabric Stock', href: `${siteUrl}/stock` },
       footerNote:
         'You received this welcome message because you registered on Sui Dhagaa.',
     }),
-    text: `Welcome to Sui Dhagaa, ${firstName}.\n\nYour account is ready. Explore our in-house fabric stock or start a custom tailoring order at ${siteUrl}/stock.\n\n- Turnaround: 5-10 days (Basic 7-10, Standard 6-8, Luxury 5)\n- Quality: Master Tailor Craftsmanship\n- Guarantee: 7-Day Complimentary Alteration\n\nSupport: ${getSupportEmail()}`,
+    text: `Welcome to Sui Dhagaa, ${firstName}.\n\nYour account is ready. Explore our in-house fabric stock or start a custom tailoring order at ${siteUrl}/stock.\n\n- Turnaround: 5-10 days (Basic 7-10, Standard 6-8, Luxury 5)\n- Quality: Master Tailor Craftsmanship\n- Delivery: Nationwide doorstep delivery across Pakistan\n\nSupport: ${getSupportEmail()}`,
   };
 }
 
@@ -440,7 +440,7 @@ export function orderConfirmationEmail(params: {
               Estimated Dispatch
             </div>
             <div class="em-ink-secondary" style="font-size: 13px; line-height: 1.6; color: #52525B;">
-              ${escapeHtml(turnaroundText)}<br/>7-day complimentary alteration
+              ${escapeHtml(turnaroundText)}
             </div>
           </td>
         </tr>
@@ -648,11 +648,6 @@ export function orderMilestoneEmail(params: {
         leadHtml: `Order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> has been pressed, packaged, and dispatched for doorstep delivery.`,
         bodyHtml: renderProgressBar(3) + renderKeyValueRows(rows),
         cta: { label: 'View Order Status', href: trackUrl },
-        noteBox: {
-          title: 'Complimentary Fit Assurance',
-          bodyHtml:
-            'If any dimension needs adjustment after delivery, you may request a free alteration within 7 days directly from your Orders page.',
-        },
         footerNote:
           'You can manage your order email alerts anytime in Account Settings.',
       }),
@@ -672,20 +667,14 @@ export function orderMilestoneEmail(params: {
       bodyHtml: renderKeyValueRows([
         { label: 'Order Reference', value: params.orderNumber, mono: true },
         { label: 'Status', value: 'Delivered', accent: true },
-        { label: 'Alteration Window', value: '7 Days Complimentary' },
       ]),
       cta: {
-        label: 'Review Fit or Request Alteration',
+        label: 'Rate Your Fit & Experience',
         href: `${siteUrl}/orders`,
-      },
-      noteBox: {
-        title: '7-Day Free Alteration Guarantee',
-        bodyHtml:
-          'Need a sleeve, waist, or hem adjustment? Open your order in the Customer Portal within 7 days and we will arrange doorstep collection at no cost.',
       },
       footerNote: 'Thank you for choosing Sui Dhagaa.',
     }),
-    text: `Order Delivered — ${params.orderNumber}\n\nYour suit has been delivered. Review your order or request a 7-day complimentary alteration at ${siteUrl}/orders.`,
+    text: `Order Delivered — ${params.orderNumber}\n\nYour suit has been delivered. Rate your fit and experience at ${siteUrl}/orders.`,
   };
 }
 
@@ -733,39 +722,7 @@ export function orderCancelledEmail(params: {
 }
 
 /* =========================================================================
-   5. CUSTOMER — 7-DAY FREE ALTERATION REQUEST RECEIVED
-   ========================================================================= */
-export function alterationRequestedEmail(params: {
-  orderNumber: string;
-  customerName: string;
-  notes: string;
-}): RenderedEmail {
-  const siteUrl = getSiteUrl();
-  const firstName = params.customerName.trim().split(/\s+/)[0] || 'Customer';
-
-  return {
-    subject: `Alteration Request Received — ${params.orderNumber}`,
-    html: renderEmailLayout({
-      preheader: `We received your complimentary alteration request for order ${params.orderNumber}.`,
-      refCode: params.orderNumber,
-      eyebrow: 'Fit Assurance',
-      title: `We have recorded your alteration request, ${firstName}.`,
-      leadHtml: `Your 7-day complimentary alteration request for order <span class="em-ink" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #141416;">${escapeHtml(params.orderNumber)}</span> is logged. Our team will contact you shortly to arrange doorstep pickup.`,
-      bodyHtml: renderKeyValueRows([
-        { label: 'Order Reference', value: params.orderNumber, mono: true },
-        { label: 'Service Fee', value: 'Complimentary (PKR 0)', accent: true },
-        { label: 'Instructions', value: params.notes },
-      ]),
-      cta: { label: 'View Order Details', href: `${siteUrl}/orders` },
-      footerNote:
-        'You received this notice because an alteration request was submitted for your order.',
-    }),
-    text: `Alteration Request Received — ${params.orderNumber}\n\nYour 7-day complimentary alteration request has been recorded.\nInstructions: ${params.notes}\n\nView orders: ${siteUrl}/orders`,
-  };
-}
-
-/* =========================================================================
-   6. HQ / SUPER ADMIN — NEW ORDER RECEIVED
+   5. HQ / SUPER ADMIN — NEW ORDER RECEIVED
    ========================================================================= */
 export function hqNewOrderAlertEmail(params: {
   orderId: string;
@@ -817,34 +774,28 @@ export function hqNewOrderAlertEmail(params: {
 }
 
 /* =========================================================================
-   8. HQ / SUPER ADMIN — CANCELLATION OR ALTERATION ALERT
+   8. HQ / SUPER ADMIN — CUSTOMER CANCELLATION ALERT
    ========================================================================= */
 export function hqOrderExceptionAlertEmail(params: {
   orderId: string;
   orderNumber: string;
-  kind: 'cancelled' | 'alteration';
+  kind: 'cancelled';
   customerName: string;
   assignedUnitName?: string | null;
   details: string;
 }): RenderedEmail {
   const siteUrl = getSiteUrl();
   const orderUrl = `${siteUrl}/admin/orders/${params.orderId}`;
-  const isCancel = params.kind === 'cancelled';
 
   return {
-    subject: isCancel
-      ? `Order Cancelled by Customer — ${params.orderNumber}`
-      : `7-Day Alteration Requested — ${params.orderNumber}`,
+    subject: `Order Cancelled by Customer — ${params.orderNumber}`,
     html: renderEmailLayout({
-      preheader: `${isCancel ? 'Customer cancelled' : 'Alteration requested for'} order ${params.orderNumber}.`,
+      preheader: `Customer cancelled order ${params.orderNumber}.`,
       refCode: 'HQ ALERT',
-      eyebrow: isCancel ? 'Customer Cancellation' : 'Alteration Request',
-      title: isCancel
-        ? `Order ${params.orderNumber} was cancelled.`
-        : `Alteration requested for ${params.orderNumber}.`,
-      leadHtml: isCancel
-        ? 'The customer has cancelled this order. Ensure any assigned workshop halts work immediately.'
-        : 'A customer submitted a 7-day free alteration request. Please coordinate doorstep pickup and workshop handling.',
+      eyebrow: 'Customer Cancellation',
+      title: `Order ${params.orderNumber} was cancelled.`,
+      leadHtml:
+        'The customer has cancelled this order. Ensure any assigned workshop halts work immediately.',
       bodyHtml: renderKeyValueRows([
         { label: 'Order Reference', value: params.orderNumber, mono: true },
         { label: 'Customer', value: params.customerName },
@@ -853,14 +804,14 @@ export function hqOrderExceptionAlertEmail(params: {
           value: params.assignedUnitName || 'Unassigned',
         },
         {
-          label: isCancel ? 'Cancellation Reason' : 'Alteration Notes',
+          label: 'Cancellation Reason',
           value: params.details,
         },
       ]),
       cta: { label: 'Inspect Order', href: orderUrl },
       footerNote: 'Internal operational alert for Sui Dhagaa Headquarter.',
     }),
-    text: `${isCancel ? 'Order Cancelled' : 'Alteration Requested'} — ${params.orderNumber}\nCustomer: ${params.customerName}\nUnit: ${params.assignedUnitName || 'Unassigned'}\nDetails: ${params.details}\n\nInspect order: ${orderUrl}`,
+    text: `Order Cancelled — ${params.orderNumber}\nCustomer: ${params.customerName}\nUnit: ${params.assignedUnitName || 'Unassigned'}\nDetails: ${params.details}\n\nInspect order: ${orderUrl}`,
   };
 }
 

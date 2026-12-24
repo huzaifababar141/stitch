@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Sparkles,
   Truck,
-  RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -21,7 +20,7 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 export const metadata: Metadata = {
   title: 'Terms of Service — Sui Dhagaa',
   description:
-    'Terms and conditions governing custom bespoke tailoring, in-house fabric stock purchases, fitting guarantees, and alteration services at Sui Dhagaa.',
+    'Terms and conditions governing custom bespoke tailoring, in-house fabric stock purchases, and stitching policies at Sui Dhagaa.',
 };
 
 export default function TermsOfServicePage() {
@@ -37,8 +36,8 @@ export default function TermsOfServicePage() {
     { id: 'measurements', title: '4. Measurements, Sizing & Master Samples' },
     { id: 'fabric-stock', title: '5. In-House Fabric Stock & Sourcing' },
     {
-      id: 'fit-guarantee',
-      title: '6. 100% Guaranteed Fit & Alteration Policy',
+      id: 'craftsmanship-standards',
+      title: '6. Measurement Accuracy & Craftsmanship',
     },
     {
       id: 'production-delivery',
@@ -336,43 +335,31 @@ export default function TermsOfServicePage() {
             </section>
 
             {/* Section 6 */}
-            <section id="fit-guarantee" className="space-y-3">
+            <section id="craftsmanship-standards" className="space-y-3">
               <h2 className="text-lg sm:text-xl font-black text-gray-900 border-b border-gray-100 pb-2">
-                6. 100% Guaranteed Fit & Alteration Policy
+                6. Measurement Accuracy &amp; Craftsmanship
               </h2>
               <div className="bg-[#7E153A]/5 border border-[#7E153A]/20 rounded-2xl p-4 sm:p-5 space-y-2">
                 <div className="flex items-center gap-2 text-[#7E153A] font-extrabold text-sm">
-                  <ShieldCheck size={18} /> Our Perfect Fit Commitment
+                  <ShieldCheck size={18} /> Precision Tailoring Standard
                 </div>
                 <p className="text-xs text-gray-700 leading-relaxed">
-                  Every garment crafted by Sui Dhagaa includes our signature{' '}
-                  <strong>Free 1st Alteration Guarantee</strong>. If your
-                  garment does not drape or fit as specified in your profile, we
-                  will alter it free of charge.
+                  Every garment crafted by Sui Dhagaa is custom-cut and stitched
+                  strictly according to the measurements and style options you
+                  submit at checkout.
                 </p>
               </div>
               <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
                 <li>
-                  <strong>Claim Window:</strong> Alteration requests must be
-                  filed through your customer dashboard under{' '}
-                  <Link
-                    href="/orders"
-                    className="text-[#7E153A] font-bold hover:underline"
-                  >
-                    My Orders
-                  </Link>{' '}
-                  within <strong>seven (7) calendar days</strong> of parcel
-                  delivery confirmation.
+                  <strong>Customer Measurement Responsibility:</strong> Please
+                  double-check your measurement profile before confirming your
+                  order, as custom-stitched garments cannot be returned or
+                  altered after dispatch.
                 </li>
                 <li>
-                  <strong>Alteration Coordination:</strong> For genuine fitting
-                  discrepancies, Sui Dhagaa coordinates collection and return of
-                  the garment for complimentary alteration.
-                </li>
-                <li>
-                  <strong>Margin Allowances:</strong> All bespoke garments are
-                  cut with internal side seam allowances (1.5 to 2.0 inches) to
-                  facilitate future loosening or tightening.
+                  <strong>Margin Allowances:</strong> Bespoke garments are cut
+                  with standard internal side seam allowances (1.5 to 2.0
+                  inches) to allow future local adjustments if desired.
                 </li>
               </ul>
             </section>
