@@ -277,9 +277,6 @@ export default function PrivacyPolicyPage() {
                   Sending real-time transactional email and in-app updates for
                   payment verification, stitching, and dispatch milestones.
                 </li>
-                <li>
-                  Processing warranty alterations under our 100% Fit Guarantee.
-                </li>
               </ul>
             </section>
 

@@ -26,10 +26,6 @@ export const PLATFORM_FAQS: ReadonlyArray<{ q: string; a: string }> = [
     a: 'Once you select your design options and submit measurements (or paste an unstitched brand suit link or pick from our stock), our workshop tailors your outfit to perfection and delivers it to your doorstep. Estimated turnaround depends on your tier: Basic (7–10 days), Standard (6–8 days), and Luxury (5 days).',
   },
   {
-    q: 'What if the garment does not fit me perfectly?',
-    a: 'We offer a 100% Perfect Fit Guarantee. If any measurement deviates from your submitted profile, we provide free alteration within 7 days of delivery. You can request this with 1 click directly from your order tracking screen.',
-  },
-  {
     q: 'How do I submit my measurements?',
     a: 'You can easily enter your dimensions in our interactive Measurement Studio (in cm or inches), select a pre-saved profile from your account, or choose standard size presets from our built-in size chart.',
   },

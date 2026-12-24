@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   Truck,
   Scissors,
-  RotateCcw,
   ChevronDown,
   Sparkles,
   Clock,
@@ -134,14 +133,14 @@ export default function HelpSupportPage() {
         <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-3.5 hover:shadow-md transition-all">
           <div className="space-y-2.5">
             <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
-              <RotateCcw size={20} />
+              <Truck size={20} />
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-gray-900">
-                Free 7-Day Alteration
+                Live Order Tracking
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Free alteration & re-stitch guarantee
+                Follow your suit from stitching to dispatch
               </p>
             </div>
           </div>
@@ -149,7 +148,7 @@ export default function HelpSupportPage() {
             href="/orders"
             className="text-xs font-bold text-purple-700 hover:text-purple-800 flex items-center justify-between pt-3 border-t border-gray-100"
           >
-            <span>Track & Request Fix</span>
+            <span>View My Orders</span>
             <ExternalLink size={12} />
           </Link>
         </div>

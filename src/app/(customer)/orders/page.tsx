@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { getOrderSuitCount } from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
   normalizeToWorkflowStatus,
@@ -280,6 +281,8 @@ export default function MyOrdersPage() {
               order.styleSnapshot?.referenceImages?.[0] ||
               '/login_bg.jpg';
 
+            const suitCount = getOrderSuitCount(order);
+
             return (
               <div
                 key={order.id}
@@ -292,6 +295,11 @@ export default function MyOrdersPage() {
                       {order.orderNumber ||
                         order.id?.substring(0, 12)?.toUpperCase()}
                     </span>
+                    {suitCount > 1 && (
+                      <span className="inline-flex items-center rounded-full bg-[#FDF2F4] border border-[#7E153A]/25 px-2 py-0.5 text-[10px] font-extrabold text-[#7E153A]">
+                        {suitCount} Suits
+                      </span>
+                    )}
                     <span className="text-gray-300">·</span>
                     <span className="text-gray-500 text-[10px] sm:text-xs">
                       Placed on {placedDate}

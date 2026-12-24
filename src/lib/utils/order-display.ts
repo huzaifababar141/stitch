@@ -479,3 +479,51 @@ export function formatAddressSnapshotEntries(
 
   return entries;
 }
+
+export interface OrderSuitItem {
+  index: number;
+  title: string;
+  brand: string | null;
+  garmentType: string;
+  garmentSubtype: string;
+  gender: string;
+  stitchingTier: string;
+  productId: string | null;
+  isInHouseStock: boolean;
+  productSnapshot: Record<string, unknown>;
+  styleSnapshot: Record<string, unknown>;
+  measurementSnapshot: Record<string, unknown>;
+  fabricFee: number;
+  stitchingFee: number;
+  addonFee: number;
+  subtotal: number;
+  internalNotes: string | null;
+}
+
+/**
+ * Returns the array of suits stored in `order.metadata.items` when an order
+ * contains multiple suits (`length > 1`), or `null` for single-suit orders.
+ */
+export function getOrderSuits(order: {
+  metadata?: unknown;
+}): OrderSuitItem[] | null {
+  const meta =
+    order?.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  if (!meta || !Array.isArray(meta.items) || meta.items.length <= 1) {
+    return null;
+  }
+  return meta.items as OrderSuitItem[];
+}
+
+export function getOrderSuitCount(order: { metadata?: unknown }): number {
+  const suits = getOrderSuits(order);
+  if (suits) return suits.length;
+  const meta =
+    order?.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  const count = Number(meta?.suitCount || 1);
+  return Number.isFinite(count) && count > 1 ? count : 1;
+}

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Boxes, Scissors, Search } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, Boxes, Scissors, Search, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -61,11 +61,36 @@ const ALL_CATEGORY_CHIPS = [
 ];
 
 function CustomerStockCatalogContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialGender = searchParams.get('gender');
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [totalArticles, setTotalArticles] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bagCount, setBagCount] = useState(0);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('suidhagaa_order_bag_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setBagCount(parsed.length);
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  }, []);
+
+  const handleReturnToCheckout = () => {
+    try {
+      sessionStorage.setItem('suidhagaa_order_bag_return_step_v1', '6');
+    } catch {
+      // Ignore storage errors
+    }
+    router.push('/new-order');
+  };
 
   // Filters
   const [genderTab, setGenderTab] = useState<'all' | 'female' | 'male'>(
@@ -126,6 +151,35 @@ function CustomerStockCatalogContent() {
 
   return (
     <div className="space-y-6 sm:space-y-8 pb-16 min-w-0 w-full max-w-full overflow-hidden">
+      {/* Return to Order Bag Banner (when customer came from Checkout to add another suit) */}
+      {bagCount > 0 && (
+        <div className="rounded-2xl border border-[#7E153A]/20 bg-[#FDF2F4] px-3.5 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-[#7E153A] text-white flex items-center justify-center shrink-0">
+              <ShoppingBag size={15} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-extrabold text-gray-900 leading-tight">
+                {bagCount} {bagCount === 1 ? 'Suit' : 'Suits'} Saved in Your
+                Order Bag
+              </p>
+              <p className="text-[11px] text-gray-600 leading-tight mt-0.5">
+                Pick a suit below to add it, or return to complete your order.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleReturnToCheckout}
+            className="h-8 sm:h-9 px-3 sm:px-4 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl cursor-pointer shrink-0"
+          >
+            <ArrowLeft size={13} className="mr-1.5" />
+            Back to Checkout
+          </Button>
+        </div>
+      )}
+
       {/* Hero / Header Banner */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-r from-[#7E153A] via-[#8E1741] to-[#5a0f2a] text-white p-5 sm:p-7 lg:p-8 shadow-md border border-white/10">
         <div className="relative z-10 max-w-xl space-y-1.5">

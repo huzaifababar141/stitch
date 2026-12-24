@@ -39,6 +39,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { BANK_TRANSFER_DETAILS } from '@/lib/constants/contact';
+import { formatStyleSnapshotEntries } from '@/lib/utils/order-display';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -259,6 +260,10 @@ function NewOrderContent() {
   const [stagedDesignPhotos, setStagedDesignPhotos] = useState<
     { id: string; file: File; previewUrl: string }[]
   >([]);
+  const [existingReferenceUrls, setExistingReferenceUrls] = useState<string[]>(
+    []
+  );
+  const [expandedBagId, setExpandedBagId] = useState<string | null>(null);
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(
     null
   );
@@ -270,6 +275,7 @@ function NewOrderContent() {
       image: string | null;
       garmentLabel: string;
       tierLabel: string;
+      measurementLabel?: string;
       isInHouseStock: boolean;
       productId?: string;
       fabricPrice: number;
@@ -278,25 +284,40 @@ function NewOrderContent() {
       subtotal: number;
       orderItemPayload: Record<string, any>;
       referenceImageUrls: string[];
+      formSnapshot?: Record<string, any>;
     }>
   >([]);
   const [addingToBag, setAddingToBag] = useState(false);
   const [showAddSuitChoices, setShowAddSuitChoices] = useState(false);
 
   const ORDER_BAG_STORAGE_KEY = 'suidhagaa_order_bag_v1';
+  const ORDER_BAG_ADDRESS_STORAGE_KEY = 'suidhagaa_order_bag_address_v1';
+  const ORDER_BAG_RETURN_STEP_KEY = 'suidhagaa_order_bag_return_step_v1';
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(ORDER_BAG_STORAGE_KEY);
+      const hasProductIdParam = Boolean(searchParams.get('productId'));
+      const returnStep = sessionStorage.getItem(ORDER_BAG_RETURN_STEP_KEY);
+
+      if (hasProductIdParam) {
+        sessionStorage.removeItem(ORDER_BAG_RETURN_STEP_KEY);
+      }
+
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setBagItems(parsed);
+          if (!hasProductIdParam && returnStep === '6') {
+            sessionStorage.removeItem(ORDER_BAG_RETURN_STEP_KEY);
+            setCurrentStep(6);
+          }
         }
       }
     } catch {
       // Ignore corrupt storage
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const persistBag = (next: typeof bagItems) => {
@@ -304,6 +325,8 @@ function NewOrderContent() {
     try {
       if (next.length === 0) {
         sessionStorage.removeItem(ORDER_BAG_STORAGE_KEY);
+        sessionStorage.removeItem(ORDER_BAG_ADDRESS_STORAGE_KEY);
+        sessionStorage.removeItem(ORDER_BAG_RETURN_STEP_KEY);
       } else {
         sessionStorage.setItem(ORDER_BAG_STORAGE_KEY, JSON.stringify(next));
       }
@@ -361,7 +384,10 @@ function NewOrderContent() {
       'image/webp',
     ]);
 
-    const remainingSlots = MAX_DESIGN_PHOTOS - stagedDesignPhotos.length;
+    const remainingSlots =
+      MAX_DESIGN_PHOTOS -
+      existingReferenceUrls.length -
+      stagedDesignPhotos.length;
     if (remainingSlots <= 0) {
       toast({
         title: 'Maximum Photos Reached',
@@ -509,6 +535,9 @@ function NewOrderContent() {
   } = useMeasurementStudio(gender);
 
   const [activeTab, setActiveTab] = useState<'shirt' | 'trouser'>('shirt');
+  const [reviewedLowerTab, setReviewedLowerTab] = useState(false);
+  const customStudioRef = useRef<HTMLDivElement | null>(null);
+  const skipLowerTabResetRef = useRef(false);
   const [selectedTrouserCode, setSelectedTrouserCode] = useState<string | null>(
     'P-32'
   );
@@ -520,6 +549,14 @@ function NewOrderContent() {
     garmentType !== 'kameez_only' &&
     garmentType !== 'waistcoat' &&
     garmentType !== 'frock_maxi';
+
+  const lowerTabShortLabel =
+    garmentType === 'pant_coat'
+      ? 'Pant'
+      : bottomType === 'shalwar'
+        ? 'Shalwar'
+        : 'Trouser';
+  const lowerTabLabel = `${lowerTabShortLabel} Dimensions`;
 
   const hasSleeves =
     garmentType === 'waistcoat'
@@ -535,6 +572,14 @@ function NewOrderContent() {
       setActiveTab('shirt');
     }
   }, [hasTrouser, activeTab]);
+
+  useEffect(() => {
+    if (skipLowerTabResetRef.current) {
+      skipLowerTabResetRef.current = false;
+      return;
+    }
+    setReviewedLowerTab(false);
+  }, [garmentType, bottomType, gender]);
 
   // Ensure active styles match available options for current gender, garment type & bottom type
   useEffect(() => {
@@ -682,6 +727,40 @@ function NewOrderContent() {
   const [customProvince, setCustomProvince] = useState('Punjab');
   const [customLandmark, setCustomLandmark] = useState('');
 
+  useEffect(() => {
+    try {
+      const rawAddr = sessionStorage.getItem(ORDER_BAG_ADDRESS_STORAGE_KEY);
+      if (rawAddr) {
+        const addr = JSON.parse(rawAddr);
+        if (addr && typeof addr === 'object') {
+          if (typeof addr.selectedAddressId === 'string') {
+            setSelectedAddressId(addr.selectedAddressId);
+          }
+          if (typeof addr.customFullName === 'string') {
+            setCustomFullName(addr.customFullName);
+          }
+          if (typeof addr.customPhone === 'string') {
+            setCustomPhone(addr.customPhone);
+          }
+          if (typeof addr.customAddressLine1 === 'string') {
+            setCustomAddressLine1(addr.customAddressLine1);
+          }
+          if (typeof addr.customCity === 'string') {
+            setCustomCity(addr.customCity);
+          }
+          if (typeof addr.customProvince === 'string') {
+            setCustomProvince(addr.customProvince);
+          }
+          if (typeof addr.customLandmark === 'string') {
+            setCustomLandmark(addr.customLandmark);
+          }
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  }, []);
+
   // ── Step 5: Pricing & Submission ──
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
@@ -736,12 +815,32 @@ function NewOrderContent() {
               : [];
           if (!isMounted) return;
           setSavedAddresses(items);
-          const defaultAddress =
-            items.find((a: any) => a.isDefault) || items[0];
-          if (defaultAddress) {
-            setSelectedAddressId(defaultAddress.id);
-          } else {
-            setSelectedAddressId('custom');
+          let restoredBagAddr = false;
+          try {
+            const rawBagAddr = sessionStorage.getItem(
+              ORDER_BAG_ADDRESS_STORAGE_KEY
+            );
+            if (rawBagAddr) {
+              const parsedAddr = JSON.parse(rawBagAddr);
+              if (
+                parsedAddr?.selectedAddressId === 'custom' ||
+                items.some((a: any) => a.id === parsedAddr?.selectedAddressId)
+              ) {
+                setSelectedAddressId(parsedAddr.selectedAddressId);
+                restoredBagAddr = true;
+              }
+            }
+          } catch {
+            // Ignore storage errors
+          }
+          if (!restoredBagAddr) {
+            const defaultAddress =
+              items.find((a: any) => a.isDefault) || items[0];
+            if (defaultAddress) {
+              setSelectedAddressId(defaultAddress.id);
+            } else {
+              setSelectedAddressId('custom');
+            }
           }
         } else {
           if (!isMounted) return;
@@ -997,12 +1096,57 @@ function NewOrderContent() {
 
     // If custom measurements, verify all active dimensions are filled with valid numbers
     const { upper, lower } = getActiveCustomFields();
-    const allFields = [
-      ...upper.map((f) => ({ ...f, tab: 'shirt' as const })),
-      ...lower.map((f) => ({ ...f, tab: 'trouser' as const })),
-    ];
 
-    for (const field of allFields) {
+    const validateFieldGroup = (
+      fields: typeof upper,
+      tab: 'shirt' | 'trouser'
+    ): boolean => {
+      for (const field of fields) {
+        const fallbackVal =
+          unit === 'cm'
+            ? (parseFloat(field.defaultVal) * 2.54).toFixed(1)
+            : field.defaultVal;
+        const rawVal = measurements[field.id] ?? fallbackVal;
+        const num = parseFloat(rawVal);
+        if (rawVal.trim() === '' || isNaN(num) || num <= 0) {
+          setActiveTab(tab);
+          if (tab === 'trouser') setReviewedLowerTab(true);
+          setActiveField(field.id);
+          toast({
+            title: 'Measurement Required',
+            description: `Please enter a valid numeric measurement for "${field.name}".`,
+            variant: 'destructive',
+          });
+          return false;
+        }
+      }
+      return true;
+    };
+
+    if (!validateFieldGroup(upper, 'shirt')) return false;
+
+    if (hasTrouser && !reviewedLowerTab) {
+      setActiveTab('trouser');
+      setReviewedLowerTab(true);
+      setActiveField('trouser_length');
+      customStudioRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+      toast({
+        title: `${lowerTabLabel} Required`,
+        description: `Please review or enter your ${lowerTabLabel.toLowerCase()} before continuing.`,
+      });
+      return false;
+    }
+
+    if (!validateFieldGroup(lower, 'trouser')) return false;
+    return true;
+  };
+
+  const handleProceedToLowerTab = () => {
+    const { upper } = getActiveCustomFields();
+    for (const field of upper) {
       const fallbackVal =
         unit === 'cm'
           ? (parseFloat(field.defaultVal) * 2.54).toFixed(1)
@@ -1010,17 +1154,23 @@ function NewOrderContent() {
       const rawVal = measurements[field.id] ?? fallbackVal;
       const num = parseFloat(rawVal);
       if (rawVal.trim() === '' || isNaN(num) || num <= 0) {
-        setActiveTab(field.tab);
+        setActiveTab('shirt');
         setActiveField(field.id);
         toast({
           title: 'Measurement Required',
           description: `Please enter a valid numeric measurement for "${field.name}".`,
           variant: 'destructive',
         });
-        return false;
+        return;
       }
     }
-    return true;
+    setActiveTab('trouser');
+    setReviewedLowerTab(true);
+    setActiveField('trouser_length');
+    customStudioRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   };
 
   const handleStartEditAddress = (addr: any) => {
@@ -2105,7 +2255,9 @@ function NewOrderContent() {
           fitType,
           specialInstructions,
           referenceImages:
-            uploadedDesignUrls.length > 0 ? uploadedDesignUrls : undefined,
+            [...existingReferenceUrls, ...uploadedDesignUrls].length > 0
+              ? [...existingReferenceUrls, ...uploadedDesignUrls]
+              : undefined,
         };
 
     if (
@@ -2132,6 +2284,139 @@ function NewOrderContent() {
     }
 
     return itemPayload;
+  };
+
+  const handleRemoveExistingReferenceUrl = (url: string) => {
+    setExistingReferenceUrls((prev) => prev.filter((u) => u !== url));
+    fetch('/api/upload/design-reference', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ urls: [url] }),
+    }).catch(() => {});
+  };
+
+  const captureCurrentSuitAsBagEntry = async () => {
+    const uploadedUrls: string[] = [];
+    try {
+      if (stagedDesignPhotos.length > 0) {
+        for (let idx = 0; idx < stagedDesignPhotos.length; idx++) {
+          const formData = new FormData();
+          formData.append('file', stagedDesignPhotos[idx].file);
+          const uploadRes = await fetch('/api/upload/design-reference', {
+            method: 'POST',
+            body: formData,
+          });
+          if (!uploadRes.ok) {
+            throw new Error('Could not upload design photo.');
+          }
+          const uploadJson = await uploadRes.json();
+          const u = (uploadJson.data?.urls || uploadJson.urls)?.[0];
+          if (typeof u === 'string') uploadedUrls.push(u);
+        }
+      }
+
+      const allRefUrls = [...existingReferenceUrls, ...uploadedUrls];
+      const itemPayload = buildCurrentOrderItemPayload(uploadedUrls);
+      const garmentLabel =
+        garmentType === 'waistcoat'
+          ? waistcoatStyle === 'sherwani'
+            ? "Men's Sherwani"
+            : "Men's Waistcoat"
+          : garmentType === 'pant_coat'
+            ? `Men's Pent Coat (${pantCoatPieces === '3_piece' ? '3-Piece' : '2-Piece'})`
+            : garmentType === 'frock_maxi'
+              ? "Women's Frock / Maxi"
+              : garmentType === 'kameez_only'
+                ? "Women's Only Shirt"
+                : gender === 'male'
+                  ? "Men's Shalwar Kameez"
+                  : "Women's Shalwar Kameez";
+
+      const measurementLabel =
+        selectedProfileId && selectedProfileId !== 'custom'
+          ? savedProfiles.find((p) => p.id === selectedProfileId)?.label ||
+            'Saved Profile'
+          : `Custom Studio (${unit === 'inches' ? 'Inches' : 'Centimeters'})`;
+
+      return {
+        bagItemId: createBagItemId(),
+        title:
+          manualTitle.trim() ||
+          parsedProduct?.name ||
+          parsedProduct?.title ||
+          garmentLabel,
+        brand: manualBrand.trim() || parsedProduct?.brand || 'Custom Tailoring',
+        image:
+          Array.isArray(parsedProduct?.images) && parsedProduct.images[0]
+            ? String(parsedProduct.images[0])
+            : null,
+        garmentLabel,
+        tierLabel: currentTierObj.name,
+        measurementLabel,
+        isInHouseStock: Boolean(parsedProduct?.isInHouseStock),
+        productId: parsedProduct?.id ? String(parsedProduct.id) : undefined,
+        fabricPrice: suitFabricPrice,
+        stitchingFee,
+        addonFee: designAddonTotal,
+        subtotal: suitFabricPrice + stitchingFee + designAddonTotal,
+        orderItemPayload: itemPayload,
+        referenceImageUrls: allRefUrls,
+        formSnapshot: {
+          gender,
+          garmentType,
+          stitchingTier,
+          parsedProduct,
+          productUrl,
+          manualTitle,
+          manualBrand,
+          manualPrice,
+          manualFabric,
+          neckStyle,
+          collarStyle,
+          sleeveStyle,
+          cuffStyle,
+          damanStyle,
+          frockStyle,
+          bottomType,
+          trouserStyle,
+          fitType,
+          specialInstructions,
+          frockSleeveType,
+          womenSleeveType,
+          womenSleeveLength,
+          shirtFrontOpening,
+          shirtSleeveType,
+          waistcoatStyle,
+          sherwaniStyle,
+          waistcoatSleeveType,
+          mensChestPocket,
+          mensSidePocket,
+          mensBottomPocket,
+          pantCoatPieces,
+          pantCoatStyle,
+          pantCoatLapel,
+          pantCoatPocket,
+          pantCoatCuff,
+          pantCoatVent,
+          pantCoatTrouserFit,
+          pantCoatTrouserWaist,
+          pantCoatTrouserPocket,
+          pantCoatTrouserBottom,
+          selectedProfileId,
+          unit,
+          measurements: { ...measurements },
+        },
+      };
+    } catch (err) {
+      if (uploadedUrls.length > 0) {
+        fetch('/api/upload/design-reference', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls: uploadedUrls }),
+        }).catch(() => {});
+      }
+      throw err;
+    }
   };
 
   const handleAddAnotherSuit = async (mode: 'link' | 'stock') => {
@@ -2165,67 +2450,27 @@ function NewOrderContent() {
       }
 
       setAddingToBag(true);
-      const uploadedUrls: string[] = [];
       try {
-        if (stagedDesignPhotos.length > 0) {
-          for (let idx = 0; idx < stagedDesignPhotos.length; idx++) {
-            const formData = new FormData();
-            formData.append('file', stagedDesignPhotos[idx].file);
-            const uploadRes = await fetch('/api/upload/design-reference', {
-              method: 'POST',
-              body: formData,
-            });
-            if (!uploadRes.ok) {
-              throw new Error('Could not upload design photo.');
-            }
-            const uploadJson = await uploadRes.json();
-            const u = (uploadJson.data?.urls || uploadJson.urls)?.[0];
-            if (typeof u === 'string') uploadedUrls.push(u);
-          }
-        }
-
-        const itemPayload = buildCurrentOrderItemPayload(uploadedUrls);
-        const garmentLabel =
-          garmentType === 'waistcoat'
-            ? waistcoatStyle === 'sherwani'
-              ? "Men's Sherwani"
-              : "Men's Waistcoat"
-            : garmentType === 'pant_coat'
-              ? `Men's Pent Coat (${pantCoatPieces === '3_piece' ? '3-Piece' : '2-Piece'})`
-              : garmentType === 'frock_maxi'
-                ? "Women's Frock / Maxi"
-                : garmentType === 'kameez_only'
-                  ? "Women's Only Shirt"
-                  : gender === 'male'
-                    ? "Men's Shalwar Kameez"
-                    : "Women's Shalwar Kameez";
-
-        const bagEntry = {
-          bagItemId: createBagItemId(),
-          title:
-            manualTitle.trim() ||
-            parsedProduct?.name ||
-            parsedProduct?.title ||
-            garmentLabel,
-          brand:
-            manualBrand.trim() || parsedProduct?.brand || 'Custom Tailoring',
-          image:
-            Array.isArray(parsedProduct?.images) && parsedProduct.images[0]
-              ? String(parsedProduct.images[0])
-              : null,
-          garmentLabel,
-          tierLabel: currentTierObj.name,
-          isInHouseStock: Boolean(parsedProduct?.isInHouseStock),
-          productId: parsedProduct?.id ? String(parsedProduct.id) : undefined,
-          fabricPrice: suitFabricPrice,
-          stitchingFee,
-          addonFee: designAddonTotal,
-          subtotal: suitFabricPrice + stitchingFee + designAddonTotal,
-          orderItemPayload: itemPayload,
-          referenceImageUrls: uploadedUrls,
-        };
-
+        const bagEntry = await captureCurrentSuitAsBagEntry();
         persistBag([...bagItems, bagEntry]);
+
+        // Preserve delivery address chosen on Suit #1 so subsequent suits skip Step 5
+        try {
+          sessionStorage.setItem(
+            ORDER_BAG_ADDRESS_STORAGE_KEY,
+            JSON.stringify({
+              selectedAddressId,
+              customFullName,
+              customPhone,
+              customAddressLine1,
+              customCity,
+              customProvince,
+              customLandmark,
+            })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
 
         setParsedProduct(null);
         setProductUrl('');
@@ -2236,15 +2481,12 @@ function NewOrderContent() {
         setSpecialInstructions('');
         setStitchMode('custom');
         setStagedDesignPhotos([]);
+        setExistingReferenceUrls([]);
         setShowAddSuitChoices(false);
+        setExpandedBagId(null);
+        setActiveTab('shirt');
+        setReviewedLowerTab(false);
       } catch (err: any) {
-        if (uploadedUrls.length > 0) {
-          fetch('/api/upload/design-reference', {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ urls: uploadedUrls }),
-          }).catch(() => {});
-        }
         toast({
           title: 'Could Not Save Suit to Bag',
           description: err?.message || 'Please try again.',
@@ -2258,6 +2500,16 @@ function NewOrderContent() {
     }
 
     if (mode === 'stock') {
+      try {
+        sessionStorage.setItem(ORDER_BAG_RETURN_STEP_KEY, '6');
+        // Strip any ?productId=... from current history entry so browser Back
+        // returns to clean /new-order on Step 6 instead of re-attaching an old suit.
+        if (typeof window !== 'undefined' && window.location.search) {
+          window.history.replaceState(null, '', '/new-order');
+        }
+      } catch {
+        // Ignore storage / history errors
+      }
       router.push('/stock');
     } else {
       setCurrentStep(1);
@@ -2266,6 +2518,125 @@ function NewOrderContent() {
         title: 'Suit Saved to Order Bag',
         description: 'Now paste your next brand link or select a garment.',
       });
+    }
+  };
+
+  const handleEditBagItem = async (bagItemId: string) => {
+    if (addingToBag) return;
+    const target = bagItems.find((b) => b.bagItemId === bagItemId);
+    if (!target?.formSnapshot) return;
+
+    setAddingToBag(true);
+    try {
+      const remaining = bagItems.filter((b) => b.bagItemId !== bagItemId);
+      const nextBag = [...remaining];
+
+      // Preserve currently active suit in the bag before loading the target suit for editing
+      if (hasActiveSuit) {
+        const currentEntry = await captureCurrentSuitAsBagEntry();
+        nextBag.push(currentEntry);
+      }
+
+      persistBag(nextBag);
+
+      // Keep delivery address saved
+      try {
+        sessionStorage.setItem(
+          ORDER_BAG_ADDRESS_STORAGE_KEY,
+          JSON.stringify({
+            selectedAddressId,
+            customFullName,
+            customPhone,
+            customAddressLine1,
+            customCity,
+            customProvince,
+            customLandmark,
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+
+      const snap = target.formSnapshot;
+      if (snap.gender === 'male' || snap.gender === 'female') {
+        setGender(snap.gender);
+      }
+      if (snap.garmentType) setGarmentType(snap.garmentType);
+      if (snap.stitchingTier) setStitchingTier(snap.stitchingTier);
+      setParsedProduct(snap.parsedProduct ?? null);
+      setProductUrl(snap.productUrl ?? '');
+      setManualTitle(snap.manualTitle ?? '');
+      setManualBrand(snap.manualBrand ?? '');
+      setManualPrice(snap.manualPrice ?? '');
+      setManualFabric(snap.manualFabric ?? '');
+      if (snap.neckStyle) setNeckStyle(snap.neckStyle);
+      if (snap.collarStyle) setCollarStyle(snap.collarStyle);
+      if (snap.sleeveStyle) setSleeveStyle(snap.sleeveStyle);
+      if (snap.cuffStyle) setCuffStyle(snap.cuffStyle);
+      if (snap.damanStyle) setDamanStyle(snap.damanStyle);
+      if (snap.frockStyle) setFrockStyle(snap.frockStyle);
+      if (snap.bottomType) setBottomType(snap.bottomType);
+      if (snap.trouserStyle) setTrouserStyle(snap.trouserStyle);
+      if (snap.fitType) setFitType(snap.fitType);
+      setSpecialInstructions(snap.specialInstructions ?? '');
+      if (snap.frockSleeveType) setFrockSleeveType(snap.frockSleeveType);
+      if (snap.womenSleeveType) setWomenSleeveType(snap.womenSleeveType);
+      if (snap.womenSleeveLength) setWomenSleeveLength(snap.womenSleeveLength);
+      if (snap.shirtFrontOpening !== undefined)
+        setShirtFrontOpening(snap.shirtFrontOpening);
+      if (snap.shirtSleeveType) setShirtSleeveType(snap.shirtSleeveType);
+      if (snap.waistcoatStyle) setWaistcoatStyle(snap.waistcoatStyle);
+      if (snap.sherwaniStyle) setSherwaniStyle(snap.sherwaniStyle);
+      if (snap.waistcoatSleeveType)
+        setWaistcoatSleeveType(snap.waistcoatSleeveType);
+      if (snap.mensChestPocket) setMensChestPocket(snap.mensChestPocket);
+      if (snap.mensSidePocket) setMensSidePocket(snap.mensSidePocket);
+      if (snap.mensBottomPocket) setMensBottomPocket(snap.mensBottomPocket);
+      if (snap.pantCoatPieces) setPantCoatPieces(snap.pantCoatPieces);
+      if (snap.pantCoatStyle) setPantCoatStyle(snap.pantCoatStyle);
+      if (snap.pantCoatLapel) setPantCoatLapel(snap.pantCoatLapel);
+      if (snap.pantCoatPocket) setPantCoatPocket(snap.pantCoatPocket);
+      if (snap.pantCoatCuff) setPantCoatCuff(snap.pantCoatCuff);
+      if (snap.pantCoatVent) setPantCoatVent(snap.pantCoatVent);
+      if (snap.pantCoatTrouserFit)
+        setPantCoatTrouserFit(snap.pantCoatTrouserFit);
+      if (snap.pantCoatTrouserWaist)
+        setPantCoatTrouserWaist(snap.pantCoatTrouserWaist);
+      if (snap.pantCoatTrouserPocket)
+        setPantCoatTrouserPocket(snap.pantCoatTrouserPocket);
+      if (snap.pantCoatTrouserBottom)
+        setPantCoatTrouserBottom(snap.pantCoatTrouserBottom);
+      skipLowerTabResetRef.current = true;
+      setReviewedLowerTab(true);
+      setSelectedProfileId(snap.selectedProfileId ?? 'custom');
+      if (snap.unit && snap.unit !== unit) {
+        toggleUnit(snap.unit);
+      }
+      if (snap.measurements && typeof snap.measurements === 'object') {
+        Object.entries(snap.measurements).forEach(([k, v]) => {
+          if (typeof v === 'string') updateMeasurement(k, v);
+        });
+      }
+
+      setExistingReferenceUrls(target.referenceImageUrls || []);
+      setStagedDesignPhotos([]);
+      setExpandedBagId(null);
+      setShowAddSuitChoices(false);
+      setCurrentStep(3);
+      window.scrollTo(0, 0);
+      toast({
+        title: `Editing "${target.title}"`,
+        description:
+          'Update any design option and continue to return to checkout.',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Could Not Open Suit for Editing',
+        description: err?.message || 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setAddingToBag(false);
     }
   };
 
@@ -2482,6 +2853,7 @@ function NewOrderContent() {
       if (res.ok) {
         // Order succeeded: commit uploaded design URLs & clear order bag
         inFlightUploadedUrlsRef.current = [];
+        setExistingReferenceUrls([]);
         persistBag([]);
         const json = await res.json();
         const data = json.data || json;
@@ -2489,9 +2861,13 @@ function NewOrderContent() {
         if (isMultiSuit) {
           toast({
             title: `${allItems.length}-Suit Order Placed!`,
-            description: `Batch ${data.batchId || ''} submitted for payment verification.`,
+            description: `Order #${data.orderNumber || ''} (${allItems.length} suits) submitted for payment verification.`,
           });
-          router.push('/orders');
+          if (data.id) {
+            router.push(`/orders/${data.id}`);
+          } else {
+            router.push('/orders');
+          }
         } else {
           toast({
             title: 'Order Placed Successfully',
@@ -3257,18 +3633,18 @@ function NewOrderContent() {
               </div>
 
               {gender === 'male' && garmentType === 'waistcoat' && (
-                <div className="space-y-2.5 bg-gray-50/70 border border-gray-100 rounded-2xl p-3.5 sm:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="text-xs font-extrabold text-gray-900">
+                <div className="space-y-2 bg-gray-50/70 border border-gray-100 rounded-2xl p-2.5 sm:p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1 px-0.5">
+                    <span className="text-[11px] sm:text-xs font-extrabold text-gray-900">
                       Select Garment Style
                     </span>
-                    <span className="text-[11px] font-semibold text-[#7E153A]">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-[#7E153A]">
                       {waistcoatStyle === 'sherwani'
                         ? 'Traditional Formal Sherwani'
                         : 'Classic Formal Sadri / Waistcoat'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     {(
                       [
                         {
@@ -3305,7 +3681,7 @@ function NewOrderContent() {
                               setWaistcoatSleeveType('sleeveless');
                             }
                           }}
-                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                             active
                               ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
                               : 'border-gray-200 bg-white hover:border-gray-300'
@@ -3313,25 +3689,24 @@ function NewOrderContent() {
                         >
                           <div className="min-w-0">
                             <p
-                              className={`text-xs font-extrabold ${
+                              className={`text-xs font-extrabold leading-tight ${
                                 active ? 'text-[#7E153A]' : 'text-gray-900'
                               }`}
                             >
                               {opt.title}
                             </p>
-                            <p className="text-[11px] text-gray-500 mt-0.5">
-                              {opt.desc} · From PKR{' '}
-                              {opt.minPrice.toLocaleString()}
+                            <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-tight truncate">
+                              From PKR {opt.minPrice.toLocaleString()}
                             </p>
                           </div>
                           <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                            className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
                               active
                                 ? 'border-[#7E153A] bg-[#7E153A] text-white'
                                 : 'border-gray-300 bg-white'
                             }`}
                           >
-                            {active && <Check size={11} strokeWidth={3} />}
+                            {active && <Check size={10} strokeWidth={3} />}
                           </span>
                         </button>
                       );
@@ -3341,18 +3716,18 @@ function NewOrderContent() {
               )}
 
               {gender === 'male' && garmentType === 'pant_coat' && (
-                <div className="space-y-2.5 bg-gray-50/70 border border-gray-100 rounded-2xl p-3.5 sm:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="text-xs font-extrabold text-gray-900">
+                <div className="space-y-2 bg-gray-50/70 border border-gray-100 rounded-2xl p-2.5 sm:p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1 px-0.5">
+                    <span className="text-[11px] sm:text-xs font-extrabold text-gray-900">
                       Select Suit Type
                     </span>
-                    <span className="text-[11px] font-semibold text-[#7E153A]">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-[#7E153A]">
                       {pantCoatPieces === '3_piece'
                         ? 'Coat + Waistcoat + Pant'
                         : 'Coat + Pant'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     {(
                       [
                         {
@@ -3375,7 +3750,7 @@ function NewOrderContent() {
                           key={opt.key}
                           type="button"
                           onClick={() => setPantCoatPieces(opt.key)}
-                          className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                             active
                               ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
                               : 'border-gray-200 bg-white hover:border-gray-300'
@@ -3383,25 +3758,24 @@ function NewOrderContent() {
                         >
                           <div className="min-w-0">
                             <p
-                              className={`text-xs font-extrabold ${
+                              className={`text-xs font-extrabold leading-tight ${
                                 active ? 'text-[#7E153A]' : 'text-gray-900'
                               }`}
                             >
                               {opt.title}
                             </p>
-                            <p className="text-[11px] text-gray-500 mt-0.5">
-                              {opt.desc} · From PKR{' '}
-                              {opt.minPrice.toLocaleString()}
+                            <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-tight truncate">
+                              From PKR {opt.minPrice.toLocaleString()}
                             </p>
                           </div>
                           <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                            className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
                               active
                                 ? 'border-[#7E153A] bg-[#7E153A] text-white'
                                 : 'border-gray-300 bg-white'
                             }`}
                           >
-                            {active && <Check size={11} strokeWidth={3} />}
+                            {active && <Check size={10} strokeWidth={3} />}
                           </span>
                         </button>
                       );
@@ -3411,7 +3785,7 @@ function NewOrderContent() {
               )}
 
               {/* Stitching Tier Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 items-stretch">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-stretch">
                 {currentTiers.map((tier) => {
                   const isSelected = stitchingTier === tier.key;
 
@@ -3420,55 +3794,66 @@ function NewOrderContent() {
                       key={tier.key}
                       type="button"
                       onClick={() => setStitchingTier(tier.key)}
-                      className={`h-full p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
+                      className={`h-full p-3 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 sm:gap-3 ${
                         isSelected
                           ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-sm'
                           : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
                       }`}
                     >
-                      <div className="space-y-3.5 w-full">
-                        <div className="flex items-start justify-between gap-2.5 w-full">
-                          <div className="space-y-1.5 min-w-0">
-                            <h4 className="font-extrabold text-[15px] sm:text-sm text-gray-900 leading-snug">
+                      <div className="space-y-2 sm:space-y-2.5 w-full">
+                        <div className="flex items-start justify-between gap-2 w-full">
+                          <div className="min-w-0 flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-start sm:gap-1">
+                            <h4
+                              className={`font-extrabold text-[13px] sm:text-sm leading-tight ${
+                                isSelected ? 'text-[#7E153A]' : 'text-gray-900'
+                              }`}
+                            >
                               {tier.name}
                             </h4>
                             <span
-                              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                              className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                                 isSelected
                                   ? 'bg-[#7E153A]/10 text-[#7E153A]'
                                   : 'bg-gray-100 text-gray-600'
                               }`}
                             >
-                              <Clock size={11} className="shrink-0" />
+                              <Clock size={10} className="shrink-0" />
                               {tier.days}
                             </span>
                           </div>
 
-                          <div
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors mt-0.5 ${
-                              isSelected
-                                ? 'border-[#7E153A] bg-[#7E153A] text-white'
-                                : 'border-gray-300 bg-white'
-                            }`}
-                          >
-                            {isSelected && <Check size={11} strokeWidth={3} />}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="sm:hidden text-[13px] font-extrabold text-[#7E153A] font-mono whitespace-nowrap">
+                              PKR {tier.price.toLocaleString()}
+                            </span>
+                            <div
+                              className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                                isSelected
+                                  ? 'border-[#7E153A] bg-[#7E153A] text-white'
+                                  : 'border-gray-300 bg-white'
+                              }`}
+                            >
+                              {isSelected && (
+                                <Check size={10} strokeWidth={3} />
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        <ul className="space-y-2 pt-0.5">
+                        <ul className="space-y-1 sm:space-y-1.5">
                           {tier.highlights.map((item) => (
                             <li
                               key={item}
-                              className="flex items-start gap-2 text-xs text-gray-600 leading-snug"
+                              className="flex items-start gap-1.5 text-[11px] sm:text-xs text-gray-600 leading-snug"
                             >
                               <span
-                                className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                                   isSelected
                                     ? 'bg-[#7E153A]/12 text-[#7E153A]'
                                     : 'bg-gray-100 text-gray-500'
                                 }`}
                               >
-                                <Check size={10} strokeWidth={2.8} />
+                                <Check size={9} strokeWidth={2.8} />
                               </span>
                               <span>{item}</span>
                             </li>
@@ -3476,11 +3861,11 @@ function NewOrderContent() {
                         </ul>
                       </div>
 
-                      <div className="border-t border-gray-100 pt-3 w-full flex items-baseline justify-between sm:block">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block">
+                      <div className="hidden sm:flex border-t border-gray-100 pt-2.5 w-full items-baseline justify-between">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
                           Stitching Fee
                         </span>
-                        <span className="text-base font-extrabold text-[#7E153A] font-mono sm:mt-0.5 block">
+                        <span className="text-[15px] font-extrabold text-[#7E153A] font-mono">
                           PKR {tier.price.toLocaleString()}
                         </span>
                       </div>
@@ -5392,10 +5777,10 @@ function NewOrderContent() {
                       </div>
 
                       <div
-                        className={`grid gap-3 ${
+                        className={`grid gap-2.5 sm:gap-3 ${
                           gender === 'female'
-                            ? 'grid-cols-2 sm:grid-cols-3'
-                            : 'grid-cols-2 max-w-md'
+                            ? 'grid-cols-3 max-w-md'
+                            : 'grid-cols-2 max-w-[300px]'
                         }`}
                       >
                         {(gender === 'female' ? WOMEN_DAMANS : MEN_DAMANS).map(
@@ -5405,27 +5790,27 @@ function NewOrderContent() {
                               <div
                                 key={item.name}
                                 onClick={() => setDamanStyle(item.name)}
-                                className={`group rounded-2xl border overflow-hidden cursor-pointer transition-all duration-200 ${
+                                className={`group rounded-xl sm:rounded-2xl border overflow-hidden cursor-pointer transition-all duration-200 ${
                                   isSelected
                                     ? 'border-[#7E153A] ring-2 ring-[#7E153A]/15 shadow-sm'
                                     : 'border-gray-200 hover:border-gray-300 bg-white'
                                 }`}
                               >
-                                <div className="relative h-28 sm:h-36 bg-[#f2e5dd] overflow-hidden">
+                                <div className="relative aspect-[5/4] bg-[#f5e9e0] overflow-hidden">
                                   <img
                                     src={item.image}
                                     alt={item.name}
-                                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                    className="w-full h-full object-cover object-bottom transition-transform duration-300 group-hover:scale-105"
                                   />
                                   {isSelected && (
-                                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
-                                      <Check size={11} strokeWidth={3.5} />
+                                    <div className="absolute top-1.5 right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                      <Check size={10} strokeWidth={3.5} />
                                     </div>
                                   )}
                                 </div>
-                                <div className="py-2.5 px-3 text-left bg-white">
+                                <div className="py-2 px-2.5 text-center sm:text-left bg-white">
                                   <p
-                                    className={`text-xs sm:text-sm font-bold leading-tight ${
+                                    className={`text-[11px] sm:text-xs font-bold leading-tight ${
                                       isSelected
                                         ? 'text-[#7E153A]'
                                         : 'text-gray-900'
@@ -5459,7 +5844,8 @@ function NewOrderContent() {
                       </p>
                     </div>
                     <span className="text-[11px] font-semibold text-gray-400 shrink-0">
-                      {stagedDesignPhotos.length}/{MAX_DESIGN_PHOTOS}
+                      {existingReferenceUrls.length + stagedDesignPhotos.length}
+                      /{MAX_DESIGN_PHOTOS}
                     </span>
                   </div>
 
@@ -5472,7 +5858,8 @@ function NewOrderContent() {
                     className="hidden"
                   />
 
-                  {stagedDesignPhotos.length === 0 ? (
+                  {existingReferenceUrls.length + stagedDesignPhotos.length ===
+                  0 ? (
                     <button
                       type="button"
                       onClick={() => designFileInputRef.current?.click()}
@@ -5490,6 +5877,32 @@ function NewOrderContent() {
                     </button>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-0.5">
+                      {existingReferenceUrls.map((url, idx) => (
+                        <div
+                          key={`${url}-${idx}`}
+                          className="relative aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-50 shadow-2xs group"
+                        >
+                          <img
+                            src={url}
+                            alt={`Saved reference photo ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 bg-emerald-700/80 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">
+                            Saved
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRemoveExistingReferenceUrl(url)
+                            }
+                            aria-label={`Remove saved reference photo ${idx + 1}`}
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center shadow-sm cursor-pointer transition-colors"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ))}
+
                       {stagedDesignPhotos.map((photo, idx) => (
                         <div
                           key={photo.id}
@@ -5514,7 +5927,9 @@ function NewOrderContent() {
                         </div>
                       ))}
 
-                      {stagedDesignPhotos.length < MAX_DESIGN_PHOTOS && (
+                      {existingReferenceUrls.length +
+                        stagedDesignPhotos.length <
+                        MAX_DESIGN_PHOTOS && (
                         <button
                           type="button"
                           onClick={() => designFileInputRef.current?.click()}
@@ -6462,7 +6877,7 @@ function NewOrderContent() {
                                 ).image
                               }
                               alt={damanStyle}
-                              className="w-full h-full object-cover object-center"
+                              className="w-full h-full object-cover object-bottom"
                             />
                           </div>
                           <div className="min-w-0">
@@ -7137,7 +7552,10 @@ function NewOrderContent() {
 
             {/* Custom Studio Inputs Grid (when custom selected) */}
             {selectedProfileId === 'custom' && (
-              <div className="border border-gray-100 rounded-2xl p-3.5 sm:p-6 bg-gray-50/50 space-y-4 sm:space-y-6">
+              <div
+                ref={customStudioRef}
+                className="border border-gray-100 rounded-2xl p-3.5 sm:p-6 bg-gray-50/50 space-y-4 sm:space-y-6 scroll-mt-24"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                   <div className="flex bg-gray-200/70 p-1 rounded-xl w-full sm:w-auto">
                     <button
@@ -7146,44 +7564,57 @@ function NewOrderContent() {
                         setActiveTab('shirt');
                         setActiveField('bust');
                       }}
-                      className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
+                      className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center inline-flex items-center justify-center gap-1.5 ${
                         activeTab === 'shirt'
                           ? 'bg-white text-[#7E153A] shadow-xs'
                           : 'text-gray-600 hover:text-gray-900'
                       }`}
                     >
-                      {gender === 'male'
-                        ? garmentType === 'waistcoat'
-                          ? waistcoatStyle === 'sherwani'
-                            ? 'Sherwani Dimensions'
-                            : 'Waist Coat Dimensions'
-                          : garmentType === 'pant_coat'
-                            ? 'Coat / Jacket Dimensions'
-                            : 'Kurta / Kameez Dimensions'
-                        : garmentType === 'frock_maxi'
-                          ? 'Frock Dimensions'
-                          : garmentType === 'kameez_only'
-                            ? 'Shirt Dimensions'
-                            : 'Kameez Dimensions'}
+                      {hasTrouser && activeTab === 'trouser' && (
+                        <Check
+                          size={12}
+                          className="text-emerald-600 shrink-0"
+                          strokeWidth={3}
+                        />
+                      )}
+                      <span>
+                        {hasTrouser ? '1. ' : ''}
+                        {gender === 'male'
+                          ? garmentType === 'waistcoat'
+                            ? waistcoatStyle === 'sherwani'
+                              ? 'Sherwani Dimensions'
+                              : 'Waist Coat Dimensions'
+                            : garmentType === 'pant_coat'
+                              ? 'Coat / Jacket Dimensions'
+                              : 'Kurta / Kameez Dimensions'
+                          : garmentType === 'frock_maxi'
+                            ? 'Frock Dimensions'
+                            : garmentType === 'kameez_only'
+                              ? 'Shirt Dimensions'
+                              : 'Kameez Dimensions'}
+                      </span>
                     </button>
                     {hasTrouser && (
                       <button
                         type="button"
                         onClick={() => {
                           setActiveTab('trouser');
+                          setReviewedLowerTab(true);
                           setActiveField('trouser_length');
                         }}
-                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
+                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer text-center inline-flex items-center justify-center gap-1.5 ${
                           activeTab === 'trouser'
                             ? 'bg-white text-[#7E153A] shadow-xs'
                             : 'text-gray-600 hover:text-gray-900'
                         }`}
                       >
-                        {garmentType === 'pant_coat'
-                          ? 'Pant Dimensions'
-                          : bottomType === 'shalwar'
-                            ? 'Shalwar Dimensions'
-                            : 'Trouser Dimensions'}
+                        <span>2. {lowerTabLabel}</span>
+                        {!reviewedLowerTab && activeTab === 'shirt' && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
                       </button>
                     )}
                   </div>
@@ -7393,26 +7824,59 @@ function NewOrderContent() {
                     <div className="flex items-center justify-between mt-auto pt-5 sm:pt-6 pb-2 gap-2">
                       <Button
                         variant="outline"
-                        onClick={() => setCurrentStep(3)}
+                        onClick={() => {
+                          if (hasTrouser && activeTab === 'trouser') {
+                            setActiveTab('shirt');
+                            setActiveField('bust');
+                            customStudioRef.current?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'start',
+                            });
+                          } else {
+                            setCurrentStep(3);
+                          }
+                        }}
                         className="h-10 sm:h-11 px-4 sm:px-6 text-xs font-semibold rounded-xl cursor-pointer shrink-0"
                       >
                         <ArrowLeft size={14} className="mr-1.5" />
                         <span className="sm:hidden">Back</span>
                         <span className="hidden sm:inline">
-                          Back to Styling
+                          {hasTrouser && activeTab === 'trouser'
+                            ? 'Back to Upper'
+                            : 'Back to Styling'}
                         </span>
                       </Button>
 
-                      <Button
-                        onClick={() => handleGoToStep(5)}
-                        className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
-                      >
-                        <span className="sm:hidden">Continue</span>
-                        <span className="hidden sm:inline">
-                          Continue to Delivery Address
-                        </span>{' '}
-                        <ArrowRight size={14} className="ml-1.5" />
-                      </Button>
+                      {hasTrouser && activeTab === 'shirt' ? (
+                        <Button
+                          type="button"
+                          onClick={handleProceedToLowerTab}
+                          className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
+                        >
+                          <span className="sm:hidden">
+                            Next: {lowerTabShortLabel}
+                          </span>
+                          <span className="hidden sm:inline">
+                            Next: {lowerTabLabel}
+                          </span>{' '}
+                          <ArrowRight size={14} className="ml-1.5" />
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={() =>
+                            handleGoToStep(bagItems.length > 0 ? 6 : 5)
+                          }
+                          className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
+                        >
+                          <span className="sm:hidden">Continue</span>
+                          <span className="hidden sm:inline">
+                            {bagItems.length > 0
+                              ? 'Continue to Review Order'
+                              : 'Continue to Delivery Address'}
+                          </span>{' '}
+                          <ArrowRight size={14} className="ml-1.5" />
+                        </Button>
+                      )}
                     </div>
                   </div>
 
@@ -7442,6 +7906,7 @@ function NewOrderContent() {
                         ]);
                         if (hasTrouser && lowerFields.has(f)) {
                           setActiveTab('trouser');
+                          setReviewedLowerTab(true);
                         } else {
                           setActiveTab('shirt');
                         }
@@ -7468,12 +7933,14 @@ function NewOrderContent() {
                   </Button>
 
                   <Button
-                    onClick={() => handleGoToStep(5)}
+                    onClick={() => handleGoToStep(bagItems.length > 0 ? 6 : 5)}
                     className="h-10 sm:h-11 px-4 sm:px-8 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl shadow-md shadow-[#7E153A]/20 cursor-pointer shrink-0"
                   >
                     <span className="sm:hidden">Continue</span>
                     <span className="hidden sm:inline">
-                      Continue to Delivery Address
+                      {bagItems.length > 0
+                        ? 'Continue to Review Order'
+                        : 'Continue to Delivery Address'}
                     </span>{' '}
                     <ArrowRight size={14} className="ml-1.5" />
                   </Button>
@@ -7843,6 +8310,82 @@ function NewOrderContent() {
                 </p>
               </div>
 
+              {/* Highlighted Multi-Suit Upsell Banner (Top of Step 6 — impossible to miss on mobile) */}
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#7E153A] via-[#921B45] to-[#5E0E2A] p-3.5 sm:p-4 text-white shadow-md shadow-[#7E153A]/20">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10 blur-xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-10 left-1/3 h-24 w-24 rounded-full bg-amber-300/15 blur-xl"
+                />
+
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 border border-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                      <ShoppingBag size={17} className="text-amber-200" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-extrabold text-white leading-tight">
+                        Add Another Suit?
+                      </p>
+                      <p className="text-[11px] text-white/75 leading-tight mt-0.5">
+                        Include more suits in this order
+                      </p>
+                    </div>
+                  </div>
+
+                  {!showAddSuitChoices ? (
+                    <button
+                      type="button"
+                      disabled={addingToBag}
+                      onClick={() => setShowAddSuitChoices(true)}
+                      className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold text-[#7E153A] shadow-sm hover:bg-amber-50 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Plus size={14} strokeWidth={2.75} />
+                      Add Suit
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSuitChoices(false)}
+                      aria-label="Close add suit options"
+                      className="shrink-0 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                {showAddSuitChoices && (
+                  <div className="relative mt-3 pt-3 border-t border-white/15 grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      disabled={addingToBag}
+                      onClick={() => handleAddAnotherSuit('link')}
+                      className="group flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-extrabold text-[#7E153A] shadow-sm hover:bg-amber-50 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      {addingToBag ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Link2 size={14} />
+                      )}
+                      <span>Brand Link</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={addingToBag}
+                      onClick={() => handleAddAnotherSuit('stock')}
+                      className="group flex items-center justify-center gap-2 rounded-xl bg-white/15 border border-white/25 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-white/25 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      <Boxes size={14} />
+                      <span>Our Stock</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Saved Suits in Multi-Suit Bag */}
               {bagItems.length > 0 && (
                 <div className="space-y-2.5">
@@ -7855,46 +8398,233 @@ function NewOrderContent() {
                       Combined delivery · PKR 150 flat
                     </span>
                   </div>
-                  <div className="space-y-2">
-                    {bagItems.map((item, idx) => (
-                      <div
-                        key={item.bagItemId}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {item.image ? (
-                            <img
-                              src={item.image}
-                              alt={item.title}
-                              className="w-11 h-12 rounded-lg object-cover border border-gray-100 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-11 h-12 rounded-lg bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
-                              <Scissors size={16} />
+                  <div className="space-y-2.5">
+                    {bagItems.map((item, idx) => {
+                      const isExpanded = expandedBagId === item.bagItemId;
+                      const stylePrefs = (item.orderItemPayload
+                        ?.stylePreferences || {}) as Record<string, unknown>;
+                      const styleEntries = formatStyleSnapshotEntries(
+                        stylePrefs,
+                        { includeSpecialInstructions: true }
+                      );
+                      const customMeas = (item.orderItemPayload
+                        ?.customMeasurements || null) as Record<
+                        string,
+                        string
+                      > | null;
+                      const measUnit = customMeas?.unit === 'cm' ? 'cm' : '"';
+                      const measSummary = customMeas
+                        ? Object.entries(customMeas)
+                            .filter(([k, v]) => k !== 'unit' && v)
+                            .slice(0, 6)
+                            .map(
+                              ([k, v]) =>
+                                `${k.replace(/_/g, ' ')}: ${v}${measUnit}`
+                            )
+                            .join(' · ')
+                        : null;
+
+                      return (
+                        <div
+                          key={item.bagItemId}
+                          className={`rounded-2xl border transition-all overflow-hidden ${
+                            isExpanded
+                              ? 'border-[#7E153A]/40 bg-white shadow-xs'
+                              : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}
+                        >
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() =>
+                              setExpandedBagId(
+                                isExpanded ? null : item.bagItemId
+                              )
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setExpandedBagId(
+                                  isExpanded ? null : item.bagItemId
+                                );
+                              }
+                            }}
+                            className="flex items-center justify-between gap-2.5 p-3 cursor-pointer select-none"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              {item.image ? (
+                                <img
+                                  src={item.image}
+                                  alt={item.title}
+                                  className="w-11 h-12 rounded-lg object-cover border border-gray-100 shrink-0"
+                                />
+                              ) : (
+                                <div className="w-11 h-12 rounded-lg bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0">
+                                  <Scissors size={16} />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-gray-900 truncate">
+                                  Suit #{idx + 1}: {item.title}
+                                </p>
+                                <p className="text-[11px] text-gray-500 truncate">
+                                  {item.garmentLabel} · {item.tierLabel}
+                                </p>
+                                <p className="text-[11px] font-mono font-bold text-[#7E153A] mt-0.5">
+                                  PKR {item.subtotal.toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-700">
+                                {isExpanded ? 'Hide' : 'Details'}
+                                {isExpanded ? (
+                                  <ChevronUp size={12} />
+                                ) : (
+                                  <ChevronDown size={12} />
+                                )}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemoveBagItem(item.bagItemId);
+                                }}
+                                className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                title="Remove suit from order"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="border-t border-gray-100 bg-gray-50/70 p-3.5 space-y-3 text-xs">
+                              {/* Style Configurations */}
+                              {styleEntries.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                                    Style Configurations
+                                  </span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {styleEntries.map((entry) => (
+                                      <span
+                                        key={`${entry.label}-${entry.value}`}
+                                        className="rounded-md bg-white border border-gray-200 px-2 py-0.5 text-[11px] text-gray-700"
+                                      >
+                                        <span className="text-gray-400">
+                                          {entry.label}:{' '}
+                                        </span>
+                                        <span className="font-semibold text-gray-900">
+                                          {entry.value}
+                                        </span>
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Reference Photos */}
+                              {item.referenceImageUrls?.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                                    Reference Photos (
+                                    {item.referenceImageUrls.length})
+                                  </span>
+                                  <div className="flex flex-wrap gap-2">
+                                    {item.referenceImageUrls.map((u, i) => (
+                                      <a
+                                        key={`${u}-${i}`}
+                                        href={u}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-12 h-14 rounded-lg overflow-hidden border border-gray-200 bg-white block shrink-0"
+                                      >
+                                        <img
+                                          src={u}
+                                          alt={`Suit ${idx + 1} ref ${i + 1}`}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </a>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Measurements */}
+                              <div className="space-y-0.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                                  Fitting &amp; Measurements
+                                </span>
+                                <p className="font-semibold text-gray-900">
+                                  {item.measurementLabel ||
+                                    (item.orderItemPayload?.measurementProfileId
+                                      ? 'Saved Fit Profile'
+                                      : 'Custom Measurements')}
+                                </p>
+                                {measSummary && (
+                                  <p className="text-[11px] text-gray-500 capitalize">
+                                    {measSummary}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Price Breakdown + Edit Design CTA */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200/70">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
+                                  {item.fabricPrice > 0 && (
+                                    <span>
+                                      Fabric:{' '}
+                                      <strong className="font-mono text-gray-900">
+                                        Rs {item.fabricPrice.toLocaleString()}
+                                      </strong>
+                                    </span>
+                                  )}
+                                  <span>
+                                    Stitching:{' '}
+                                    <strong className="font-mono text-gray-900">
+                                      Rs {item.stitchingFee.toLocaleString()}
+                                    </strong>
+                                  </span>
+                                  {item.addonFee > 0 && (
+                                    <span>
+                                      Add-ons:{' '}
+                                      <strong className="font-mono text-gray-900">
+                                        Rs {item.addonFee.toLocaleString()}
+                                      </strong>
+                                    </span>
+                                  )}
+                                </div>
+
+                                {item.formSnapshot && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={addingToBag}
+                                    onClick={() =>
+                                      handleEditBagItem(item.bagItemId)
+                                    }
+                                    className="h-8 px-3 text-[11px] font-bold border-[#7E153A] text-[#7E153A] hover:bg-[#7E153A] hover:text-white rounded-lg cursor-pointer"
+                                  >
+                                    {addingToBag ? (
+                                      <Loader2
+                                        size={12}
+                                        className="animate-spin mr-1.5"
+                                      />
+                                    ) : (
+                                      <Edit2 size={12} className="mr-1.5" />
+                                    )}
+                                    Edit Design
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           )}
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-gray-900 truncate">
-                              Suit #{idx + 1}: {item.title}
-                            </p>
-                            <p className="text-[11px] text-gray-500 truncate">
-                              {item.garmentLabel} · {item.tierLabel}
-                            </p>
-                            <p className="text-[11px] font-mono font-bold text-[#7E153A] mt-0.5">
-                              PKR {item.subtotal.toLocaleString()}
-                            </p>
-                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveBagItem(item.bagItemId)}
-                          className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
-                          title="Remove suit from order"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -8012,14 +8742,29 @@ function NewOrderContent() {
                                 .filter(Boolean)
                                 .join(' · ')}
                     </p>
-                    {stagedDesignPhotos.length > 0 && (
+                    {existingReferenceUrls.length + stagedDesignPhotos.length >
+                      0 && (
                       <div className="pt-1.5 space-y-1">
                         <span className="text-[10px] font-bold text-[#7E153A] block">
-                          {stagedDesignPhotos.length} Reference{' '}
-                          {stagedDesignPhotos.length === 1 ? 'Photo' : 'Photos'}{' '}
+                          {existingReferenceUrls.length +
+                            stagedDesignPhotos.length}{' '}
+                          Reference{' '}
+                          {existingReferenceUrls.length +
+                            stagedDesignPhotos.length ===
+                          1
+                            ? 'Photo'
+                            : 'Photos'}{' '}
                           Attached
                         </span>
                         <div className="flex flex-wrap gap-1.5">
+                          {existingReferenceUrls.map((url, idx) => (
+                            <img
+                              key={`${url}-${idx}`}
+                              src={url}
+                              alt={`Saved reference photo ${idx + 1}`}
+                              className="w-11 h-11 rounded-lg object-cover border border-gray-200"
+                            />
+                          ))}
                           {stagedDesignPhotos.map((p, idx) => (
                             <img
                               key={p.id}
@@ -8049,89 +8794,25 @@ function NewOrderContent() {
                         : `Custom entered dimensions in ${unit === 'inches' ? 'Inches (in)' : 'Centimeters (cm)'}`}
                     </p>
                   </div>
-
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-gray-400">
-                      Delivery Destination
-                    </span>
-                    <p className="font-semibold text-gray-900">
-                      {selectedAddressId && selectedAddressId !== 'custom'
-                        ? savedAddresses.find((a) => a.id === selectedAddressId)
-                            ?.fullName || 'Doorstep Delivery'
-                        : customFullName || 'Doorstep Delivery'}
-                    </p>
-                    <p className="text-gray-500">
-                      {selectedAddressId && selectedAddressId !== 'custom'
-                        ? `${savedAddresses.find((a) => a.id === selectedAddressId)?.city || 'Pakistan'}`
-                        : `${customCity}, ${customProvince}`}
-                    </p>
-                  </div>
                 </div>
               )}
 
-              {/* Add Another Suit CTA */}
-              <div className="rounded-2xl border border-dashed border-[#7E153A]/35 bg-[#FDF2F4]/40 p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-extrabold text-gray-900">
-                      Want to stitch another suit in this same order?
-                    </p>
-                    <p className="text-[11px] text-gray-500">
-                      Pay PKR 150 delivery once &amp; upload a single bank
-                      transfer receipt for all suits.
-                    </p>
-                  </div>
-                  {!showAddSuitChoices && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={addingToBag}
-                      onClick={() => setShowAddSuitChoices(true)}
-                      className="border-[#7E153A] text-[#7E153A] hover:bg-[#7E153A] hover:text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
-                    >
-                      <Plus size={14} className="mr-1.5" />
-                      Add Another Suit
-                    </Button>
-                  )}
-                </div>
-
-                {showAddSuitChoices && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={addingToBag}
-                      onClick={() => handleAddAnotherSuit('link')}
-                      className="bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      {addingToBag ? (
-                        <Loader2 size={13} className="animate-spin mr-1.5" />
-                      ) : (
-                        <Link2 size={13} className="mr-1.5" />
-                      )}
-                      Add via Brand Link
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={addingToBag}
-                      onClick={() => handleAddAnotherSuit('stock')}
-                      className="border-[#7E153A] text-[#7E153A] hover:bg-[#7E153A] hover:text-white rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      <Boxes size={13} className="mr-1.5" />
-                      Pick from Our Stock
-                    </Button>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddSuitChoices(false)}
-                      className="text-xs text-gray-500 hover:text-gray-800 px-2 py-1 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+              {/* Delivery Destination (always shown for both active & bag-only orders) */}
+              <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-1.5 text-xs">
+                <span className="text-[10px] uppercase font-bold text-gray-400">
+                  Delivery Destination
+                </span>
+                <p className="font-semibold text-gray-900">
+                  {selectedAddressId && selectedAddressId !== 'custom'
+                    ? savedAddresses.find((a) => a.id === selectedAddressId)
+                        ?.fullName || 'Doorstep Delivery'
+                    : customFullName || 'Doorstep Delivery'}
+                </p>
+                <p className="text-gray-500">
+                  {selectedAddressId && selectedAddressId !== 'custom'
+                    ? `${savedAddresses.find((a) => a.id === selectedAddressId)?.city || 'Pakistan'}`
+                    : `${customCity}, ${customProvince}`}
+                </p>
               </div>
 
               {/* Back Button */}

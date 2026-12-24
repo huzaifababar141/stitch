@@ -26,6 +26,7 @@ export async function PATCH(
     const order = await overrideOrderStatus(id, status, actor.id, {
       isSuperAdmin: actor.isSuperAdmin,
       scopedUnitId: actor.isSuperAdmin ? null : actor.unit!.id,
+      canDispatch: actor.isSuperAdmin || Boolean(actor.unit?.hasStockAccess),
     });
     return apiSuccess(order, 200, {
       message: 'Status updated successfully',

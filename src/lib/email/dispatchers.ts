@@ -8,7 +8,6 @@ import {
 import { canSendOptionalEmail, getAdminAlertEmail, sendEmail } from './index';
 import {
   accountStatusEmail,
-  alterationRequestedEmail,
   CustomerMilestoneStatus,
   hqNewOrderAlertEmail,
   hqOrderExceptionAlertEmail,
@@ -502,87 +501,7 @@ export async function notifyOrderCancelled(
 }
 
 /**
- * 5. Alteration Requested — Customer confirmation + HQ alert
- */
-export async function notifyAlterationRequested(
-  orderId: string,
-  notes: string
-): Promise<void> {
-  try {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        customer: {
-          select: { id: true, email: true, firstName: true, lastName: true },
-        },
-        assignedUnit: {
-          select: { name: true },
-        },
-      },
-    });
-    if (!order) return;
-
-    const customerName = formatFullName(
-      order.customer.firstName,
-      order.customer.lastName
-    );
-    const tasks: Array<Promise<unknown>> = [];
-
-    if (order.customer.email) {
-      const custMail = alterationRequestedEmail({
-        orderNumber: order.orderNumber,
-        customerName,
-        notes,
-      });
-      tasks.push(
-        sendEmail({
-          to: order.customer.email,
-          subject: custMail.subject,
-          html: custMail.html,
-          text: custMail.text,
-          audit: {
-            userId: order.customer.id,
-            orderId: order.id,
-            templateKey: 'ALTERATION_REQUESTED',
-          },
-        })
-      );
-    }
-
-    const superAdminId = await getPrimarySuperAdminId();
-    const hqMail = hqOrderExceptionAlertEmail({
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      kind: 'alteration',
-      customerName,
-      assignedUnitName: order.assignedUnit?.name ?? null,
-      details: notes,
-    });
-    tasks.push(
-      sendEmail({
-        to: getAdminAlertEmail(),
-        subject: hqMail.subject,
-        html: hqMail.html,
-        text: hqMail.text,
-        audit: {
-          userId: superAdminId,
-          orderId: order.id,
-          templateKey: 'HQ_ALTERATION_REQUESTED',
-        },
-      })
-    );
-
-    await Promise.allSettled(tasks);
-  } catch (err) {
-    logger.error('[Email Dispatch] notifyAlterationRequested failed', {
-      orderId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-}
-
-/**
- * 6. Unit Admin Created — Onboarding welcome email
+ * 5. Unit Admin Created — Onboarding welcome email
  */
 export async function notifyUnitCreated(unitId: string): Promise<void> {
   try {

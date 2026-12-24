@@ -120,7 +120,7 @@ export default function ReviewsPage() {
       case 3:
         return 'Satisfactory (3/5)';
       case 2:
-        return 'Needs Minor Alteration (2/5)';
+        return 'Slightly Off Fit (2/5)';
       case 1:
         return 'Poor Fit (1/5)';
       default:
@@ -212,10 +212,10 @@ export default function ReviewsPage() {
           </div>
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-[#1A1A2E] truncate">
-              7-Day Free Alterations
+              Master Craftsmanship
             </h4>
             <p className="text-[11px] text-[#6B6B7B] truncate mt-0.5">
-              100% doorstep fit guarantee
+              Stitched to your exact profile
             </p>
           </div>
         </div>

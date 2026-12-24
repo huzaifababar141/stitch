@@ -30,6 +30,7 @@ import {
   formatDate,
   fullName,
 } from '@/lib/admin/format';
+import { getOrderSuitCount } from '@/lib/utils/order-display';
 
 const LIMIT = 10;
 
@@ -225,7 +226,17 @@ function AdminOrdersContent() {
                     >
                       <TableCell className="font-medium text-gray-900">
                         <div className="flex flex-col">
-                          <span>{o.orderNumber}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span>{o.orderNumber}</span>
+                            {getOrderSuitCount(o as any) > 1 && (
+                              <Badge
+                                variant="info"
+                                className="text-[10px] py-0 px-1.5"
+                              >
+                                {getOrderSuitCount(o as any)} Suits
+                              </Badge>
+                            )}
+                          </div>
                           {o.product?.unitId && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#7E153A] mt-0.5">
                               <Boxes className="h-3 w-3" /> Unit Own Stock
