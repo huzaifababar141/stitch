@@ -34,6 +34,7 @@ import {
   Edit2,
   Copy,
   Landmark,
+  CreditCard,
   Clock,
   ShoppingBag,
   Trash2,
@@ -764,6 +765,9 @@ function NewOrderContent() {
 
   // ── Step 5: Pricing & Submission ──
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<
+    'safepay' | 'bank_transfer'
+  >('safepay');
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [attachingStock, setAttachingStock] = useState<boolean>(() =>
@@ -2751,7 +2755,7 @@ function NewOrderContent() {
       setCurrentStep(5);
       return;
     }
-    if (!paymentProofUrl) {
+    if (paymentMethod === 'bank_transfer' && !paymentProofUrl) {
       toast({
         title: 'Payment Receipt Required',
         description: 'Please upload your payment receipt first.',
@@ -2762,11 +2766,17 @@ function NewOrderContent() {
 
     const confirmed = await confirmDialog({
       title:
-        totalSuitsCount > 1
-          ? `Confirm & Place ${totalSuitsCount}-Suit Order?`
-          : 'Confirm & Place Order?',
-      message: `Total payable: PKR ${checkoutGrandTotal.toLocaleString()}${totalSuitsCount > 1 ? ` for ${totalSuitsCount} suits (includes flat PKR 150 delivery)` : ''}. Your order will be sent to our workshop for master tailor allocation.`,
-      confirmText: 'Place Order',
+        paymentMethod === 'safepay'
+          ? 'Proceed to Safepay Checkout?'
+          : totalSuitsCount > 1
+            ? `Confirm & Place ${totalSuitsCount}-Suit Order?`
+            : 'Confirm & Place Order?',
+      message:
+        paymentMethod === 'safepay'
+          ? `Total payable: PKR ${checkoutGrandTotal.toLocaleString()}${totalSuitsCount > 1 ? ` for ${totalSuitsCount} suits (includes flat PKR 150 delivery)` : ''}. You will be redirected to Safepay to complete your payment securely.`
+          : `Total payable: PKR ${checkoutGrandTotal.toLocaleString()}${totalSuitsCount > 1 ? ` for ${totalSuitsCount} suits (includes flat PKR 150 delivery)` : ''}. Your order will be sent to our workshop for master tailor allocation.`,
+      confirmText:
+        paymentMethod === 'safepay' ? 'Continue to Safepay' : 'Place Order',
       cancelText: 'Review Again',
       icon: 'help',
     });
@@ -2872,14 +2882,20 @@ function NewOrderContent() {
         ? {
             items: allItems,
             ...addressPayload,
-            paymentMethod: 'bank_transfer',
-            paymentProofUrl: paymentProofUrl || undefined,
+            paymentMethod,
+            paymentProofUrl:
+              paymentMethod === 'bank_transfer'
+                ? paymentProofUrl || undefined
+                : undefined,
           }
         : {
             ...allItems[0],
             ...addressPayload,
-            paymentMethod: 'bank_transfer',
-            paymentProofUrl: paymentProofUrl || undefined,
+            paymentMethod,
+            paymentProofUrl:
+              paymentMethod === 'bank_transfer'
+                ? paymentProofUrl || undefined
+                : undefined,
           };
 
       const res = await fetch(endpoint, {
@@ -2895,6 +2911,39 @@ function NewOrderContent() {
         persistBag([]);
         const json = await res.json();
         const data = json.data || json;
+
+        if (paymentMethod === 'safepay' && data.id) {
+          setUploadProgressText('Redirecting to Safepay Checkout...');
+          try {
+            const spRes = await fetch('/api/payments/safepay/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderId: data.id }),
+            });
+            const spJson = await spRes.json().catch(() => ({}));
+            const checkoutUrl = spJson?.data?.checkoutUrl;
+            if (spRes.ok && checkoutUrl) {
+              window.location.assign(checkoutUrl);
+              return;
+            }
+            toast({
+              title: 'Order Saved — Payment Pending',
+              description:
+                spJson?.error?.message ||
+                'Could not open Safepay right now. Click "Pay Now with Safepay" on your order page to retry.',
+              variant: 'destructive',
+            });
+          } catch {
+            toast({
+              title: 'Order Saved — Payment Pending',
+              description:
+                'Network issue opening Safepay. Click "Pay Now with Safepay" on your order page to retry.',
+              variant: 'destructive',
+            });
+          }
+          router.push(`/orders/${data.id}`);
+          return;
+        }
 
         if (isMultiSuit) {
           toast({
@@ -8979,80 +9028,196 @@ function NewOrderContent() {
                   </div>
                 </div>
 
-                {/* Payment Method & Bank Transfer Receipt */}
+                {/* Payment Method Selector (Safepay Online vs Direct Bank Transfer) */}
                 <div className="space-y-3 pt-2 border-t border-gray-100">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-gray-900">
                       Payment Method
                     </span>
-                    <span className="text-[11px] font-bold text-[#7E153A] flex items-center gap-1.5">
-                      <Landmark size={13} /> Bank Transfer — Meezan Bank
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      100% Secure
                     </span>
                   </div>
 
-                  <div className="rounded-2xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-gray-700">
-                        <span className="text-gray-500">Bank Name:</span>
-                        <span className="font-bold text-[#7E153A]">
-                          {BANK_TRANSFER_DETAILS.bankName}
-                        </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('safepay')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                        paymentMethod === 'safepay'
+                          ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                          paymentMethod === 'safepay'
+                            ? 'bg-[#7E153A] text-white'
+                            : 'bg-gray-100 text-gray-500'
+                        }`}
+                      >
+                        <CreditCard size={14} />
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-extrabold leading-tight ${
+                            paymentMethod === 'safepay'
+                              ? 'text-[#7E153A]'
+                              : 'text-gray-900'
+                          }`}
+                        >
+                          Safepay Online
+                        </p>
+                        <p className="text-[10px] text-gray-500 mt-0.5 leading-tight">
+                          Card / Raast · Instant
+                        </p>
                       </div>
-                      <div className="flex justify-between text-gray-700">
-                        <span className="text-gray-500">Account Title:</span>
-                        <span className="font-bold">
-                          {BANK_TRANSFER_DETAILS.accountTitle}
-                        </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('bank_transfer')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2 ${
+                        paymentMethod === 'bank_transfer'
+                          ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                          paymentMethod === 'bank_transfer'
+                            ? 'bg-[#7E153A] text-white'
+                            : 'bg-gray-100 text-gray-500'
+                        }`}
+                      >
+                        <Landmark size={14} />
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-extrabold leading-tight ${
+                            paymentMethod === 'bank_transfer'
+                              ? 'text-[#7E153A]'
+                              : 'text-gray-900'
+                          }`}
+                        >
+                          Bank Transfer
+                        </p>
+                        <p className="text-[10px] text-gray-500 mt-0.5 leading-tight">
+                          Meezan Bank Receipt
+                        </p>
                       </div>
-                      <div className="flex items-center justify-between gap-2 text-gray-700">
-                        <span className="text-gray-500">Account No:</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-gray-900">
-                            {BANK_TRANSFER_DETAILS.accountNumber}
+                    </button>
+                  </div>
+
+                  {paymentMethod === 'safepay' ? (
+                    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 space-y-2 text-xs">
+                      <div className="flex items-center gap-2 font-bold text-emerald-900">
+                        <CheckCircle2
+                          size={14}
+                          className="text-emerald-600 shrink-0"
+                        />
+                        <span>Instant Online Verification via Safepay</span>
+                      </div>
+                      <p className="text-[11px] text-gray-600 leading-relaxed">
+                        Pay securely using Debit/Credit Card or Raast. Your
+                        order will automatically move to{' '}
+                        <strong className="text-gray-900">
+                          Payment Verified
+                        </strong>{' '}
+                        immediately after payment — no receipt screenshot
+                        needed.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-gray-700">
+                          <span className="text-gray-500">Bank Name:</span>
+                          <span className="font-bold text-[#7E153A]">
+                            {BANK_TRANSFER_DETAILS.bankName}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(
-                                BANK_TRANSFER_DETAILS.accountNumber
-                              );
-                              toast({
-                                title: 'Copied',
-                                description:
-                                  'Meezan Bank account number copied.',
-                              });
-                            }}
-                            className="p-1 rounded-md hover:bg-red-100 text-[#7E153A] cursor-pointer"
-                            title="Copy account number"
-                          >
-                            <Copy size={12} />
-                          </button>
+                        </div>
+                        <div className="flex justify-between text-gray-700">
+                          <span className="text-gray-500">Account Title:</span>
+                          <span className="font-bold">
+                            {BANK_TRANSFER_DETAILS.accountTitle}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-gray-700">
+                          <span className="text-gray-500">Account No:</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-gray-900">
+                              {BANK_TRANSFER_DETAILS.accountNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(
+                                  BANK_TRANSFER_DETAILS.accountNumber
+                                );
+                                toast({
+                                  title: 'Copied',
+                                  description:
+                                    'Meezan Bank account number copied.',
+                                });
+                              }}
+                              className="p-1 rounded-md hover:bg-red-100 text-[#7E153A] cursor-pointer"
+                              title="Copy account number"
+                            >
+                              <Copy size={12} />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="pt-2 border-t border-red-100/80 space-y-2">
-                      <label className="text-[11px] font-bold text-gray-800 block">
-                        Upload Payment Receipt / Screenshot{' '}
-                        <span className="text-[#7E153A]">*</span>
-                      </label>
-                      {paymentProofUrl ? (
-                        <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-emerald-200">
-                          <img
-                            src={paymentProofUrl}
-                            alt="Payment Receipt"
-                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-bold text-emerald-700">
-                              Receipt Uploaded
-                            </p>
-                            <p className="text-[10px] text-gray-500">
-                              Super Admin will verify before stitching.
-                            </p>
+                      <div className="pt-2 border-t border-red-100/80 space-y-2">
+                        <label className="text-[11px] font-bold text-gray-800 block">
+                          Upload Payment Receipt / Screenshot{' '}
+                          <span className="text-[#7E153A]">*</span>
+                        </label>
+                        {paymentProofUrl ? (
+                          <div className="flex items-center gap-3 bg-white p-2 rounded-xl border border-emerald-200">
+                            <img
+                              src={paymentProofUrl}
+                              alt="Payment Receipt"
+                              className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-bold text-emerald-700">
+                                Receipt Uploaded
+                              </p>
+                              <p className="text-[10px] text-gray-500">
+                                Super Admin will verify before stitching.
+                              </p>
+                            </div>
+                            <label className="text-[11px] font-bold text-[#7E153A] hover:underline cursor-pointer shrink-0">
+                              Change
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                disabled={uploadingProof}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadPaymentProof(f);
+                                  e.currentTarget.value = '';
+                                }}
+                              />
+                            </label>
                           </div>
-                          <label className="text-[11px] font-bold text-[#7E153A] hover:underline cursor-pointer shrink-0">
-                            Change
+                        ) : (
+                          <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-red-200 bg-white hover:border-[#7E153A] text-xs font-bold text-[#7E153A] cursor-pointer transition-colors">
+                            {uploadingProof ? (
+                              <>
+                                <Loader2 size={14} className="animate-spin" />
+                                Uploading Receipt...
+                              </>
+                            ) : (
+                              <>
+                                <Upload size={14} />
+                                Upload Payment Screenshot (JPG / PNG)
+                              </>
+                            )}
                             <input
                               type="file"
                               accept="image/jpeg,image/png,image/webp"
@@ -9065,35 +9230,10 @@ function NewOrderContent() {
                               }}
                             />
                           </label>
-                        </div>
-                      ) : (
-                        <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-red-200 bg-white hover:border-[#7E153A] text-xs font-bold text-[#7E153A] cursor-pointer transition-colors">
-                          {uploadingProof ? (
-                            <>
-                              <Loader2 size={14} className="animate-spin" />
-                              Uploading Receipt...
-                            </>
-                          ) : (
-                            <>
-                              <Upload size={14} />
-                              Upload Payment Screenshot (JPG / PNG)
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="hidden"
-                            disabled={uploadingProof}
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) handleUploadPaymentProof(f);
-                              e.currentTarget.value = '';
-                            }}
-                          />
-                        </label>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
 
@@ -9106,7 +9246,15 @@ function NewOrderContent() {
                 {submittingOrder ? (
                   <>
                     <Loader2 size={18} className="animate-spin mr-2" />
-                    {uploadProgressText || 'Allocating Master Tailor...'}
+                    {uploadProgressText ||
+                      (paymentMethod === 'safepay'
+                        ? 'Connecting to Safepay...'
+                        : 'Allocating Master Tailor...')}
+                  </>
+                ) : paymentMethod === 'safepay' ? (
+                  <>
+                    <CreditCard size={15} className="mr-2" />
+                    Pay PKR {checkoutGrandTotal.toLocaleString()} with Safepay
                   </>
                 ) : (
                   'Place Custom Tailoring Order'

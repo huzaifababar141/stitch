@@ -689,16 +689,20 @@ export async function createOrder(customerId: string, data: any) {
   };
 
   const orderNumber = genOrderNum(isInHouseStock);
-  const paymentMethod = 'bank_transfer';
-  if (!data.paymentProofUrl) {
-    throw AppError.badRequest(
-      'Please upload your bank transfer receipt before placing the order.'
-    );
-  }
-  if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
-    throw AppError.badRequest(
-      'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
-    );
+  const paymentMethod: 'bank_transfer' | 'safepay' =
+    data.paymentMethod === 'safepay' ? 'safepay' : 'bank_transfer';
+
+  if (paymentMethod === 'bank_transfer') {
+    if (!data.paymentProofUrl) {
+      throw AppError.badRequest(
+        'Please upload your bank transfer receipt before placing the order.'
+      );
+    }
+    if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
+      throw AppError.badRequest(
+        'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
+      );
+    }
   }
 
   const orderMetadata: Record<string, unknown> = {
@@ -742,19 +746,20 @@ export async function createOrder(customerId: string, data: any) {
       },
     });
 
-    if (data.paymentProofUrl) {
-      await tx.payment.create({
-        data: {
-          orderId: created.id,
-          customerId,
-          amount: pricing.totalAmount,
-          currency: 'PKR',
-          method: 'bank_transfer',
-          status: 'processing',
-          gatewayResponse: { proofUrl: data.paymentProofUrl },
-        },
-      });
-    }
+    await tx.payment.create({
+      data: {
+        orderId: created.id,
+        customerId,
+        amount: pricing.totalAmount,
+        currency: 'PKR',
+        method: paymentMethod,
+        status: paymentMethod === 'safepay' ? 'pending' : 'processing',
+        gatewayResponse:
+          paymentMethod === 'bank_transfer' && data.paymentProofUrl
+            ? { proofUrl: data.paymentProofUrl }
+            : { provider: 'safepay' },
+      },
+    });
 
     return created;
   });
@@ -783,16 +788,21 @@ export async function createBatchOrders(customerId: string, data: any) {
     throw AppError.badRequest('At least one suit is required.');
   }
 
-  // 1. Validate payment proof once for the entire batch
-  if (!data.paymentProofUrl) {
-    throw AppError.badRequest(
-      'Please upload your bank transfer receipt before placing the order.'
-    );
-  }
-  if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
-    throw AppError.badRequest(
-      'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
-    );
+  // 1. Validate payment method / proof once for the entire batch
+  const paymentMethod: 'bank_transfer' | 'safepay' =
+    data.paymentMethod === 'safepay' ? 'safepay' : 'bank_transfer';
+
+  if (paymentMethod === 'bank_transfer') {
+    if (!data.paymentProofUrl) {
+      throw AppError.badRequest(
+        'Please upload your bank transfer receipt before placing the order.'
+      );
+    }
+    if (!extractOwnedPaymentProofKey(customerId, data.paymentProofUrl)) {
+      throw AppError.badRequest(
+        'Invalid or unauthorized payment receipt URL. Please re-upload your payment screenshot.'
+      );
+    }
   }
 
   // 2. Resolve or create delivery address once for the entire batch
@@ -1392,8 +1402,10 @@ export async function createBatchOrders(customerId: string, data: any) {
         ...(computedFabricTotal > 0
           ? { fabricPrice: computedFabricTotal }
           : {}),
-        paymentMethod: 'bank_transfer',
-        paymentProofUrl: data.paymentProofUrl,
+        paymentMethod,
+        ...(data.paymentProofUrl
+          ? { paymentProofUrl: data.paymentProofUrl }
+          : {}),
         suitCount: prepared.length,
         items: serializedItems,
       };
@@ -1433,12 +1445,18 @@ export async function createBatchOrders(customerId: string, data: any) {
           customerId,
           amount: computedGrandTotal,
           currency: 'PKR',
-          method: 'bank_transfer',
-          status: 'processing',
-          gatewayResponse: {
-            proofUrl: data.paymentProofUrl,
-            suitCount: prepared.length,
-          },
+          method: paymentMethod,
+          status: paymentMethod === 'safepay' ? 'pending' : 'processing',
+          gatewayResponse:
+            paymentMethod === 'bank_transfer' && data.paymentProofUrl
+              ? {
+                  proofUrl: data.paymentProofUrl,
+                  suitCount: prepared.length,
+                }
+              : {
+                  provider: 'safepay',
+                  suitCount: prepared.length,
+                },
         },
       });
 
