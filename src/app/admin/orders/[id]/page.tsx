@@ -55,6 +55,7 @@ import {
   formatStitchingTierDisplay,
   formatStyleSnapshotEntries,
   getOrderSuits,
+  isOrderSplitAcrossUnits,
 } from '@/lib/utils/order-display';
 import {
   useOrder,
@@ -101,11 +102,11 @@ export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const actor = useAdminActor();
   const isSuperAdmin = actor.isSuperAdmin;
-  const canDispatch = isSuperAdmin || Boolean(actor.unit?.hasStockAccess);
 
   const { data: order, isLoading, isError } = useOrder(id);
   const updateStatus = useOverrideStatus(id);
   const [modal, setModal] = useState<ModalKind | null>(null);
+  const [targetSuitIndex, setTargetSuitIndex] = useState<number | null>(null);
   const [confirmingBatch, setConfirmingBatch] = useState(false);
 
   if (isLoading) return <OrderDetailSkeleton />;
@@ -132,6 +133,14 @@ export default function AdminOrderDetailPage() {
 
   const isClosed = CLOSED_STATUSES.has(order.status);
   const discount = Number(order.discountAmount);
+  const isSplitOrder = isOrderSplitAcrossUnits(order);
+  const canDispatch =
+    isSuperAdmin || (Boolean(actor.unit?.hasStockAccess) && !isSplitOrder);
+  const allOrderSuits = getOrderSuits(order);
+  const targetSuit =
+    targetSuitIndex != null && allOrderSuits
+      ? (allOrderSuits.find((s) => s.index === targetSuitIndex) ?? null)
+      : null;
 
   return (
     <div className="space-y-6">
@@ -210,10 +219,17 @@ export default function AdminOrderDetailPage() {
                     ? 'Confirm payment first before assigning a tailoring unit'
                     : undefined
                 }
-                onClick={() => setModal('assign-unit')}
+                onClick={() => {
+                  setTargetSuitIndex(null);
+                  setModal('assign-unit');
+                }}
               >
                 <Building2 className="mr-2 h-4 w-4" />
-                {order.assignedUnit ? 'Reassign Unit' : 'Assign to Unit'}
+                {allOrderSuits
+                  ? 'Assign All to Unit'
+                  : order.assignedUnit
+                    ? 'Reassign Unit'
+                    : 'Assign to Unit'}
               </Button>
             )}
             {!isClosed && order.status !== 'dispatched' && (
@@ -226,10 +242,17 @@ export default function AdminOrderDetailPage() {
                     ? 'Confirm payment first before assigning a tailor'
                     : undefined
                 }
-                onClick={() => setModal('assign')}
+                onClick={() => {
+                  setTargetSuitIndex(null);
+                  setModal('assign');
+                }}
               >
                 <Scissors className="mr-2 h-4 w-4" />
-                {order.assignedTailor ? 'Reassign tailor' : 'Assign tailor'}
+                {allOrderSuits
+                  ? 'Assign All to Tailor'
+                  : order.assignedTailor
+                    ? 'Reassign tailor'
+                    : 'Assign tailor'}
               </Button>
             )}
             {canDispatch &&
@@ -272,6 +295,7 @@ export default function AdminOrderDetailPage() {
               onClick={() =>
                 downloadOrderPdf(order, {
                   role: isSuperAdmin ? 'super_admin' : 'admin',
+                  scopedUnitId: isSuperAdmin ? null : (actor.unit?.id ?? null),
                 })
               }
             >
@@ -462,66 +486,156 @@ export default function AdminOrderDetailPage() {
               );
             }
 
-            return multiSuits.map((suit) => {
-              const sStyle = (suit.styleSnapshot || {}) as Record<
-                string,
-                unknown
-              >;
-              const garmentLabel = formatGarmentDisplay(
-                suit.garmentSubtype,
-                suit.garmentType,
-                suit.gender
-              );
-              const tierLabel = formatStitchingTierDisplay(suit.stitchingTier);
+            const visibleSuits =
+              !isSuperAdmin && actor.unit?.id
+                ? multiSuits.filter(
+                    (s) =>
+                      (s.assignedUnitId ?? order.assignedUnit?.id ?? null) ===
+                      actor.unit?.id
+                  )
+                : multiSuits;
 
-              return (
-                <div
-                  key={`admin-suit-${suit.index}`}
-                  className="space-y-4 rounded-2xl border-2 border-[#7E153A]/15 bg-[#7E153A]/[0.02] p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7E153A]/10 pb-2.5">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#7E153A]">
-                        Suit #{suit.index} of {multiSuits.length}
-                      </span>
-                      <h3 className="text-base font-semibold text-gray-900">
-                        {suit.title}
-                      </h3>
-                      <p className="text-xs text-gray-500">
-                        {garmentLabel}
-                        {tierLabel ? ` · ${tierLabel}` : ''}
-                      </p>
-                    </div>
-                    {isSuperAdmin && (
-                      <span className="text-sm font-semibold text-[#7E153A]">
-                        {formatCurrency(suit.subtotal)}
-                      </span>
-                    )}
+            return (
+              <>
+                {!isSuperAdmin && visibleSuits.length < multiSuits.length && (
+                  <div className="rounded-xl border border-[#7E153A]/20 bg-[#FDF2F4] px-3.5 py-2 text-xs font-medium text-[#7E153A]">
+                    Showing {visibleSuits.length} of {multiSuits.length} suits
+                    assigned to your tailoring unit.
                   </div>
+                )}
+                {visibleSuits.map((suit) => {
+                  const sStyle = (suit.styleSnapshot || {}) as Record<
+                    string,
+                    unknown
+                  >;
+                  const garmentLabel = formatGarmentDisplay(
+                    suit.garmentSubtype,
+                    suit.garmentType,
+                    suit.gender
+                  );
+                  const tierLabel = formatStitchingTierDisplay(
+                    suit.stitchingTier
+                  );
+                  const suitUnitName =
+                    suit.assignedUnitName ||
+                    (suit.assignedUnitId &&
+                    suit.assignedUnitId === order.assignedUnit?.id
+                      ? order.assignedUnit.name
+                      : !suit.assignedUnitId
+                        ? order.assignedUnit?.name
+                        : null) ||
+                    null;
+                  const suitTailorName = suit.assignedTailorName || null;
+                  const canAssignSuitNow =
+                    !isClosed &&
+                    order.status !== 'dispatched' &&
+                    order.status !== 'pending_payment';
 
-                  <SnapshotCard
-                    title={`Suit #${suit.index} — Measurements`}
-                    snapshot={suit.measurementSnapshot}
-                    isMeasurement
-                    garmentHint={
-                      (sStyle?.garmentSubtype as string | undefined) ||
-                      suit.garmentType
-                    }
-                  />
-                  <SnapshotCard
-                    title={`Suit #${suit.index} — Style details`}
-                    snapshot={suit.styleSnapshot}
-                    variant="style"
-                  />
-                  <SnapshotCard
-                    title={`Suit #${suit.index} — Product`}
-                    snapshot={suit.productSnapshot}
-                    variant="product"
-                    hidePrice={!isSuperAdmin}
-                  />
-                </div>
-              );
-            });
+                  return (
+                    <div
+                      key={`admin-suit-${suit.index}`}
+                      className="space-y-4 rounded-2xl border-2 border-[#7E153A]/15 bg-[#7E153A]/[0.02] p-4"
+                    >
+                      <div className="space-y-2.5 border-b border-[#7E153A]/10 pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7E153A]">
+                              Suit #{suit.index} of {multiSuits.length}
+                            </span>
+                            <h3 className="text-base font-semibold text-gray-900">
+                              {suit.title}
+                            </h3>
+                            <p className="text-xs text-gray-500">
+                              {garmentLabel}
+                              {tierLabel ? ` · ${tierLabel}` : ''}
+                            </p>
+                          </div>
+                          {isSuperAdmin && (
+                            <span className="text-sm font-semibold text-[#7E153A]">
+                              {formatCurrency(suit.subtotal)}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Per-Suit Unit & Tailor Assignment Controls */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-gray-200/80 px-3 py-2">
+                          <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <span className="inline-flex items-center gap-1.5 text-gray-700">
+                              <Building2 className="h-3.5 w-3.5 text-[#7E153A]" />
+                              <span className="text-gray-400">Unit:</span>
+                              <strong className="font-semibold text-gray-900">
+                                {suitUnitName || 'Unassigned'}
+                              </strong>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 text-gray-700">
+                              <Scissors className="h-3.5 w-3.5 text-[#7E153A]" />
+                              <span className="text-gray-400">Tailor:</span>
+                              <strong className="font-semibold text-gray-900">
+                                {suitTailorName || 'Unassigned'}
+                              </strong>
+                            </span>
+                          </div>
+                          {canAssignSuitNow && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {isSuperAdmin && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2.5 text-[11px]"
+                                  onClick={() => {
+                                    setTargetSuitIndex(suit.index);
+                                    setModal('assign-unit');
+                                  }}
+                                >
+                                  <Building2 className="mr-1 h-3 w-3" />
+                                  {suitUnitName ? 'Change Unit' : 'Assign Unit'}
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="h-7 px-2.5 text-[11px] bg-[#7E153A] hover:bg-[#630f2d] text-white"
+                                onClick={() => {
+                                  setTargetSuitIndex(suit.index);
+                                  setModal('assign');
+                                }}
+                              >
+                                <Scissors className="mr-1 h-3 w-3" />
+                                {suitTailorName
+                                  ? 'Change Tailor'
+                                  : 'Assign Tailor'}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <SnapshotCard
+                        title={`Suit #${suit.index} — Measurements`}
+                        snapshot={suit.measurementSnapshot}
+                        isMeasurement
+                        garmentHint={
+                          (sStyle?.garmentSubtype as string | undefined) ||
+                          suit.garmentType
+                        }
+                      />
+                      <SnapshotCard
+                        title={`Suit #${suit.index} — Style details`}
+                        snapshot={suit.styleSnapshot}
+                        variant="style"
+                      />
+                      <SnapshotCard
+                        title={`Suit #${suit.index} — Product`}
+                        snapshot={suit.productSnapshot}
+                        variant="product"
+                        hidePrice={!isSuperAdmin}
+                      />
+                    </div>
+                  );
+                })}
+              </>
+            );
           })()}
 
           <Timeline order={order} />
@@ -867,7 +981,7 @@ export default function AdminOrderDetailPage() {
             </Card>
           )}
 
-          {order.coupon && (
+          {isSuperAdmin && order.coupon && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -929,16 +1043,34 @@ export default function AdminOrderDetailPage() {
       {modal === 'assign-unit' && isSuperAdmin && (
         <AssignUnitModal
           orderId={id}
-          currentUnitId={order.assignedUnit?.id ?? ''}
-          onClose={() => setModal(null)}
+          currentUnitId={
+            targetSuit?.assignedUnitId ?? order.assignedUnit?.id ?? ''
+          }
+          suitIndex={targetSuitIndex}
+          suitTitle={targetSuit?.title}
+          onClose={() => {
+            setModal(null);
+            setTargetSuitIndex(null);
+          }}
         />
       )}
       {modal === 'assign' && (
         <AssignTailorModal
           orderId={id}
-          unitId={order.assignedUnit?.id}
-          currentTailorId={order.assignedTailor?.id ?? ''}
-          onClose={() => setModal(null)}
+          unitId={
+            isSuperAdmin
+              ? (targetSuit?.assignedUnitId ?? order.assignedUnit?.id)
+              : actor.unit?.id
+          }
+          currentTailorId={
+            targetSuit?.assignedTailorId ?? order.assignedTailor?.id ?? ''
+          }
+          suitIndex={targetSuitIndex}
+          suitTitle={targetSuit?.title}
+          onClose={() => {
+            setModal(null);
+            setTargetSuitIndex(null);
+          }}
         />
       )}
       {modal === 'priority' && (
@@ -1358,10 +1490,14 @@ function OrderDetailSkeleton() {
 function AssignUnitModal({
   orderId,
   currentUnitId,
+  suitIndex,
+  suitTitle,
   onClose,
 }: {
   orderId: string;
   currentUnitId: string;
+  suitIndex?: number | null;
+  suitTitle?: string;
   onClose: () => void;
 }) {
   const { data: units, isLoading } = useUnits(true);
@@ -1372,17 +1508,25 @@ function AssignUnitModal({
 
   const submit = () => {
     if (!unitId) return;
-    assignUnit.mutate({ unitId }, { onSuccess: onClose });
+    assignUnit.mutate(
+      { unitId, suitIndex: suitIndex ?? undefined },
+      { onSuccess: onClose }
+    );
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Assign Order to Tailoring Unit</DialogTitle>
+          <DialogTitle>
+            {suitIndex
+              ? `Assign Suit #${suitIndex} to Tailoring Unit`
+              : 'Assign Order to Tailoring Unit'}
+          </DialogTitle>
           <DialogDescription>
-            Choose a workshop unit below. The Unit Manager will receive this
-            order in their dashboard and assign it to one of their tailors.
+            {suitIndex
+              ? `Choose a workshop unit for Suit #${suitIndex}${suitTitle ? ` (${suitTitle})` : ''}. Other suits in this order can be assigned to different units.`
+              : 'Choose a workshop unit below. The Unit Manager will receive this order in their dashboard and assign it to one of their tailors.'}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-3">
@@ -1471,11 +1615,15 @@ function AssignTailorModal({
   orderId,
   unitId,
   currentTailorId,
+  suitIndex,
+  suitTitle,
   onClose,
 }: {
   orderId: string;
   unitId?: string;
   currentTailorId: string;
+  suitIndex?: number | null;
+  suitTitle?: string;
   onClose: () => void;
 }) {
   const { data: tailors, isLoading } = useTailors({
@@ -1487,16 +1635,22 @@ function AssignTailorModal({
 
   const submit = () => {
     if (!tailorId) return;
-    assign.mutate(tailorId, { onSuccess: onClose });
+    assign.mutate(suitIndex ? { tailorId, suitIndex } : tailorId, {
+      onSuccess: onClose,
+    });
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign tailor</DialogTitle>
+          <DialogTitle>
+            {suitIndex ? `Assign Tailor — Suit #${suitIndex}` : 'Assign tailor'}
+          </DialogTitle>
           <DialogDescription>
-            Assigning moves the order into stitching and notifies the tailor.
+            {suitIndex
+              ? `Assign a tailor for Suit #${suitIndex}${suitTitle ? ` (${suitTitle})` : ''}. Assigning moves the order into stitching.`
+              : 'Assigning moves the order into stitching and notifies the tailor.'}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

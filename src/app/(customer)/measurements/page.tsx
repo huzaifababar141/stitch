@@ -268,6 +268,7 @@ const MEASUREMENT_HELP: Record<string, string> = {
     'From waistline down outer leg to desired trouser/shalwar hem.',
   trouserWaist:
     'Around waist where trouser/shalwar is comfortably tied (or Asan depth).',
+  rise: 'Vertically from the top of the front waistband straight down to the crotch point (Asan).',
   thigh: 'Around fullest part of upper thigh.',
   knee: 'Around knee circumference (with knee slightly bent).',
   ankle: 'Around trouser bottom opening (Paicha).',
@@ -594,6 +595,7 @@ export default function MeasurementsStudioPage() {
       'ankle',
       'trouserWaist',
       'seat',
+      'rise',
     ].forEach((key) => {
       if (profile[key] !== undefined && profile[key] !== null) {
         const valInInches = Number(profile[key]);
@@ -678,6 +680,9 @@ export default function MeasurementsStudioPage() {
             unit === 'cm' ? (parseFloat(valStr) * 2.54).toFixed(1) : valStr;
         } else if (k === 'waist_bottom') {
           updated.trouserWaist =
+            unit === 'cm' ? (parseFloat(valStr) * 2.54).toFixed(1) : valStr;
+        } else if (k === 'rise') {
+          updated.rise =
             unit === 'cm' ? (parseFloat(valStr) * 2.54).toFixed(1) : valStr;
         } else if (k === 'bottom_opening') {
           updated.ankle =
@@ -769,6 +774,7 @@ export default function MeasurementsStudioPage() {
           delete payload.knee;
           delete payload.calf;
           delete payload.trouserWaist;
+          delete payload.rise;
         }
       } else if (selectedGarmentType === 'men_suit') {
         delete payload.galaDepth;
@@ -1034,6 +1040,7 @@ export default function MeasurementsStudioPage() {
       ? [
           { key: 'trouserLength', label: 'Trouser Length', defaultVal: '38' },
           { key: 'trouserWaist', label: 'Waistband', defaultVal: '30' },
+          { key: 'rise', label: 'Rise / Crotch (Asan)', defaultVal: '13' },
           { key: 'hips', label: 'Hip / Seat', defaultVal: '22' },
           { key: 'thigh', label: 'Thigh', defaultVal: '23' },
           { key: 'knee', label: 'Knee', defaultVal: '16' },
@@ -1043,6 +1050,7 @@ export default function MeasurementsStudioPage() {
         ? [
             { key: 'trouserLength', label: 'Pant Length', defaultVal: '40' },
             { key: 'trouserWaist', label: 'Waistband', defaultVal: '34' },
+            { key: 'rise', label: 'Rise / Crotch', defaultVal: '11.5' },
             { key: 'seat', label: 'Hip / Seat Width', defaultVal: '24' },
             { key: 'thigh', label: 'Thigh Circumference', defaultVal: '24' },
             { key: 'knee', label: 'Knee Circumference', defaultVal: '18' },
@@ -1055,6 +1063,7 @@ export default function MeasurementsStudioPage() {
               label: 'Shalwar Waist / Belt',
               defaultVal: '34',
             },
+            { key: 'rise', label: 'Rise / Crotch (Asan)', defaultVal: '15' },
             { key: 'seat', label: 'Shalwar Ghera (Seat)', defaultVal: '24' },
             { key: 'thigh', label: 'Inseam / Asan Depth', defaultVal: '34' },
             {
@@ -1395,7 +1404,9 @@ export default function MeasurementsStudioPage() {
                           Thigh / Rise
                         </span>
                         <span className="font-extrabold text-gray-900 font-mono text-xs sm:text-sm mt-0.5 block truncate">
-                          {displayVal(profile.thigh || profile.seat)}
+                          {displayVal(
+                            profile.rise || profile.thigh || profile.seat
+                          )}
                         </span>
                       </div>
                       <div className="bg-gray-50 rounded-xl p-2 sm:p-2.5 border border-gray-100/80">

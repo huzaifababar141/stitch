@@ -548,7 +548,8 @@ function NewOrderContent() {
   const hasTrouser =
     garmentType !== 'kameez_only' &&
     garmentType !== 'waistcoat' &&
-    garmentType !== 'frock_maxi';
+    garmentType !== 'frock_maxi' &&
+    !(garmentType === 'pant_coat' && pantCoatPieces === 'only_coat');
 
   const lowerTabShortLabel =
     garmentType === 'pant_coat'
@@ -911,7 +912,11 @@ function NewOrderContent() {
       setStitchingTier(tierParam);
     }
     const suitPiecesParam = searchParams.get('suitPieces');
-    if (suitPiecesParam === '2_piece' || suitPiecesParam === '3_piece') {
+    if (
+      suitPiecesParam === 'only_coat' ||
+      suitPiecesParam === '2_piece' ||
+      suitPiecesParam === '3_piece'
+    ) {
       setPantCoatPieces(suitPiecesParam);
     }
     const waistcoatStyleParam = searchParams.get('waistcoatStyle');
@@ -1669,6 +1674,7 @@ function NewOrderContent() {
           ? [
               { id: 'trouser_length', name: 'Pant Length', defaultVal: '40' },
               { id: 'waist_bottom', name: 'Pant Waist', defaultVal: '34' },
+              { id: 'rise', name: 'Rise / Crotch', defaultVal: '11.5' },
               {
                 id: 'bottom_opening',
                 name: 'Bottom Opening (Hem)',
@@ -1689,6 +1695,11 @@ function NewOrderContent() {
                   id: 'waist_bottom',
                   name: 'Shalwar Waist / Belt',
                   defaultVal: '34',
+                },
+                {
+                  id: 'rise',
+                  name: 'Rise / Crotch (Asan)',
+                  defaultVal: '15',
                 },
                 {
                   id: 'bottom_opening',
@@ -1714,6 +1725,11 @@ function NewOrderContent() {
                   defaultVal: '34',
                 },
                 {
+                  id: 'rise',
+                  name: 'Rise / Crotch (Asan)',
+                  defaultVal: '13.5',
+                },
+                {
                   id: 'bottom_opening',
                   name: 'Paicha (Bottom Opening)',
                   defaultVal: '16',
@@ -1734,6 +1750,11 @@ function NewOrderContent() {
                 defaultVal: '32',
               },
               {
+                id: 'rise',
+                name: 'Rise / Crotch (Asan)',
+                defaultVal: '14.5',
+              },
+              {
                 id: 'bottom_opening',
                 name: 'Paicha (Bottom Opening)',
                 defaultVal: '15',
@@ -1751,6 +1772,11 @@ function NewOrderContent() {
                 defaultVal: '39',
               },
               { id: 'waist_bottom', name: 'Trouser Waist', defaultVal: '30' },
+              {
+                id: 'rise',
+                name: 'Rise / Crotch (Asan)',
+                defaultVal: '13',
+              },
               {
                 id: 'bottom_opening',
                 name: 'Ankle Opening (Paicha)',
@@ -1868,9 +1894,11 @@ function NewOrderContent() {
           ? 'Only Shirt'
           : "Women's Shalwar Kameez"
       : garmentType === 'pant_coat'
-        ? pantCoatPieces === '3_piece'
-          ? 'Pent Coat (3-Piece)'
-          : 'Pent Coat (2-Piece)'
+        ? pantCoatPieces === 'only_coat'
+          ? 'Pent Coat (Only Coat)'
+          : pantCoatPieces === '3_piece'
+            ? 'Pent Coat (3-Piece)'
+            : 'Pent Coat (2-Piece)'
         : garmentType === 'waistcoat'
           ? waistcoatStyle === 'sherwani'
             ? 'Sherwani'
@@ -2224,7 +2252,9 @@ function NewOrderContent() {
           bottomType: hasTrouser ? bottomType : undefined,
           trouserStyle:
             garmentType === 'pant_coat'
-              ? pantCoatTrouserFit
+              ? hasTrouser
+                ? pantCoatTrouserFit
+                : undefined
               : hasTrouser
                 ? trouserStyle
                 : undefined,
@@ -2245,13 +2275,21 @@ function NewOrderContent() {
           pantCoatCuff: garmentType === 'pant_coat' ? pantCoatCuff : undefined,
           pantCoatVent: garmentType === 'pant_coat' ? pantCoatVent : undefined,
           pantCoatTrouserFit:
-            garmentType === 'pant_coat' ? pantCoatTrouserFit : undefined,
+            garmentType === 'pant_coat' && hasTrouser
+              ? pantCoatTrouserFit
+              : undefined,
           pantCoatTrouserWaist:
-            garmentType === 'pant_coat' ? pantCoatTrouserWaist : undefined,
+            garmentType === 'pant_coat' && hasTrouser
+              ? pantCoatTrouserWaist
+              : undefined,
           pantCoatTrouserPocket:
-            garmentType === 'pant_coat' ? pantCoatTrouserPocket : undefined,
+            garmentType === 'pant_coat' && hasTrouser
+              ? pantCoatTrouserPocket
+              : undefined,
           pantCoatTrouserBottom:
-            garmentType === 'pant_coat' ? pantCoatTrouserBottom : undefined,
+            garmentType === 'pant_coat' && hasTrouser
+              ? pantCoatTrouserBottom
+              : undefined,
           fitType,
           specialInstructions,
           referenceImages:
@@ -2323,7 +2361,7 @@ function NewOrderContent() {
             ? "Men's Sherwani"
             : "Men's Waistcoat"
           : garmentType === 'pant_coat'
-            ? `Men's Pent Coat (${pantCoatPieces === '3_piece' ? '3-Piece' : '2-Piece'})`
+            ? `Men's Pent Coat (${pantCoatPieces === 'only_coat' ? 'Only Coat' : pantCoatPieces === '3_piece' ? '3-Piece' : '2-Piece'})`
             : garmentType === 'frock_maxi'
               ? "Women's Frock / Maxi"
               : garmentType === 'kameez_only'
@@ -3616,9 +3654,11 @@ function NewOrderContent() {
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 whitespace-nowrap">
                     <Scissors size={12} className="text-[#7E153A]" />
                     {garmentType === 'pant_coat'
-                      ? pantCoatPieces === '3_piece'
-                        ? 'Pent Coat (3-Piece)'
-                        : 'Pent Coat (2-Piece)'
+                      ? pantCoatPieces === 'only_coat'
+                        ? 'Pent Coat (Only Coat)'
+                        : pantCoatPieces === '3_piece'
+                          ? 'Pent Coat (3-Piece)'
+                          : 'Pent Coat (2-Piece)'
                       : garmentType === 'waistcoat'
                         ? waistcoatStyle === 'sherwani'
                           ? 'Sherwani'
@@ -3722,23 +3762,34 @@ function NewOrderContent() {
                       Select Suit Type
                     </span>
                     <span className="text-[10px] sm:text-[11px] font-semibold text-[#7E153A]">
-                      {pantCoatPieces === '3_piece'
-                        ? 'Coat + Waistcoat + Pant'
-                        : 'Coat + Pant'}
+                      {pantCoatPieces === 'only_coat'
+                        ? 'Coat Only'
+                        : pantCoatPieces === '3_piece'
+                          ? 'Coat + Waistcoat + Pant'
+                          : 'Coat + Pant'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                     {(
                       [
                         {
+                          key: 'only_coat' as const,
+                          title: 'Only Coat',
+                          shortTitle: 'Only Coat',
+                          desc: 'Coat Only',
+                          minPrice: PANT_COAT_PIECE_TIERS.only_coat.basic,
+                        },
+                        {
                           key: '2_piece' as const,
                           title: '2-Piece Suit',
+                          shortTitle: '2-Piece',
                           desc: 'Coat + Pant',
                           minPrice: PANT_COAT_PIECE_TIERS['2_piece'].basic,
                         },
                         {
                           key: '3_piece' as const,
                           title: '3-Piece Suit',
+                          shortTitle: '3-Piece',
                           desc: 'Coat + Waistcoat + Pant',
                           minPrice: PANT_COAT_PIECE_TIERS['3_piece'].basic,
                         },
@@ -3749,8 +3800,13 @@ function NewOrderContent() {
                         <button
                           key={opt.key}
                           type="button"
-                          onClick={() => setPantCoatPieces(opt.key)}
-                          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                          onClick={() => {
+                            setPantCoatPieces(opt.key);
+                            if (opt.key === 'only_coat') {
+                              setPantCoatActiveTab('coat');
+                            }
+                          }}
+                          className={`relative p-2 sm:p-3 rounded-xl border text-center sm:text-left transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 ${
                             active
                               ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
                               : 'border-gray-200 bg-white hover:border-gray-300'
@@ -3758,18 +3814,33 @@ function NewOrderContent() {
                         >
                           <div className="min-w-0">
                             <p
-                              className={`text-xs font-extrabold leading-tight ${
+                              className={`text-[11px] sm:text-xs font-extrabold leading-tight truncate ${
                                 active ? 'text-[#7E153A]' : 'text-gray-900'
                               }`}
                             >
-                              {opt.title}
+                              <span className="sm:hidden">
+                                {opt.shortTitle}
+                              </span>
+                              <span className="hidden sm:inline">
+                                {opt.title}
+                              </span>
                             </p>
-                            <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-tight truncate">
-                              From PKR {opt.minPrice.toLocaleString()}
+                            <p className="text-[9.5px] sm:text-[11px] text-gray-500 mt-0.5 leading-tight truncate">
+                              <span className="sm:hidden">
+                                Rs {opt.minPrice.toLocaleString()}+
+                              </span>
+                              <span className="hidden sm:inline">
+                                From PKR {opt.minPrice.toLocaleString()}
+                              </span>
                             </p>
                           </div>
+                          {active && (
+                            <span className="sm:hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-xs">
+                              <Check size={9} strokeWidth={3} />
+                            </span>
+                          )}
                           <span
-                            className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
+                            className={`hidden sm:flex w-5 h-5 rounded-full items-center justify-center border shrink-0 transition-colors ${
                               active
                                 ? 'border-[#7E153A] bg-[#7E153A] text-white'
                                 : 'border-gray-300 bg-white'
@@ -4021,9 +4092,11 @@ function NewOrderContent() {
                   <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 whitespace-nowrap">
                     <Scissors size={12} className="text-[#7E153A]" />
                     {garmentType === 'pant_coat'
-                      ? pantCoatPieces === '3_piece'
-                        ? 'Pent Coat (3-Piece)'
-                        : 'Pent Coat (2-Piece)'
+                      ? pantCoatPieces === 'only_coat'
+                        ? 'Pent Coat (Only Coat)'
+                        : pantCoatPieces === '3_piece'
+                          ? 'Pent Coat (3-Piece)'
+                          : 'Pent Coat (2-Piece)'
                       : garmentType === 'waistcoat'
                         ? waistcoatStyle === 'sherwani'
                           ? 'Sherwani'
@@ -4716,38 +4789,41 @@ function NewOrderContent() {
                         <span>Men’s Pant Coat Customization</span>
                       </div>
                       <p className="text-[11px] text-gray-400 mt-0.5">
-                        Customize your coat / blazer styling and formal trouser
-                        details.
+                        {hasTrouser
+                          ? 'Customize your coat / blazer styling and formal trouser details.'
+                          : 'Customize your coat / blazer styling details.'}
                       </p>
                     </div>
 
                     {/* Sub-Tab Selector: Coat / Blazer vs Trouser */}
-                    <div className="flex bg-gray-100 p-1 rounded-2xl w-full sm:w-auto self-start border border-gray-200/60 max-w-md">
-                      <button
-                        type="button"
-                        onClick={() => setPantCoatActiveTab('coat')}
-                        className={`flex-1 py-2 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                          pantCoatActiveTab === 'coat'
-                            ? 'bg-white text-[#7E153A] shadow-xs'
-                            : 'text-gray-500 hover:text-gray-900'
-                        }`}
-                      >
-                        <span>Coat / Blazer (5)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPantCoatActiveTab('trouser')}
-                        className={`flex-1 py-2 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                          pantCoatActiveTab === 'trouser'
-                            ? 'bg-white text-[#7E153A] shadow-xs'
-                            : 'text-gray-500 hover:text-gray-900'
-                        }`}
-                      >
-                        <span>Trouser (4)</span>
-                      </button>
-                    </div>
+                    {hasTrouser && (
+                      <div className="flex bg-gray-100 p-1 rounded-2xl w-full sm:w-auto self-start border border-gray-200/60 max-w-md">
+                        <button
+                          type="button"
+                          onClick={() => setPantCoatActiveTab('coat')}
+                          className={`flex-1 py-2 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                            pantCoatActiveTab === 'coat'
+                              ? 'bg-white text-[#7E153A] shadow-xs'
+                              : 'text-gray-500 hover:text-gray-900'
+                          }`}
+                        >
+                          <span>Coat / Blazer (5)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPantCoatActiveTab('trouser')}
+                          className={`flex-1 py-2 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                            pantCoatActiveTab === 'trouser'
+                              ? 'bg-white text-[#7E153A] shadow-xs'
+                              : 'text-gray-500 hover:text-gray-900'
+                          }`}
+                        >
+                          <span>Trouser (4)</span>
+                        </button>
+                      </div>
+                    )}
 
-                    {pantCoatActiveTab === 'coat' ? (
+                    {!hasTrouser || pantCoatActiveTab === 'coat' ? (
                       <div className="space-y-6 animate-in fade-in-50 duration-200">
                         {/* 1. Coat / Blazer Style */}
                         <div className="space-y-2 pt-1">
@@ -5080,15 +5156,17 @@ function NewOrderContent() {
                           </div>
                         </div>
 
-                        <div className="pt-2 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => setPantCoatActiveTab('trouser')}
-                            className="px-5 py-2.5 bg-[#7E153A] text-white text-xs font-bold rounded-xl hover:bg-[#68112f] transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                          >
-                            Customize Trouser Details →
-                          </button>
-                        </div>
+                        {hasTrouser && (
+                          <div className="pt-2 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setPantCoatActiveTab('trouser')}
+                              className="px-5 py-2.5 bg-[#7E153A] text-white text-xs font-bold rounded-xl hover:bg-[#68112f] transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            >
+                              Customize Trouser Details →
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-6 animate-in fade-in-50 duration-200">
@@ -5294,7 +5372,7 @@ function NewOrderContent() {
                         </div>
 
                         {womenSleeveType === 'with_sleeves' ? (
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
+                          <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-xl">
                             {WOMEN_SLEEVES.map((item) => {
                               const isSelected =
                                 womenSleeveLength === item.name;
@@ -5305,27 +5383,27 @@ function NewOrderContent() {
                                     setWomenSleeveLength(item.name as any);
                                     setSleeveStyle(item.name);
                                   }}
-                                  className={`group rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col ${
+                                  className={`group rounded-xl sm:rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col ${
                                     isSelected
                                       ? 'border-[#7E153A] bg-red-50/20 ring-2 ring-[#7E153A]/20 shadow-sm'
                                       : 'border-gray-200 hover:border-gray-300 bg-white hover:shadow-xs'
                                   } p-0`}
                                 >
-                                  <div className="w-full aspect-[2.2/1] sm:aspect-[2.1/1] bg-[#d2bfad] overflow-hidden relative flex items-center justify-center">
+                                  <div className="w-full aspect-[4/3] sm:aspect-[16/10] bg-[#d2bfad] overflow-hidden relative flex items-center justify-center">
                                     <img
                                       src={item.image}
                                       alt={item.name}
                                       className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                                     />
                                     {isSelected && (
-                                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
-                                        <Check size={11} strokeWidth={3.5} />
+                                      <div className="absolute top-1.5 right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#7E153A] text-white flex items-center justify-center shadow-md">
+                                        <Check size={10} strokeWidth={3.5} />
                                       </div>
                                     )}
                                   </div>
-                                  <div className="py-2.5 px-3 text-left bg-white">
+                                  <div className="py-2 px-2 sm:py-2.5 sm:px-3 text-center sm:text-left bg-white">
                                     <p
-                                      className={`text-xs sm:text-sm font-bold leading-tight ${
+                                      className={`text-[11px] sm:text-xs font-bold leading-tight ${
                                         isSelected
                                           ? 'text-[#7E153A]'
                                           : 'text-gray-900'
@@ -5333,7 +5411,7 @@ function NewOrderContent() {
                                     >
                                       {item.name}
                                     </p>
-                                    <span className="text-[11px] text-gray-500 font-medium block mt-0.5">
+                                    <span className="text-[9.5px] sm:text-[11px] text-gray-500 font-medium block mt-0.5 leading-tight">
                                       {item.name === 'Half sleeve'
                                         ? 'Elbow Length'
                                         : item.name === 'Three Quarter'
@@ -6525,27 +6603,29 @@ function NewOrderContent() {
                       </div>
 
                       {/* Trouser Design */}
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-12 h-8 rounded-lg bg-[#7a716c] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                          <img
-                            src={
-                              PANT_COAT_TROUSER_DESIGNS.find(
-                                (t) => t.name === pantCoatTrouserFit
-                              )?.image || PANT_COAT_TROUSER_DESIGNS[0].image
-                            }
-                            alt="Trouser Design"
-                            className="w-full h-full object-cover object-center"
-                          />
+                      {hasTrouser && (
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-12 h-8 rounded-lg bg-[#7a716c] border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                            <img
+                              src={
+                                PANT_COAT_TROUSER_DESIGNS.find(
+                                  (t) => t.name === pantCoatTrouserFit
+                                )?.image || PANT_COAT_TROUSER_DESIGNS[0].image
+                              }
+                              alt="Trouser Design"
+                              className="w-full h-full object-cover object-center"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-gray-400 block leading-tight">
+                              Trouser Fit
+                            </span>
+                            <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
+                              {pantCoatTrouserFit}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[10px] text-gray-400 block leading-tight">
-                            Trouser Fit
-                          </span>
-                          <span className="text-xs font-bold text-gray-800 leading-tight block truncate">
-                            {pantCoatTrouserFit}
-                          </span>
-                        </div>
-                      </div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -7899,6 +7979,7 @@ function NewOrderContent() {
                         const lowerFields = new Set([
                           'trouser_length',
                           'waist_bottom',
+                          'rise',
                           'hip_bottom',
                           'thigh',
                           'knee',
@@ -8686,7 +8767,7 @@ function NewOrderContent() {
                             pantCoatPocket,
                             pantCoatCuff,
                             pantCoatVent,
-                            pantCoatTrouserFit,
+                            hasTrouser ? pantCoatTrouserFit : null,
                             fitType,
                           ]
                             .filter(Boolean)

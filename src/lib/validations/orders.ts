@@ -33,7 +33,7 @@ export const createOrderSchema = z.object({
       damanStyle: z.string().optional(),
       trouserStyle: z.string().optional(),
       pocketStyle: z.string().optional(),
-      pantCoatPieces: z.enum(['2_piece', '3_piece']).optional(),
+      pantCoatPieces: z.enum(['only_coat', '2_piece', '3_piece']).optional(),
       waistcoatStyle: z.enum(['waistcoat', 'sherwani']).optional(),
       sherwaniStyle: z.string().optional(),
       frontOpening: z.string().optional(),

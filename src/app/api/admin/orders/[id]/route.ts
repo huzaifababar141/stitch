@@ -2,7 +2,10 @@ import { NextRequest } from 'next/server';
 import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import { getOrder } from '@/lib/services/admin.service';
+import {
+  getOrder,
+  sanitizeOrderForUnitAdmin,
+} from '@/lib/services/admin.service';
 
 export async function GET(
   _request: NextRequest,
@@ -18,7 +21,9 @@ export async function GET(
       id,
       actor.isSuperAdmin ? null : actor.unit!.id
     );
-    return apiSuccess(order);
+    return apiSuccess(
+      actor.isSuperAdmin ? order : sanitizeOrderForUnitAdmin(order)
+    );
   } catch (error) {
     return handleApiError(error);
   }

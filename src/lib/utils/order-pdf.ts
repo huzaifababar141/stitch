@@ -24,6 +24,7 @@ function esc(value: unknown): string {
 
 export interface OrderPdfOptions {
   role: 'admin' | 'super_admin' | 'tailor';
+  scopedUnitId?: string | null;
 }
 
 /**
@@ -166,6 +167,8 @@ export function downloadOrderPdf(
       total: number;
       title: string;
       brand?: string | null;
+      assignedUnitName?: string | null;
+      assignedTailorName?: string | null;
     }
   ) => {
     const gHint =
@@ -210,7 +213,7 @@ export function downloadOrderPdf(
             <span class="suit-title">${esc(suitHeader.title)}</span>
           </div>
           <div class="suit-meta">
-            ${suitHeader.brand ? `${esc(suitHeader.brand)} · ` : ''}${esc(formatGarmentDisplay(suitStyle.garmentSubtype, suitGarmentType, suitStyle.gender))}${formatStitchingTierDisplay(suitStyle.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(suitStyle.stitchingTier))}` : ''}
+            ${suitHeader.brand ? `${esc(suitHeader.brand)} · ` : ''}${esc(formatGarmentDisplay(suitStyle.garmentSubtype, suitGarmentType, suitStyle.gender))}${formatStitchingTierDisplay(suitStyle.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(suitStyle.stitchingTier))}` : ''}${suitHeader.assignedUnitName ? ` · Unit: ${esc(suitHeader.assignedUnitName)}` : ''}${suitHeader.assignedTailorName ? ` · Tailor: ${esc(suitHeader.assignedTailorName)}` : ''}
           </div>
         </div>`
       : '';
@@ -294,34 +297,46 @@ export function downloadOrderPdf(
     `;
   };
 
-  const allSuitsBodyHtml = multiSuits
-    ? multiSuits
-        .map((s) =>
-          renderSuitSectionsHtml(
-            (s.styleSnapshot || {}) as Record<string, unknown>,
-            (s.productSnapshot || {}) as Record<string, unknown>,
-            (s.measurementSnapshot || {}) as Record<string, unknown>,
-            s.garmentType,
-            (typeof s.styleSnapshot?.specialInstructions === 'string' &&
-              s.styleSnapshot.specialInstructions) ||
-              s.internalNotes ||
-              '',
-            {
-              index: s.index,
-              total: multiSuits.length,
-              title: s.title,
-              brand: s.brand,
-            }
-          )
+  const visibleSuits =
+    multiSuits && options?.scopedUnitId
+      ? multiSuits.filter(
+          (s) =>
+            (s.assignedUnitId ?? order.assignedUnit?.id ?? null) ===
+            options.scopedUnitId
         )
-        .join('')
-    : renderSuitSectionsHtml(
-        style,
-        product,
-        measurement,
-        order.garmentType,
-        specialInstr
-      );
+      : multiSuits;
+
+  const allSuitsBodyHtml =
+    visibleSuits && visibleSuits.length > 0
+      ? visibleSuits
+          .map((s) =>
+            renderSuitSectionsHtml(
+              (s.styleSnapshot || {}) as Record<string, unknown>,
+              (s.productSnapshot || {}) as Record<string, unknown>,
+              (s.measurementSnapshot || {}) as Record<string, unknown>,
+              s.garmentType,
+              (typeof s.styleSnapshot?.specialInstructions === 'string' &&
+                s.styleSnapshot.specialInstructions) ||
+                s.internalNotes ||
+                '',
+              {
+                index: s.index,
+                total: multiSuits?.length ?? visibleSuits.length,
+                title: s.title,
+                brand: s.brand,
+                assignedUnitName: s.assignedUnitName,
+                assignedTailorName: s.assignedTailorName,
+              }
+            )
+          )
+          .join('')
+      : renderSuitSectionsHtml(
+          style,
+          product,
+          measurement,
+          order.garmentType,
+          specialInstr
+        );
 
   const fabricFee = getOrderFabricFee(order);
   const billingHtml = includeBilling
@@ -440,11 +455,11 @@ export function downloadOrderPdf(
   <div class="summary-grid">
     <div class="box">
       <div class="box-label">Garment & Fabric</div>
-      <div class="box-val">${multiSuits ? `Multi-Suit Order (${multiSuits.length} Suits)` : esc(product.name || formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}</div>
+      <div class="box-val">${visibleSuits && visibleSuits.length > 0 ? (visibleSuits.length === 1 ? esc(visibleSuits[0].title) : `Multi-Suit Order (${visibleSuits.length} Suits)`) : esc(product.name || formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}</div>
       <div class="box-sub">
         ${
-          multiSuits
-            ? multiSuits.map((s) => esc(s.title)).join(' · ')
+          visibleSuits && visibleSuits.length > 0
+            ? visibleSuits.map((s) => esc(s.title)).join(' · ')
             : `${product.brand ? `${esc(product.brand)} · ` : ''}${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}${formatStitchingTierDisplay(style.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier))}` : ''}`
         }
       </div>
