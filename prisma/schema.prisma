@@ -68,6 +68,7 @@ enum PaymentMethod {
   jazzcash
   easypaisa
   bank_transfer
+  safepay
   cod
 }
 

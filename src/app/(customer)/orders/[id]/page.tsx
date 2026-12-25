@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import {
   Loader2,
   AlertCircle,
   XCircle,
+  CreditCard,
   Star,
   X,
 } from 'lucide-react';
@@ -79,6 +80,7 @@ const STATUS_STEPS = [
 export default function OrderTrackingPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
 
@@ -87,6 +89,7 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [payingSafepay, setPayingSafepay] = useState(false);
   const [snapshotUnit, setSnapshotUnit] = useState<'inches' | 'cm'>('inches');
 
   // Feedback Modal State
@@ -123,6 +126,85 @@ export default function OrderTrackingPage() {
 
     fetchOrderDetail();
   }, [orderId, toast]);
+
+  // Handle Safepay return redirect (?safepay=success&tracker=...&sig=... or ?safepay=cancelled)
+  useEffect(() => {
+    const spStatus = searchParams.get('safepay');
+    if (!spStatus || !orderId) return;
+
+    if (spStatus === 'cancelled') {
+      toast({
+        title: 'Safepay Checkout Cancelled',
+        description:
+          'Your order is saved. Click "Pay Now with Safepay" anytime to complete payment.',
+      });
+      router.replace(`/orders/${orderId}`);
+      return;
+    }
+
+    if (spStatus === 'success') {
+      const tracker = searchParams.get('tracker') || '';
+      const sig = searchParams.get('sig') || '';
+      const reference = searchParams.get('reference') || undefined;
+
+      if (tracker && sig) {
+        fetch('/api/payments/safepay/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, tracker, sig, reference }),
+        })
+          .then(async (res) => {
+            if (res.ok) {
+              setOrder((prev: any) =>
+                prev ? { ...prev, status: 'payment_confirmed' } : prev
+              );
+              toast({
+                title: 'Payment Verified via Safepay!',
+                description:
+                  'Your payment has been confirmed and your order is ready for tailoring.',
+              });
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            router.replace(`/orders/${orderId}`);
+          });
+      } else {
+        router.replace(`/orders/${orderId}`);
+      }
+    }
+  }, [orderId, searchParams, router, toast]);
+
+  const handlePayWithSafepay = async () => {
+    if (!orderId || payingSafepay) return;
+    setPayingSafepay(true);
+    try {
+      const res = await fetch('/api/payments/safepay/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      const checkoutUrl = json?.data?.checkoutUrl;
+      if (res.ok && checkoutUrl) {
+        window.location.href = checkoutUrl;
+        return;
+      }
+      toast({
+        title: 'Could Not Start Safepay Checkout',
+        description: json?.error?.message || 'Please try again shortly.',
+        variant: 'destructive',
+      });
+    } catch {
+      toast({
+        title: 'Network Error',
+        description: 'Could not reach Safepay checkout. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setPayingSafepay(false);
+    }
+  };
 
   const activeStatus = realtimeStatus || order?.status || 'pending_payment';
 
@@ -309,6 +391,23 @@ export default function OrderTrackingPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+          {activeStatus === 'pending_payment' &&
+            (order.metadata?.paymentMethod === 'safepay' ||
+              order.payments?.some((p: any) => p.method === 'safepay')) && (
+              <Button
+                onClick={handlePayWithSafepay}
+                disabled={payingSafepay}
+                className="w-full sm:w-auto h-9 sm:h-10 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+              >
+                {payingSafepay ? (
+                  <Loader2 size={14} className="animate-spin mr-1.5" />
+                ) : (
+                  <CreditCard size={14} className="mr-1.5" />
+                )}
+                Pay Now with Safepay
+              </Button>
+            )}
+
           {activeStatus === 'pending_payment' && (
             <Button
               onClick={handleCancelOrder}
