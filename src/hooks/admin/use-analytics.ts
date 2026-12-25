@@ -17,10 +17,11 @@ export function useDashboardStats() {
   });
 }
 
-export function useRevenueByDay() {
+export function useRevenueByDay(enabled = true) {
   return useQuery({
     queryKey: adminKeys.revenue,
     queryFn: () => api.get<RevenuePoint[]>('/api/admin/analytics/revenue'),
+    enabled,
   });
 }
 

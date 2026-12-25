@@ -30,7 +30,10 @@ import {
   formatDate,
   fullName,
 } from '@/lib/admin/format';
-import { getOrderSuitCount } from '@/lib/utils/order-display';
+import {
+  getOrderAssignedUnitIds,
+  getOrderSuitCount,
+} from '@/lib/utils/order-display';
 
 const LIMIT = 10;
 
@@ -249,7 +252,20 @@ function AdminOrdersContent() {
                       </TableCell>
                       {actor.isSuperAdmin ? (
                         <TableCell>
-                          {o.assignedUnit ? (
+                          {getOrderAssignedUnitIds(o as any).length > 1 ? (
+                            <div className="flex flex-col gap-0.5">
+                              <Badge
+                                variant="info"
+                                className="w-fit text-[10px]"
+                              >
+                                <Building2 className="mr-1 h-3 w-3" />
+                                {getOrderAssignedUnitIds(o as any).length} Units
+                              </Badge>
+                              <span className="text-[11px] text-gray-400">
+                                Split per suit
+                              </span>
+                            </div>
+                          ) : o.assignedUnit ? (
                             <div className="flex flex-col">
                               <span className="font-semibold text-gray-900 text-xs flex items-center gap-1">
                                 <Building2 className="h-3 w-3 text-[#7E153A]" />

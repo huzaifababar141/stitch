@@ -318,6 +318,7 @@ model MeasurementProfile {
   ankle               Decimal?  @db.Decimal(5, 2)
   trouserWaist        Decimal?  @map("trouser_waist") @db.Decimal(5, 2)
   seat                Decimal?  @db.Decimal(5, 2)
+  rise                Decimal?  @db.Decimal(5, 2)
   // Style
   kameezLength        Decimal?  @map("kameez_length") @db.Decimal(5, 2)
   galaDepth           Decimal?  @map("gala_depth") @db.Decimal(4, 2)

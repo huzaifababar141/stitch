@@ -32,6 +32,7 @@ export const createMeasurementSchema = z.object({
   ankle: measurementField,
   trouserWaist: measurementField,
   seat: measurementField,
+  rise: measurementField,
 
   // Style
   kameezLength: measurementField,

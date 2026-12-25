@@ -229,13 +229,19 @@ export function formatStyleSnapshotEntries(
   }
 
   const pantCoatPieces = cleanStr(style.pantCoatPieces);
-  if (pantCoatPieces === '2_piece' || pantCoatPieces === '3_piece') {
+  if (
+    pantCoatPieces === 'only_coat' ||
+    pantCoatPieces === '2_piece' ||
+    pantCoatPieces === '3_piece'
+  ) {
     entries.push({
       label: 'Suit Type',
       value:
-        pantCoatPieces === '3_piece'
-          ? '3-Piece (Coat + Waistcoat + Pant)'
-          : '2-Piece (Coat + Pant)',
+        pantCoatPieces === 'only_coat'
+          ? 'Only Coat (Coat Only)'
+          : pantCoatPieces === '3_piece'
+            ? '3-Piece (Coat + Waistcoat + Pant)'
+            : '2-Piece (Coat + Pant)',
     });
   }
 
@@ -498,6 +504,10 @@ export interface OrderSuitItem {
   addonFee: number;
   subtotal: number;
   internalNotes: string | null;
+  assignedUnitId?: string | null;
+  assignedUnitName?: string | null;
+  assignedTailorId?: string | null;
+  assignedTailorName?: string | null;
 }
 
 /**
@@ -515,6 +525,45 @@ export function getOrderSuits(order: {
     return null;
   }
   return meta.items as OrderSuitItem[];
+}
+
+export function getOrderAssignedUnitIds(order: {
+  assignedUnitId?: string | null;
+  metadata?: unknown;
+}): string[] {
+  const ids = new Set<string>();
+  const suits = getOrderSuits(order);
+  if (suits) {
+    for (const s of suits) {
+      if (typeof s.assignedUnitId === 'string' && s.assignedUnitId) {
+        ids.add(s.assignedUnitId);
+      }
+    }
+  }
+  const meta =
+    order?.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  if (meta && Array.isArray(meta.assignedUnitIds)) {
+    for (const id of meta.assignedUnitIds) {
+      if (typeof id === 'string' && id) ids.add(id);
+    }
+  }
+  if (
+    ids.size === 0 &&
+    typeof order?.assignedUnitId === 'string' &&
+    order.assignedUnitId
+  ) {
+    ids.add(order.assignedUnitId);
+  }
+  return Array.from(ids);
+}
+
+export function isOrderSplitAcrossUnits(order: {
+  assignedUnitId?: string | null;
+  metadata?: unknown;
+}): boolean {
+  return getOrderAssignedUnitIds(order).length > 1;
 }
 
 export function getOrderSuitCount(order: { metadata?: unknown }): number {

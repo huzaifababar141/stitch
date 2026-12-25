@@ -74,6 +74,11 @@ export const WOMEN_SHALWARS: DesignOption[] = [
     extraPrice: 0,
   },
   {
+    name: 'Straight Shalwar',
+    image: '/images/tailor/w_shalwar_straight_v2.png',
+    extraPrice: 0,
+  },
+  {
     name: 'Patiala Shalwar',
     image: '/images/tailor/w_shalwar_patiala_v2.png',
     extraPrice: 300,
@@ -82,11 +87,6 @@ export const WOMEN_SHALWARS: DesignOption[] = [
     name: 'Dhoti Shalwar',
     image: '/images/tailor/w_shalwar_dhoti_v3.png',
     extraPrice: 300,
-  },
-  {
-    name: 'Straight Shalwar',
-    image: '/images/tailor/w_shalwar_straight_v2.png',
-    extraPrice: 0,
   },
 ];
 
@@ -149,11 +149,6 @@ export const MEN_DAMANS: DesignOption[] = [
 
 export const WOMEN_SHIRT_FRONT_OPENINGS: DesignOption[] = [
   {
-    name: 'Full Front Button',
-    image: '/images/tailor/w_shirt_front_full_button.jpg',
-    extraPrice: 500,
-  },
-  {
     name: 'Half Front Button',
     image: '/images/tailor/w_shirt_front_half_button.jpg',
     extraPrice: 300,
@@ -167,6 +162,11 @@ export const WOMEN_SHIRT_FRONT_OPENINGS: DesignOption[] = [
     name: 'Decorative Button',
     image: '/images/tailor/w_shirt_front_decorative.jpg',
     extraPrice: 300,
+  },
+  {
+    name: 'Full Front Button',
+    image: '/images/tailor/w_shirt_front_full_button.jpg',
+    extraPrice: 500,
   },
 ];
 
@@ -350,9 +350,9 @@ export const FROCK_DAMANS: DesignOption[] = [
     extraPrice: 200,
   },
   {
-    name: 'Scalloped',
-    image: '/images/tailor/frock_daman_scalloped_v2.png',
-    extraPrice: 500,
+    name: 'Round',
+    image: '/images/tailor/frock_daman_round_v2.png',
+    extraPrice: 200,
   },
   {
     name: 'High-Low',
@@ -360,9 +360,9 @@ export const FROCK_DAMANS: DesignOption[] = [
     extraPrice: 400,
   },
   {
-    name: 'Round',
-    image: '/images/tailor/frock_daman_round_v2.png',
-    extraPrice: 200,
+    name: 'Scalloped',
+    image: '/images/tailor/frock_daman_scalloped_v2.png',
+    extraPrice: 500,
   },
 ];
 
@@ -534,6 +534,11 @@ export const PANT_COAT_LAPELS: DesignOption[] = [
     extraPrice: 0,
   },
   {
+    name: 'Band Collar',
+    image: '/images/tailor/m_suit_lapel_band_v2.png',
+    extraPrice: 0,
+  },
+  {
     name: 'Peak Lapel',
     image: '/images/tailor/m_suit_lapel_peak_v2.png',
     extraPrice: 400,
@@ -542,11 +547,6 @@ export const PANT_COAT_LAPELS: DesignOption[] = [
     name: 'Shawl Lapel',
     image: '/images/tailor/m_suit_lapel_shawl_v2.png',
     extraPrice: 400,
-  },
-  {
-    name: 'Band Collar',
-    image: '/images/tailor/m_suit_lapel_band_v2.png',
-    extraPrice: 0,
   },
 ];
 

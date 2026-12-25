@@ -769,6 +769,24 @@ function buildZoneTapePath(
       return { points, normals, isClosedLoop: false };
     }
 
+    case 'rise': {
+      // Straight vertical tape down center-front from waistband (y=1.00) to crotch point (y=0.775)
+      const points: THREE.Vector3[] = [];
+      const normals: THREE.Vector3[] = [];
+      const samples = 36;
+      const yStart = 1.0;
+      const yEnd = 0.775;
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const y = yStart + u * (yEnd - yStart);
+        const surf = evaluateTorsoPoint(y, 0, isMale, false);
+        const n = new THREE.Vector3(0, -0.15 * u, 1).normalize();
+        points.push(new THREE.Vector3(0, y, surf.z).addScaledVector(n, 0.008));
+        normals.push(n);
+      }
+      return { points, normals, isClosedLoop: false };
+    }
+
     case 'trouser': {
       // Side outseam from Waistband (y=0.98) -> Outer Hip -> Outer Right Leg -> Ankle (y=0.15)
       const points: THREE.Vector3[] = [];

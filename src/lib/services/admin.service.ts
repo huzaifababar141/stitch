@@ -19,7 +19,113 @@ import {
   validateWorkflowStatusTransition,
   WORKFLOW_ORDER_STATUSES,
 } from '@/lib/constants/order-statuses';
+import {
+  getOrderAssignedUnitIds,
+  getOrderSuits,
+  isOrderSplitAcrossUnits,
+  type OrderSuitItem,
+} from '@/lib/utils/order-display';
 import { OrderStatus, Prisma } from '@prisma/client';
+
+function buildUnitScopeWhere(unitId: string): Prisma.OrderWhereInput {
+  return {
+    OR: [
+      { assignedUnitId: unitId },
+      {
+        metadata: {
+          path: ['assignedUnitIds'],
+          array_contains: [unitId],
+        },
+      },
+    ],
+  };
+}
+
+function isUnitAssignedToOrder(
+  order: { assignedUnitId?: string | null; metadata?: unknown },
+  unitId: string
+): boolean {
+  if (order.assignedUnitId === unitId) return true;
+  return getOrderAssignedUnitIds(order).includes(unitId);
+}
+
+function getAllOrderTailorIds(order: {
+  assignedTailorId?: string | null;
+  metadata?: unknown;
+}): string[] {
+  const ids = new Set<string>();
+  const suits = getOrderSuits(order);
+  if (suits) {
+    for (const s of suits) {
+      if (typeof s.assignedTailorId === 'string' && s.assignedTailorId) {
+        ids.add(s.assignedTailorId);
+      }
+    }
+  }
+  if (order.assignedTailorId) ids.add(order.assignedTailorId);
+  return Array.from(ids);
+}
+
+/**
+ * Strips all customer financial, billing, payment proof, and coupon fields
+ * before returning an order payload to a Unit Admin (workshop manager).
+ */
+export function sanitizeOrderForUnitAdmin<T extends Record<string, any>>(
+  order: T
+): T {
+  if (!order || typeof order !== 'object') return order;
+
+  const cleanProductSnap =
+    order.productSnapshot && typeof order.productSnapshot === 'object'
+      ? { ...(order.productSnapshot as Record<string, unknown>) }
+      : order.productSnapshot;
+  if (cleanProductSnap && typeof cleanProductSnap === 'object') {
+    delete (cleanProductSnap as Record<string, unknown>).priceOriginal;
+    delete (cleanProductSnap as Record<string, unknown>).price;
+  }
+
+  let cleanMeta = order.metadata;
+  if (order.metadata && typeof order.metadata === 'object') {
+    const metaCopy = { ...(order.metadata as Record<string, unknown>) };
+    delete metaCopy.fabricPrice;
+    delete metaCopy.paymentProofUrl;
+    delete metaCopy.batchTotal;
+    if (Array.isArray(metaCopy.items)) {
+      metaCopy.items = metaCopy.items.map((item: any) => {
+        if (!item || typeof item !== 'object') return item;
+        const itemCopy = { ...item };
+        delete itemCopy.fabricFee;
+        delete itemCopy.stitchingFee;
+        delete itemCopy.addonFee;
+        delete itemCopy.subtotal;
+        if (
+          itemCopy.productSnapshot &&
+          typeof itemCopy.productSnapshot === 'object'
+        ) {
+          const ps = { ...itemCopy.productSnapshot };
+          delete ps.priceOriginal;
+          delete ps.price;
+          itemCopy.productSnapshot = ps;
+        }
+        return itemCopy;
+      });
+    }
+    cleanMeta = metaCopy;
+  }
+
+  return {
+    ...order,
+    totalAmount: '0',
+    stitchingFee: '0',
+    deliveryFee: '0',
+    addonFee: '0',
+    discountAmount: '0',
+    payments: [],
+    coupon: null,
+    productSnapshot: cleanProductSnap,
+    metadata: cleanMeta,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Orders
@@ -44,10 +150,12 @@ export async function listOrders(
   const skip = (pagination.page - 1) * pagination.limit;
   const where: Prisma.OrderWhereInput = { deletedAt: null };
 
+  const andConditions: Prisma.OrderWhereInput[] = [];
+
   if (filters.unitId === 'unassigned') {
     where.assignedUnitId = null;
   } else if (filters.unitId) {
-    where.assignedUnitId = filters.unitId;
+    andConditions.push(buildUnitScopeWhere(filters.unitId));
   }
 
   if (filters.status) {
@@ -64,19 +172,25 @@ export async function listOrders(
   }
 
   if (filters.search) {
-    where.OR = [
-      { orderNumber: { contains: filters.search, mode: 'insensitive' } },
-      {
-        customer: {
-          firstName: { contains: filters.search, mode: 'insensitive' },
+    andConditions.push({
+      OR: [
+        { orderNumber: { contains: filters.search, mode: 'insensitive' } },
+        {
+          customer: {
+            firstName: { contains: filters.search, mode: 'insensitive' },
+          },
         },
-      },
-      {
-        customer: {
-          lastName: { contains: filters.search, mode: 'insensitive' },
+        {
+          customer: {
+            lastName: { contains: filters.search, mode: 'insensitive' },
+          },
         },
-      },
-    ];
+      ],
+    });
+  }
+
+  if (andConditions.length > 0) {
+    where.AND = andConditions;
   }
 
   const [total, orders] = await Promise.all([
@@ -183,7 +297,7 @@ export async function getOrder(orderId: string, scopedUnitId?: string | null) {
   });
 
   if (!order) throw AppError.notFound('Order not found');
-  if (scopedUnitId && order.assignedUnitId !== scopedUnitId) {
+  if (scopedUnitId && !isUnitAssignedToOrder(order, scopedUnitId)) {
     throw AppError.forbidden(
       'This order is not assigned to your tailoring unit.'
     );
@@ -226,7 +340,8 @@ export async function assignOrderToUnit(
   orderId: string,
   unitId: string,
   superAdminId: string,
-  reason?: string
+  reason?: string,
+  suitIndex?: number
 ) {
   const order = await getOrder(orderId);
 
@@ -251,6 +366,133 @@ export async function assignOrderToUnit(
     throw AppError.badRequest(
       'Selected tailoring unit does not exist or is inactive.'
     );
+  }
+
+  const multiSuits = getOrderSuits(order);
+  const existingMeta =
+    order.metadata && typeof order.metadata === 'object'
+      ? { ...(order.metadata as Record<string, unknown>) }
+      : {};
+
+  if (multiSuits) {
+    const hasSpecificSuit =
+      typeof suitIndex === 'number' && Number.isInteger(suitIndex);
+    if (hasSpecificSuit && !multiSuits.some((s) => s.index === suitIndex)) {
+      throw AppError.badRequest(
+        `Suit #${suitIndex} was not found in this order.`
+      );
+    }
+
+    const clearedTailorIds = new Set<string>();
+    let targetSuitTitle = '';
+
+    const updatedItems: OrderSuitItem[] = multiSuits.map((s) => {
+      if (hasSpecificSuit && s.index !== suitIndex) return s;
+      if (hasSpecificSuit) targetSuitTitle = s.title;
+      const prevUnit = s.assignedUnitId ?? order.assignedUnitId;
+      const unitChanged = Boolean(prevUnit && prevUnit !== unit.id);
+      if (unitChanged && s.assignedTailorId) {
+        clearedTailorIds.add(s.assignedTailorId);
+      }
+      return {
+        ...s,
+        assignedUnitId: unit.id,
+        assignedUnitName: unit.name,
+        ...(unitChanged
+          ? { assignedTailorId: null, assignedTailorName: null }
+          : {}),
+      };
+    });
+
+    const stillAssignedTailors = new Set(
+      updatedItems
+        .map((s) => s.assignedTailorId)
+        .filter((id): id is string => Boolean(id))
+    );
+    const tailorsToDecrement = Array.from(clearedTailorIds).filter(
+      (id) => !stillAssignedTailors.has(id)
+    );
+
+    const assignedUnitIds = Array.from(
+      new Set(
+        updatedItems
+          .map((s) => s.assignedUnitId)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+
+    const primaryUnitId =
+      updatedItems.find((s) => s.assignedUnitId)?.assignedUnitId ?? unit.id;
+    const primaryTailorId =
+      updatedItems.find((s) => s.assignedTailorId)?.assignedTailorId ?? null;
+    const nextStatus: OrderStatus =
+      !primaryTailorId && order.status === 'in_stitching'
+        ? 'payment_confirmed'
+        : order.status;
+
+    const nextMeta = {
+      ...existingMeta,
+      items: updatedItems,
+      assignedUnitIds,
+    };
+
+    const historyNote = hasSpecificSuit
+      ? `Suit #${suitIndex} (${targetSuitTitle}) assigned to unit: ${unit.name} (${unit.location}) — Manager: ${unit.manager.firstName} ${unit.manager.lastName || ''}`.trim()
+      : `All ${updatedItems.length} suits assigned to unit: ${unit.name} (${unit.location}) — Manager: ${unit.manager.firstName} ${unit.manager.lastName || ''}`.trim();
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      for (const tid of tailorsToDecrement) {
+        await tx.tailorProfile.updateMany({
+          where: { userId: tid, currentActiveOrders: { gt: 0 } },
+          data: { currentActiveOrders: { decrement: 1 } },
+        });
+      }
+
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          assignedUnitId: primaryUnitId,
+          assignedUnitAt: new Date(),
+          assignedTailorId: primaryTailorId,
+          ...(primaryTailorId ? {} : { assignedAt: null }),
+          assignmentReason:
+            reason?.trim() ||
+            (hasSpecificSuit
+              ? `Suit #${suitIndex} assigned to unit: ${unit.name} (${unit.location})`
+              : `Assigned to unit: ${unit.name} (${unit.location})`),
+          status: nextStatus,
+          metadata: nextMeta as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: order.status,
+          toStatus: nextStatus,
+          changedById: superAdminId,
+          notes: historyNote,
+        },
+      });
+
+      return updated;
+    });
+
+    await emitOrderEvent(orderId, 'unit_assigned', {
+      unitId: unit.id,
+      suitIndex: hasSpecificSuit ? suitIndex : null,
+    });
+    await NotificationsService.notifyUnitOrderAssigned({
+      orderId: updatedOrder.id,
+      orderNumber: hasSpecificSuit
+        ? `${updatedOrder.orderNumber} (Suit #${suitIndex})`
+        : updatedOrder.orderNumber,
+      managerUserId: unit.manager.id,
+      unitName: unit.name,
+      garmentType: hasSpecificSuit ? targetSuitTitle : updatedOrder.garmentType,
+    });
+    await notifyOrderAssignedToUnit(orderId, unit.id);
+    return updatedOrder;
   }
 
   const switchingUnit = order.assignedUnitId && order.assignedUnitId !== unitId;
@@ -314,7 +556,8 @@ export async function assignTailor(
   orderId: string,
   tailorId: string,
   adminId: string,
-  scopedUnitId?: string | null
+  scopedUnitId?: string | null,
+  suitIndex?: number
 ) {
   const order = await getOrder(orderId, scopedUnitId);
 
@@ -335,7 +578,11 @@ export async function assignTailor(
 
   const tailor = await prisma.user.findFirst({
     where: { id: tailorId, role: 'tailor', isActive: true },
-    include: { tailorProfile: true },
+    include: {
+      tailorProfile: {
+        include: { unit: { select: { id: true, name: true } } },
+      },
+    },
   });
   if (!tailor) throw AppError.badRequest('Invalid or inactive tailor');
 
@@ -343,6 +590,163 @@ export async function assignTailor(
     throw AppError.forbidden(
       'You can only assign orders to tailors belonging to your own unit.'
     );
+  }
+
+  const tailorFullName = `${tailor.firstName} ${tailor.lastName || ''}`.trim();
+  const multiSuits = getOrderSuits(order);
+
+  if (multiSuits) {
+    const hasSpecificSuit =
+      typeof suitIndex === 'number' && Number.isInteger(suitIndex);
+    if (hasSpecificSuit && !multiSuits.some((s) => s.index === suitIndex)) {
+      throw AppError.badRequest(
+        `Suit #${suitIndex} was not found in this order.`
+      );
+    }
+
+    if (hasSpecificSuit && scopedUnitId) {
+      const target = multiSuits.find((s) => s.index === suitIndex)!;
+      const targetUnit = target.assignedUnitId ?? order.assignedUnitId;
+      if (targetUnit !== scopedUnitId) {
+        throw AppError.forbidden(
+          `Suit #${suitIndex} is not assigned to your tailoring unit.`
+        );
+      }
+    }
+
+    const prevTailorsBefore = new Set(getAllOrderTailorIds(order));
+    let targetSuitTitle = '';
+
+    const updatedItems: OrderSuitItem[] = multiSuits.map((s) => {
+      const effectiveUnit = s.assignedUnitId ?? order.assignedUnitId;
+      const shouldUpdate = hasSpecificSuit
+        ? s.index === suitIndex
+        : scopedUnitId
+          ? effectiveUnit === scopedUnitId
+          : true;
+      if (!shouldUpdate) return s;
+      if (hasSpecificSuit) targetSuitTitle = s.title;
+
+      // Auto-link suit to tailor's unit if suit had no unit yet
+      const nextUnitId =
+        s.assignedUnitId ??
+        tailor.tailorProfile?.unitId ??
+        order.assignedUnitId ??
+        null;
+      const nextUnitName =
+        s.assignedUnitName ??
+        (nextUnitId === tailor.tailorProfile?.unit?.id
+          ? (tailor.tailorProfile?.unit?.name ?? null)
+          : order.assignedUnit?.id === nextUnitId
+            ? (order.assignedUnit?.name ?? null)
+            : null);
+
+      return {
+        ...s,
+        assignedUnitId: nextUnitId,
+        assignedUnitName: nextUnitName,
+        assignedTailorId: tailor.id,
+        assignedTailorName: tailorFullName,
+      };
+    });
+
+    const assignedUnitIds = Array.from(
+      new Set(
+        updatedItems
+          .map((s) => s.assignedUnitId)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const tailorsAfter = new Set(
+      updatedItems
+        .map((s) => s.assignedTailorId)
+        .filter((id): id is string => Boolean(id))
+    );
+
+    const tailorsToDecrement = Array.from(prevTailorsBefore).filter(
+      (id) => !tailorsAfter.has(id)
+    );
+    const shouldIncrementNewTailor = !prevTailorsBefore.has(tailor.id);
+
+    const existingMeta =
+      order.metadata && typeof order.metadata === 'object'
+        ? { ...(order.metadata as Record<string, unknown>) }
+        : {};
+    const nextMeta = {
+      ...existingMeta,
+      items: updatedItems,
+      assignedUnitIds,
+    };
+
+    const primaryUnitId =
+      order.assignedUnitId ??
+      assignedUnitIds[0] ??
+      tailor.tailorProfile?.unitId ??
+      null;
+    const primaryTailorId =
+      updatedItems.find((s) => s.assignedTailorId)?.assignedTailorId ??
+      tailor.id;
+
+    const historyNote = hasSpecificSuit
+      ? `Suit #${suitIndex} (${targetSuitTitle}) assigned to tailor: ${tailorFullName}`
+      : `Assigned to tailor: ${tailorFullName}`;
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      for (const oldTid of tailorsToDecrement) {
+        await tx.tailorProfile.updateMany({
+          where: { userId: oldTid, currentActiveOrders: { gt: 0 } },
+          data: { currentActiveOrders: { decrement: 1 } },
+        });
+      }
+      if (shouldIncrementNewTailor) {
+        await tx.tailorProfile.updateMany({
+          where: { userId: tailor.id },
+          data: { currentActiveOrders: { increment: 1 } },
+        });
+      }
+
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          assignedTailorId: primaryTailorId,
+          assignedAt: new Date(),
+          ...(primaryUnitId && !order.assignedUnitId
+            ? { assignedUnitId: primaryUnitId, assignedUnitAt: new Date() }
+            : {}),
+          status: 'in_stitching',
+          metadata: nextMeta as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: order.status,
+          toStatus: 'in_stitching',
+          changedById: adminId,
+          notes: historyNote,
+        },
+      });
+
+      return updated;
+    });
+
+    await emitOrderEvent(orderId, 'assigned', {
+      tailorId,
+      suitIndex: hasSpecificSuit ? suitIndex : null,
+    });
+
+    if (order.status !== 'in_stitching') {
+      await NotificationsService.notifyCustomerOrderStatus({
+        customerId: updatedOrder.customerId,
+        orderId: updatedOrder.id,
+        orderNumber: updatedOrder.orderNumber,
+        status: 'in_stitching',
+      });
+      await notifyOrderStatusChanged(orderId, 'in_stitching');
+    }
+
+    return updatedOrder;
   }
 
   const previousTailorId =
@@ -372,8 +776,7 @@ export async function assignTailor(
         fromStatus: order.status,
         toStatus: 'in_stitching',
         changedById: adminId,
-        notes:
-          `Assigned to tailor: ${tailor.firstName} ${tailor.lastName || ''}`.trim(),
+        notes: `Assigned to tailor: ${tailorFullName}`,
       },
     }),
     ...(previousTailorId
@@ -460,20 +863,30 @@ export async function overrideOrderStatus(
 
   const existing = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { status: true, assignedUnitId: true, assignedTailorId: true },
+    select: {
+      status: true,
+      assignedUnitId: true,
+      assignedTailorId: true,
+      metadata: true,
+    },
   });
   if (!existing) throw AppError.notFound('Order not found');
 
   if (!options?.isSuperAdmin) {
     if (
       !options?.scopedUnitId ||
-      existing.assignedUnitId !== options.scopedUnitId
+      !isUnitAssignedToOrder(existing, options.scopedUnitId)
     ) {
       throw AppError.forbidden('This order is not assigned to your unit.');
     }
     if (status === 'payment_confirmed') {
       throw AppError.forbidden(
         'Only Super Admin can verify HQ bank transfer payments.'
+      );
+    }
+    if (status === 'dispatched' && isOrderSplitAcrossUnits(existing)) {
+      throw AppError.forbidden(
+        'This order is split across multiple tailoring units. Only Super Admin can mark it as Dispatched.'
       );
     }
     if (status === 'dispatched' && !options?.canDispatch) {
@@ -483,10 +896,11 @@ export async function overrideOrderStatus(
     }
   }
 
+  const allTailorIds = getAllOrderTailorIds(existing);
   const transition = validateWorkflowStatusTransition(
     existing.status,
     status,
-    Boolean(existing.assignedTailorId)
+    allTailorIds.length > 0
   );
   if (!transition.allowed) {
     throw AppError.badRequest(
@@ -497,7 +911,7 @@ export async function overrideOrderStatus(
   const completedNow =
     status === 'dispatched' &&
     existing.status === 'in_stitching' &&
-    existing.assignedTailorId;
+    allTailorIds.length > 0;
 
   const actorLabel = options?.isSuperAdmin ? 'Super Admin' : 'Admin';
   const statusNote =
@@ -536,18 +950,18 @@ export async function overrideOrderStatus(
         ]
       : []),
     ...(completedNow
-      ? [
+      ? allTailorIds.map((tid) =>
           prisma.tailorProfile.updateMany({
             where: {
-              userId: existing.assignedTailorId!,
+              userId: tid,
               currentActiveOrders: { gt: 0 },
             },
             data: {
               currentActiveOrders: { decrement: 1 },
               totalOrdersCompleted: { increment: 1 },
             },
-          }),
-        ]
+          })
+        )
       : []),
   ]);
 
@@ -615,13 +1029,14 @@ export async function cancelOrder(
 
     await restoreOrderInHouseStock(tx, existing);
 
+    const allCancelTailors = getAllOrderTailorIds(existing);
     if (
-      existing.assignedTailorId &&
+      allCancelTailors.length > 0 &&
       ['assigned', 'in_stitching'].includes(existing.status)
     ) {
       await tx.tailorProfile.updateMany({
         where: {
-          userId: existing.assignedTailorId,
+          userId: { in: allCancelTailors },
           currentActiveOrders: { gt: 0 },
         },
         data: { currentActiveOrders: { decrement: 1 } },
@@ -941,6 +1356,7 @@ export async function setTailorAvailability(
 
 export async function getDashboardStats(scopedUnitId?: string | null) {
   if (scopedUnitId) {
+    const unitScope = buildUnitScopeWhere(scopedUnitId);
     const [
       totalOrders,
       awaitingTailor,
@@ -950,12 +1366,12 @@ export async function getDashboardStats(scopedUnitId?: string | null) {
       pendingStock,
     ] = await Promise.all([
       prisma.order.count({
-        where: { deletedAt: null, assignedUnitId: scopedUnitId },
+        where: { deletedAt: null, AND: [unitScope] },
       }),
       prisma.order.count({
         where: {
           deletedAt: null,
-          assignedUnitId: scopedUnitId,
+          AND: [unitScope],
           assignedTailorId: null,
           status: { notIn: ['cancelled', 'refunded', 'delivered', 'returned'] },
         },
@@ -963,7 +1379,7 @@ export async function getDashboardStats(scopedUnitId?: string | null) {
       prisma.order.count({
         where: {
           deletedAt: null,
-          assignedUnitId: scopedUnitId,
+          AND: [unitScope],
           status: 'in_stitching',
         },
       }),
@@ -977,7 +1393,7 @@ export async function getDashboardStats(scopedUnitId?: string | null) {
       prisma.order.count({
         where: {
           deletedAt: null,
-          assignedUnitId: scopedUnitId,
+          AND: [unitScope],
           status: {
             in: ['dispatched', 'delivered'],
           },
@@ -1113,7 +1529,7 @@ export async function getOrdersByStatus(scopedUnitId?: string | null) {
     _count: { _all: true },
     where: {
       deletedAt: null,
-      ...(scopedUnitId ? { assignedUnitId: scopedUnitId } : {}),
+      ...(scopedUnitId ? { AND: [buildUnitScopeWhere(scopedUnitId)] } : {}),
     },
   });
   const totals = new Map<OrderStatus, number>();

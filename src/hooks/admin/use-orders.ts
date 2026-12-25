@@ -55,16 +55,33 @@ function invalidateOrder(qc: ReturnType<typeof useQueryClient>, id: string) {
 export function useAssignUnit(orderId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ unitId, reason }: { unitId: string; reason?: string }) =>
-      api.patch(`/api/admin/orders/${orderId}/assign-unit`, { unitId, reason }),
-    onSuccess: async () => {
+    mutationFn: ({
+      unitId,
+      reason,
+      suitIndex,
+    }: {
+      unitId: string;
+      reason?: string;
+      suitIndex?: number;
+    }) =>
+      api.patch(`/api/admin/orders/${orderId}/assign-unit`, {
+        unitId,
+        reason,
+        suitIndex,
+      }),
+    onSuccess: async (_data, vars) => {
       invalidateOrder(qc, orderId);
       qc.removeQueries({ queryKey: adminKeys.tailorsAll });
       await Promise.all([
         qc.invalidateQueries({ queryKey: adminKeys.unitsAll }),
         qc.invalidateQueries({ queryKey: adminKeys.dashboard }),
       ]);
-      toast({ title: 'Order assigned to tailoring unit', variant: 'success' });
+      toast({
+        title: vars.suitIndex
+          ? `Suit #${vars.suitIndex} assigned to tailoring unit`
+          : 'Order assigned to tailoring unit',
+        variant: 'success',
+      });
     },
     onError: (e: Error) =>
       toast({
@@ -78,14 +95,27 @@ export function useAssignUnit(orderId: string) {
 export function useAssignTailor(orderId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (tailorId: string) =>
-      api.patch(`/api/admin/orders/${orderId}/assign`, { tailorId }),
-    onSuccess: async () => {
+    mutationFn: (
+      payload: string | { tailorId: string; suitIndex?: number }
+    ) => {
+      const body =
+        typeof payload === 'string'
+          ? { tailorId: payload }
+          : { tailorId: payload.tailorId, suitIndex: payload.suitIndex };
+      return api.patch(`/api/admin/orders/${orderId}/assign`, body);
+    },
+    onSuccess: async (_data, vars) => {
       invalidateOrder(qc, orderId);
       // Clear cached tailor list so navigating back to /admin/tailors always fetches fresh assigned suits
       qc.removeQueries({ queryKey: adminKeys.tailorsAll });
       await qc.invalidateQueries({ queryKey: adminKeys.dashboard });
-      toast({ title: 'Tailor assigned', variant: 'success' });
+      const suitIndex = typeof vars === 'string' ? undefined : vars.suitIndex;
+      toast({
+        title: suitIndex
+          ? `Tailor assigned to Suit #${suitIndex}`
+          : 'Tailor assigned',
+        variant: 'success',
+      });
     },
     onError: (e: Error) =>
       toast({

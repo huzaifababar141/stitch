@@ -332,6 +332,7 @@ export const DEFAULT_WOMEN_MEASUREMENTS: Record<string, string> = {
   shirt_length: '43',
   trouser_length: '39',
   waist_bottom: '30',
+  rise: '13',
   bottom_opening: '14',
   armhole: '8.5',
   neck: '15',
@@ -347,6 +348,7 @@ export const DEFAULT_MEN_MEASUREMENTS: Record<string, string> = {
   trouser_length: '40',
   bottom_opening: '16',
   waist_bottom: '34',
+  rise: '13.5',
   armhole: '9',
   cuff: '9.5',
   hip_bottom: '24',
@@ -355,6 +357,7 @@ export const DEFAULT_MEN_MEASUREMENTS: Record<string, string> = {
 export const DEFAULT_PANT_MEASUREMENTS: Record<string, string> = {
   trouser_length: '40',
   waist_bottom: '34',
+  rise: '11.5',
   bottom_opening: '16',
   hip_bottom: '24',
   thigh: '24',
@@ -380,6 +383,7 @@ export const DEFAULT_SHALWAR_MEASUREMENTS: Record<string, string> = {
   thigh: '34',
   bottom_opening: '16',
   waist_bottom: '34',
+  rise: '15',
 };
 
 export interface TrouserCode {
@@ -395,6 +399,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '38',
       waist_bottom: '30',
+      rise: '12.5',
       bottom_opening: '15',
       hip_bottom: '22',
       thigh: '23',
@@ -406,6 +411,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '39',
       waist_bottom: '32',
+      rise: '13',
       bottom_opening: '15.5',
       hip_bottom: '23',
       thigh: '24',
@@ -417,6 +423,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '40',
       waist_bottom: '34',
+      rise: '13.5',
       bottom_opening: '16',
       hip_bottom: '24',
       thigh: '25',
@@ -428,6 +435,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '41',
       waist_bottom: '36',
+      rise: '14',
       bottom_opening: '16.5',
       hip_bottom: '25',
       thigh: '26',
@@ -439,6 +447,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '42',
       waist_bottom: '38',
+      rise: '14.5',
       bottom_opening: '17',
       hip_bottom: '26',
       thigh: '27',
@@ -450,6 +459,7 @@ export const MEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '42.5',
       waist_bottom: '40',
+      rise: '15',
       bottom_opening: '17.5',
       hip_bottom: '27',
       thigh: '28',
@@ -464,6 +474,7 @@ export const WOMEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '38',
       waist_bottom: '28',
+      rise: '12',
       bottom_opening: '13',
       hip_bottom: '38',
       thigh: '22',
@@ -475,6 +486,7 @@ export const WOMEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '39',
       waist_bottom: '30',
+      rise: '13',
       bottom_opening: '14',
       hip_bottom: '40',
       thigh: '23',
@@ -486,6 +498,7 @@ export const WOMEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '40',
       waist_bottom: '32',
+      rise: '13.5',
       bottom_opening: '14.5',
       hip_bottom: '43',
       thigh: '24',
@@ -497,6 +510,7 @@ export const WOMEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '40.5',
       waist_bottom: '34',
+      rise: '14',
       bottom_opening: '15',
       hip_bottom: '46',
       thigh: '25.5',
@@ -508,6 +522,7 @@ export const WOMEN_TROUSER_CODES: TrouserCode[] = [
     measurements: {
       trouser_length: '41',
       waist_bottom: '36',
+      rise: '14.5',
       bottom_opening: '15.5',
       hip_bottom: '48',
       thigh: '27',

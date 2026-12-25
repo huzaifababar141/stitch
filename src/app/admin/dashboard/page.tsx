@@ -51,7 +51,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const actor = useAdminActor();
   const stats = useDashboardStats();
-  const revenue = useRevenueByDay();
+  const revenue = useRevenueByDay(actor.isSuperAdmin);
   const byStatus = useOrdersByStatus();
   const recent = useOrders({ page: 1, limit: 8 });
   const units = useUnits(actor.isSuperAdmin);

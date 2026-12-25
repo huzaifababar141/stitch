@@ -2,7 +2,10 @@ import { NextRequest } from 'next/server';
 import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError } from '@/lib/utils/errors';
-import { listOrders } from '@/lib/services/admin.service';
+import {
+  listOrders,
+  sanitizeOrderForUnitAdmin,
+} from '@/lib/services/admin.service';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +37,7 @@ export async function GET(request: NextRequest) {
         { page, limit }
       );
       return apiSuccess({
-        orders: result.orders,
+        orders: result.orders.map(sanitizeOrderForUnitAdmin),
         pagination: {
           total: result.total,
           page,

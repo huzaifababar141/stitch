@@ -12,6 +12,7 @@ export type MeasurementZoneKey =
   | 'cuff'
   | 'length'
   | 'waist_bottom'
+  | 'rise'
   | 'thigh'
   | 'knee'
   | 'trouser'
@@ -266,6 +267,23 @@ export const MEASUREMENT_ZONES: Record<
       target: [0, 0.98, 0],
     },
   },
+  rise: {
+    key: 'rise',
+    emitField: 'rise',
+    shortLabel: 'Rise',
+    title: 'Rise / Crotch (Asan)',
+    urduTitle: 'آسن / رائز',
+    instruction:
+      'Measure vertically from the top of the front waistband straight down to the crotch point.',
+    direction: 'vertical',
+    tabGroup: 'lower',
+    camera: {
+      azimuth: 0.16,
+      polar: 1.52,
+      distance: 0.98,
+      target: [0, 0.88, 0.04],
+    },
+  },
   thigh: {
     key: 'thigh',
     emitField: 'thigh',
@@ -351,8 +369,9 @@ export function normalizeMeasurementZone(
   if (f.includes('armhole') || f.includes('mudha') || f.includes('bicep'))
     return 'armhole';
   if (f.includes('sleeve')) return 'sleeve';
-  if (f === 'waist_bottom' || f.includes('trouserwaist') || f.includes('asan'))
-    return 'waist_bottom';
+  if (f.includes('rise') || f.includes('crotch') || f.includes('asan'))
+    return 'rise';
+  if (f === 'waist_bottom' || f.includes('trouserwaist')) return 'waist_bottom';
   if (f.includes('waist')) return 'waist';
   if (f.includes('thigh')) return 'thigh';
   if (f.includes('knee')) return 'knee';

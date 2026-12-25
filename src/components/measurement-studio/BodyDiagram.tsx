@@ -110,6 +110,7 @@ export function BodyDiagram({
         'sleeve',
         'length',
         'waist_bottom',
+        'rise',
         'thigh',
         'trouser',
         'paicha',
@@ -124,6 +125,7 @@ export function BodyDiagram({
           'sleeve',
           'cuff',
           'length',
+          'rise',
           'trouser',
           'paicha',
         ]
@@ -135,6 +137,7 @@ export function BodyDiagram({
           'hip',
           'sleeve',
           'length',
+          'rise',
           'trouser',
           'paicha',
         ];
@@ -312,6 +315,7 @@ function FallbackSilhouetteSVG({
     armhole: 102,
     waist: 150,
     waist_bottom: 168,
+    rise: 184,
     hip: 186,
     seat: 186,
     sleeve: 135,

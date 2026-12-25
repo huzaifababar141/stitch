@@ -14,18 +14,25 @@ export async function PATCH(
       throw AppError.forbidden('No tailoring unit is linked to your account.');
     }
     const { id } = await context.params;
-    const { tailorId } = await request.json();
+    const { tailorId, suitIndex } = await request.json();
 
     if (!tailorId) throw AppError.badRequest('tailorId is required');
+    const parsedSuitIndex =
+      typeof suitIndex === 'number' && Number.isInteger(suitIndex)
+        ? suitIndex
+        : undefined;
 
     const order = await assignTailor(
       id,
       tailorId,
       actor.id,
-      actor.isSuperAdmin ? null : actor.unit!.id
+      actor.isSuperAdmin ? null : actor.unit!.id,
+      parsedSuitIndex
     );
     return apiSuccess(order, 200, {
-      message: 'Tailor assigned and order moved to In Stitching',
+      message: parsedSuitIndex
+        ? `Tailor assigned to Suit #${parsedSuitIndex}`
+        : 'Tailor assigned and order moved to In Stitching',
     });
   } catch (error) {
     return handleApiError(error);

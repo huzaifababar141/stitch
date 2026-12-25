@@ -5,7 +5,7 @@
 
 export type StitchingTierKey = 'basic' | 'standard' | 'luxury';
 
-export type PantCoatPieceOption = '2_piece' | '3_piece';
+export type PantCoatPieceOption = 'only_coat' | '2_piece' | '3_piece';
 
 export type WaistcoatStyleOption = 'waistcoat' | 'sherwani';
 
@@ -13,9 +13,18 @@ export const PANT_COAT_PIECE_TIERS: Record<
   PantCoatPieceOption,
   Record<StitchingTierKey, number>
 > = {
+  only_coat: { basic: 6500, standard: 7000, luxury: 8000 },
   '2_piece': { basic: 10000, standard: 13000, luxury: 15000 },
   '3_piece': { basic: 13000, standard: 15000, luxury: 17000 },
 };
+
+export function normalizePantCoatPieces(
+  value?: string | null
+): PantCoatPieceOption {
+  if (value === 'only_coat') return 'only_coat';
+  if (value === '3_piece') return '3_piece';
+  return '2_piece';
+}
 
 export const WAISTCOAT_STYLE_TIERS: Record<
   WaistcoatStyleOption,
@@ -263,7 +272,7 @@ export function getStitchingTiers(
 
   const tierKeys: StitchingTierKey[] = ['basic', 'standard', 'luxury'];
   const normalizedPieces: PantCoatPieceOption =
-    pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
+    normalizePantCoatPieces(pantCoatPieces);
   const normalizedWaistcoatStyle: WaistcoatStyleOption =
     waistcoatStyle === 'sherwani' ? 'sherwani' : 'waistcoat';
   const isSherwani =
@@ -338,7 +347,7 @@ export function calculateStitchingFee(
 
   if (gender === 'male' && garment.key === 'pant_coat') {
     const normalizedPieces: PantCoatPieceOption =
-      pantCoatPieces === '3_piece' ? '3_piece' : '2_piece';
+      normalizePantCoatPieces(pantCoatPieces);
     return PANT_COAT_PIECE_TIERS[normalizedPieces][normalizedTier];
   }
 

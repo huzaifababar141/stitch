@@ -30,6 +30,10 @@ import {
   notifyOrderCreated,
 } from '@/lib/email/dispatchers';
 import { NotificationsService } from '@/lib/services/notifications.service';
+import {
+  getOrderAssignedUnitIds,
+  getOrderSuits,
+} from '@/lib/utils/order-display';
 
 export async function adjustInHouseStock(
   tx: Prisma.TransactionClient,
@@ -268,11 +272,15 @@ export async function createOrder(customerId: string, data: any) {
       'full_suit';
     const orderGender =
       data.gender || data.stylePreferences?.gender || 'female';
+    const isOnlyCoat =
+      gType === 'pant_coat' &&
+      (data.stylePreferences as any)?.pantCoatPieces === 'only_coat';
     const hasLower =
       gType !== 'waistcoat' &&
       gType !== 'kameez_only' &&
       gType !== 'frock_maxi' &&
-      gType !== 'kurta_only';
+      gType !== 'kurta_only' &&
+      !isOnlyCoat;
 
     const catTag =
       gType === 'pant_coat' || gType === 'waistcoat'
@@ -309,6 +317,7 @@ export async function createOrder(customerId: string, data: any) {
       seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
       thigh: hasLower ? parseIn(rawM.thigh) : null,
       knee: hasLower ? parseIn(rawM.knee) : null,
+      rise: hasLower ? parseIn(rawM.rise) : null,
     };
   }
 
@@ -559,9 +568,11 @@ export async function createOrder(customerId: string, data: any) {
   const stitchMode = 'custom';
   const pantCoatPieces: PantCoatPieceOption | undefined =
     gender === 'male' && garmentSubtype === 'pant_coat'
-      ? (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
-        ? '3_piece'
-        : '2_piece'
+      ? (data.stylePreferences as any)?.pantCoatPieces === 'only_coat'
+        ? 'only_coat'
+        : (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
+          ? '3_piece'
+          : '2_piece'
       : undefined;
   const waistcoatStyle: WaistcoatStyleOption | undefined =
     gender === 'male' && garmentSubtype === 'waistcoat'
@@ -894,11 +905,15 @@ export async function createBatchOrders(customerId: string, data: any) {
             'full_suit';
           const orderGender =
             item.gender || item.stylePreferences?.gender || 'female';
+          const isOnlyCoat =
+            gType === 'pant_coat' &&
+            item.stylePreferences?.pantCoatPieces === 'only_coat';
           const hasLower =
             gType !== 'waistcoat' &&
             gType !== 'kameez_only' &&
             gType !== 'frock_maxi' &&
-            gType !== 'kurta_only';
+            gType !== 'kurta_only' &&
+            !isOnlyCoat;
 
           const catTag =
             gType === 'pant_coat' || gType === 'waistcoat'
@@ -935,6 +950,7 @@ export async function createBatchOrders(customerId: string, data: any) {
             seat: hasLower ? parseIn(rawM.hip_bottom, rawM.seat) : null,
             thigh: hasLower ? parseIn(rawM.thigh) : null,
             knee: hasLower ? parseIn(rawM.knee) : null,
+            rise: hasLower ? parseIn(rawM.rise) : null,
           };
         }
 
@@ -1158,9 +1174,11 @@ export async function createBatchOrders(customerId: string, data: any) {
         const stitchMode = 'custom';
         const pantCoatPieces: PantCoatPieceOption | undefined =
           gender === 'male' && garmentSubtype === 'pant_coat'
-            ? item.stylePreferences?.pantCoatPieces === '3_piece'
-              ? '3_piece'
-              : '2_piece'
+            ? item.stylePreferences?.pantCoatPieces === 'only_coat'
+              ? 'only_coat'
+              : item.stylePreferences?.pantCoatPieces === '3_piece'
+                ? '3_piece'
+                : '2_piece'
             : undefined;
         const waistcoatStyle: WaistcoatStyleOption | undefined =
           gender === 'male' && garmentSubtype === 'waistcoat'
@@ -1520,12 +1538,21 @@ export async function getOrderById(
       where: { managerId: requesterId },
       select: { id: true },
     });
-    if (!unit || order.assignedUnitId !== unit.id) {
+    const assignedUnits = getOrderAssignedUnitIds(order);
+    if (
+      !unit ||
+      (order.assignedUnitId !== unit.id && !assignedUnits.includes(unit.id))
+    ) {
       throw AppError.forbidden('Access denied');
     }
   }
-  if (requesterRole === 'tailor' && order.assignedTailorId !== requesterId) {
-    throw AppError.forbidden('Access denied');
+  if (requesterRole === 'tailor') {
+    const multiSuits = getOrderSuits(order);
+    const assignedViaSuit =
+      multiSuits?.some((s) => s.assignedTailorId === requesterId) ?? false;
+    if (order.assignedTailorId !== requesterId && !assignedViaSuit) {
+      throw AppError.forbidden('Access denied');
+    }
   }
   if (requesterRole === 'qc_inspector' && order.qcInspectorId !== requesterId) {
     throw AppError.forbidden('Access denied');

@@ -11,13 +11,25 @@ export async function PATCH(
   try {
     const superAdmin = await requireSuperAdmin();
     const { id } = await context.params;
-    const { unitId, reason } = await request.json();
+    const { unitId, reason, suitIndex } = await request.json();
 
     if (!unitId) throw AppError.badRequest('unitId is required');
+    const parsedSuitIndex =
+      typeof suitIndex === 'number' && Number.isInteger(suitIndex)
+        ? suitIndex
+        : undefined;
 
-    const order = await assignOrderToUnit(id, unitId, superAdmin.id, reason);
+    const order = await assignOrderToUnit(
+      id,
+      unitId,
+      superAdmin.id,
+      reason,
+      parsedSuitIndex
+    );
     return apiSuccess(order, 200, {
-      message: 'Order assigned to tailoring unit successfully.',
+      message: parsedSuitIndex
+        ? `Suit #${parsedSuitIndex} assigned to tailoring unit successfully.`
+        : 'Order assigned to tailoring unit successfully.',
     });
   } catch (error) {
     return handleApiError(error);
