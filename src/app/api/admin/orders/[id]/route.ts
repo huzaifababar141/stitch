@@ -22,7 +22,9 @@ export async function GET(
       actor.isSuperAdmin ? null : actor.unit!.id
     );
     return apiSuccess(
-      actor.isSuperAdmin ? order : sanitizeOrderForUnitAdmin(order)
+      actor.isSuperAdmin
+        ? order
+        : sanitizeOrderForUnitAdmin(order, actor.unit!.id, actor.unit)
     );
   } catch (error) {
     return handleApiError(error);

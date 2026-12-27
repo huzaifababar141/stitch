@@ -37,7 +37,9 @@ export async function GET(request: NextRequest) {
         { page, limit }
       );
       return apiSuccess({
-        orders: result.orders.map(sanitizeOrderForUnitAdmin),
+        orders: result.orders.map((o) =>
+          sanitizeOrderForUnitAdmin(o, actor.unit!.id, actor.unit)
+        ),
         pagination: {
           total: result.total,
           page,

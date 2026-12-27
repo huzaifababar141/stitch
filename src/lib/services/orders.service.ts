@@ -10,6 +10,7 @@ import {
   extractCustomStitchingPrices,
   type CustomStitchingPrices,
   type PantCoatPieceOption,
+  type ServiceType,
   type WaistcoatStyleOption,
 } from '@/lib/constants/pricing';
 import {
@@ -18,6 +19,7 @@ import {
   calculateWaistcoatSherwaniAddonFee,
   calculateWomenOnlyShirtAddonFee,
   calculateWomenSuitAddonFee,
+  calculateMenSuitAddonFee,
 } from '@/lib/constants/customizations';
 import {
   extractOwnedDesignReferenceKey,
@@ -150,7 +152,8 @@ export async function calculateTotal(
   customStitchingPrices?: CustomStitchingPrices,
   addonFeeInput: number = 0,
   pantCoatPieces?: PantCoatPieceOption,
-  waistcoatStyle?: WaistcoatStyleOption
+  waistcoatStyle?: WaistcoatStyleOption,
+  serviceType: ServiceType = 'stitching'
 ) {
   const deliveryRates: Record<string, number> = {
     default: 150,
@@ -165,7 +168,8 @@ export async function calculateTotal(
     stitchingTier,
     customStitchingPrices,
     pantCoatPieces,
-    waistcoatStyle
+    waistcoatStyle,
+    serviceType
   );
   const deliveryFee =
     deliveryRates[deliveryCity.toLowerCase()] || deliveryRates.default;
@@ -562,12 +566,18 @@ export async function createOrder(customerId: string, data: any) {
   // Calculate pricing (includes in-house fabric price when applicable)
   const gender = data.gender || data.stylePreferences?.gender || 'female';
   const stitchingTier = data.stitchingTier || 'standard';
+  const serviceType: ServiceType =
+    (data.stylePreferences as any)?.serviceType === 'alteration'
+      ? 'alteration'
+      : 'stitching';
   const garmentSubtype =
     (data as any).garmentSubtype ||
     (data.stylePreferences as any)?.garmentSubtype;
   const stitchMode = 'custom';
   const pantCoatPieces: PantCoatPieceOption | undefined =
-    gender === 'male' && garmentSubtype === 'pant_coat'
+    serviceType === 'stitching' &&
+    gender === 'male' &&
+    garmentSubtype === 'pant_coat'
       ? (data.stylePreferences as any)?.pantCoatPieces === 'only_coat'
         ? 'only_coat'
         : (data.stylePreferences as any)?.pantCoatPieces === '3_piece'
@@ -575,65 +585,77 @@ export async function createOrder(customerId: string, data: any) {
           : '2_piece'
       : undefined;
   const waistcoatStyle: WaistcoatStyleOption | undefined =
-    gender === 'male' && garmentSubtype === 'waistcoat'
+    serviceType === 'stitching' &&
+    gender === 'male' &&
+    garmentSubtype === 'waistcoat'
       ? (data.stylePreferences as any)?.waistcoatStyle === 'sherwani'
         ? 'sherwani'
         : 'waistcoat'
       : undefined;
 
   const designAddonFee =
-    stitchMode === 'custom'
-      ? gender === 'female' && garmentSubtype === 'frock_maxi'
-        ? calculateFrockAddonFee({
-            neckStyle:
-              data.stylePreferences?.neckStyle ||
-              data.stylePreferences?.collarStyle,
-            sleeveStyle: data.stylePreferences?.sleeveStyle,
-            frockStyle: (data.stylePreferences as any)?.frockStyle,
-            damanStyle: data.stylePreferences?.damanStyle,
-            stitchMode,
-          }).total
-        : gender === 'female' && garmentSubtype === 'kameez_only'
-          ? calculateWomenOnlyShirtAddonFee({
-              sleeveType: (data.stylePreferences as any)?.cuffStyle,
+    serviceType === 'alteration'
+      ? 0
+      : stitchMode === 'custom'
+        ? gender === 'female' && garmentSubtype === 'frock_maxi'
+          ? calculateFrockAddonFee({
+              neckStyle:
+                data.stylePreferences?.neckStyle ||
+                data.stylePreferences?.collarStyle,
               sleeveStyle: data.stylePreferences?.sleeveStyle,
-              frontOpening: (data.stylePreferences as any)?.frontOpening,
+              frockStyle: (data.stylePreferences as any)?.frockStyle,
+              damanStyle: data.stylePreferences?.damanStyle,
               stitchMode,
             }).total
-          : gender === 'female' && garmentSubtype !== 'frock_maxi'
-            ? calculateWomenSuitAddonFee({
-                cuffStyle: (data.stylePreferences as any)?.cuffStyle,
+          : gender === 'female' && garmentSubtype === 'kameez_only'
+            ? calculateWomenOnlyShirtAddonFee({
+                sleeveType: (data.stylePreferences as any)?.cuffStyle,
                 sleeveStyle: data.stylePreferences?.sleeveStyle,
-                trouserStyle: data.stylePreferences?.trouserStyle,
-                hasTrouser:
-                  garmentSubtype !== 'kameez_only' &&
-                  garmentSubtype !== 'kurta_only',
+                frontOpening: (data.stylePreferences as any)?.frontOpening,
                 stitchMode,
               }).total
-            : gender === 'male' && garmentSubtype === 'pant_coat'
-              ? calculatePantCoatAddonFee({
-                  coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
-                  coatLapel:
-                    (data.stylePreferences as any)?.pantCoatLapel ||
-                    data.stylePreferences?.collarStyle ||
-                    data.stylePreferences?.neckStyle,
-                  coatPocket:
-                    (data.stylePreferences as any)?.pantCoatPocket ||
-                    data.stylePreferences?.pocketStyle,
+            : gender === 'female' && garmentSubtype !== 'frock_maxi'
+              ? calculateWomenSuitAddonFee({
+                  cuffStyle: (data.stylePreferences as any)?.cuffStyle,
+                  sleeveStyle: data.stylePreferences?.sleeveStyle,
+                  trouserStyle: data.stylePreferences?.trouserStyle,
+                  hasTrouser:
+                    garmentSubtype !== 'kameez_only' &&
+                    garmentSubtype !== 'kurta_only',
                   stitchMode,
                 }).total
-              : gender === 'male' && garmentSubtype === 'waistcoat'
-                ? calculateWaistcoatSherwaniAddonFee({
-                    waistcoatStyle,
-                    collarStyle:
+              : gender === 'male' && garmentSubtype === 'pant_coat'
+                ? calculatePantCoatAddonFee({
+                    coatStyle: (data.stylePreferences as any)?.pantCoatStyle,
+                    coatLapel:
+                      (data.stylePreferences as any)?.pantCoatLapel ||
                       data.stylePreferences?.collarStyle ||
                       data.stylePreferences?.neckStyle,
-                    sherwaniStyle: (data.stylePreferences as any)
-                      ?.sherwaniStyle,
+                    coatPocket:
+                      (data.stylePreferences as any)?.pantCoatPocket ||
+                      data.stylePreferences?.pocketStyle,
                     stitchMode,
                   }).total
-                : 0
-      : 0;
+                : gender === 'male' && garmentSubtype === 'waistcoat'
+                  ? calculateWaistcoatSherwaniAddonFee({
+                      waistcoatStyle,
+                      collarStyle:
+                        data.stylePreferences?.collarStyle ||
+                        data.stylePreferences?.neckStyle,
+                      sherwaniStyle: (data.stylePreferences as any)
+                        ?.sherwaniStyle,
+                      stitchMode,
+                    }).total
+                  : gender === 'male'
+                    ? calculateMenSuitAddonFee({
+                        trouserStyle: data.stylePreferences?.trouserStyle,
+                        hasTrouser:
+                          garmentSubtype !== 'kameez_only' &&
+                          garmentSubtype !== 'kurta_only',
+                        stitchMode,
+                      }).total
+                    : 0
+        : 0;
 
   const pricing = await calculateTotal(
     data.garmentType,
@@ -647,12 +669,14 @@ export async function createOrder(customerId: string, data: any) {
     customStitchingPrices,
     designAddonFee,
     pantCoatPieces,
-    waistcoatStyle
+    waistcoatStyle,
+    serviceType
   );
 
   const prefs = (data.stylePreferences || {}) as Record<string, any>;
   const fullStyleSnapshot = {
     ...style,
+    serviceType,
     gender,
     stitchingTier,
     garmentSubtype,
@@ -1179,11 +1203,17 @@ export async function createBatchOrders(customerId: string, data: any) {
         // 3d. Pricing Calculation (flat PKR 150 delivery charged once on Suit #1)
         const gender = item.gender || item.stylePreferences?.gender || 'female';
         const stitchingTier = item.stitchingTier || 'standard';
+        const serviceType: ServiceType =
+          item.stylePreferences?.serviceType === 'alteration'
+            ? 'alteration'
+            : 'stitching';
         const garmentSubtype =
           item.garmentSubtype || item.stylePreferences?.garmentSubtype;
         const stitchMode = 'custom';
         const pantCoatPieces: PantCoatPieceOption | undefined =
-          gender === 'male' && garmentSubtype === 'pant_coat'
+          serviceType === 'stitching' &&
+          gender === 'male' &&
+          garmentSubtype === 'pant_coat'
             ? item.stylePreferences?.pantCoatPieces === 'only_coat'
               ? 'only_coat'
               : item.stylePreferences?.pantCoatPieces === '3_piece'
@@ -1191,64 +1221,76 @@ export async function createBatchOrders(customerId: string, data: any) {
                 : '2_piece'
             : undefined;
         const waistcoatStyle: WaistcoatStyleOption | undefined =
-          gender === 'male' && garmentSubtype === 'waistcoat'
+          serviceType === 'stitching' &&
+          gender === 'male' &&
+          garmentSubtype === 'waistcoat'
             ? item.stylePreferences?.waistcoatStyle === 'sherwani'
               ? 'sherwani'
               : 'waistcoat'
             : undefined;
 
         const designAddonFee =
-          stitchMode === 'custom'
-            ? gender === 'female' && garmentSubtype === 'frock_maxi'
-              ? calculateFrockAddonFee({
-                  neckStyle:
-                    item.stylePreferences?.neckStyle ||
-                    item.stylePreferences?.collarStyle,
-                  sleeveStyle: item.stylePreferences?.sleeveStyle,
-                  frockStyle: item.stylePreferences?.frockStyle,
-                  damanStyle: item.stylePreferences?.damanStyle,
-                  stitchMode,
-                }).total
-              : gender === 'female' && garmentSubtype === 'kameez_only'
-                ? calculateWomenOnlyShirtAddonFee({
-                    sleeveType: item.stylePreferences?.cuffStyle,
+          serviceType === 'alteration'
+            ? 0
+            : stitchMode === 'custom'
+              ? gender === 'female' && garmentSubtype === 'frock_maxi'
+                ? calculateFrockAddonFee({
+                    neckStyle:
+                      item.stylePreferences?.neckStyle ||
+                      item.stylePreferences?.collarStyle,
                     sleeveStyle: item.stylePreferences?.sleeveStyle,
-                    frontOpening: item.stylePreferences?.frontOpening,
+                    frockStyle: item.stylePreferences?.frockStyle,
+                    damanStyle: item.stylePreferences?.damanStyle,
                     stitchMode,
                   }).total
-                : gender === 'female' && garmentSubtype !== 'frock_maxi'
-                  ? calculateWomenSuitAddonFee({
-                      cuffStyle: item.stylePreferences?.cuffStyle,
+                : gender === 'female' && garmentSubtype === 'kameez_only'
+                  ? calculateWomenOnlyShirtAddonFee({
+                      sleeveType: item.stylePreferences?.cuffStyle,
                       sleeveStyle: item.stylePreferences?.sleeveStyle,
-                      trouserStyle: item.stylePreferences?.trouserStyle,
-                      hasTrouser:
-                        garmentSubtype !== 'kameez_only' &&
-                        garmentSubtype !== 'kurta_only',
+                      frontOpening: item.stylePreferences?.frontOpening,
                       stitchMode,
                     }).total
-                  : gender === 'male' && garmentSubtype === 'pant_coat'
-                    ? calculatePantCoatAddonFee({
-                        coatStyle: item.stylePreferences?.pantCoatStyle,
-                        coatLapel:
-                          item.stylePreferences?.pantCoatLapel ||
-                          item.stylePreferences?.collarStyle ||
-                          item.stylePreferences?.neckStyle,
-                        coatPocket:
-                          item.stylePreferences?.pantCoatPocket ||
-                          item.stylePreferences?.pocketStyle,
+                  : gender === 'female' && garmentSubtype !== 'frock_maxi'
+                    ? calculateWomenSuitAddonFee({
+                        cuffStyle: item.stylePreferences?.cuffStyle,
+                        sleeveStyle: item.stylePreferences?.sleeveStyle,
+                        trouserStyle: item.stylePreferences?.trouserStyle,
+                        hasTrouser:
+                          garmentSubtype !== 'kameez_only' &&
+                          garmentSubtype !== 'kurta_only',
                         stitchMode,
                       }).total
-                    : gender === 'male' && garmentSubtype === 'waistcoat'
-                      ? calculateWaistcoatSherwaniAddonFee({
-                          waistcoatStyle,
-                          collarStyle:
+                    : gender === 'male' && garmentSubtype === 'pant_coat'
+                      ? calculatePantCoatAddonFee({
+                          coatStyle: item.stylePreferences?.pantCoatStyle,
+                          coatLapel:
+                            item.stylePreferences?.pantCoatLapel ||
                             item.stylePreferences?.collarStyle ||
                             item.stylePreferences?.neckStyle,
-                          sherwaniStyle: item.stylePreferences?.sherwaniStyle,
+                          coatPocket:
+                            item.stylePreferences?.pantCoatPocket ||
+                            item.stylePreferences?.pocketStyle,
                           stitchMode,
                         }).total
-                      : 0
-            : 0;
+                      : gender === 'male' && garmentSubtype === 'waistcoat'
+                        ? calculateWaistcoatSherwaniAddonFee({
+                            waistcoatStyle,
+                            collarStyle:
+                              item.stylePreferences?.collarStyle ||
+                              item.stylePreferences?.neckStyle,
+                            sherwaniStyle: item.stylePreferences?.sherwaniStyle,
+                            stitchMode,
+                          }).total
+                        : gender === 'male'
+                          ? calculateMenSuitAddonFee({
+                              trouserStyle: item.stylePreferences?.trouserStyle,
+                              hasTrouser:
+                                garmentSubtype !== 'kameez_only' &&
+                                garmentSubtype !== 'kurta_only',
+                              stitchMode,
+                            }).total
+                          : 0
+              : 0;
 
         const basePricing = await calculateTotal(
           item.garmentType,
@@ -1262,7 +1304,8 @@ export async function createBatchOrders(customerId: string, data: any) {
           customStitchingPrices,
           designAddonFee,
           pantCoatPieces,
-          waistcoatStyle
+          waistcoatStyle,
+          serviceType
         );
 
         const itemDeliveryFee = idx === 0 ? basePricing.deliveryFee : 0;
@@ -1276,6 +1319,7 @@ export async function createBatchOrders(customerId: string, data: any) {
         const prefs = (item.stylePreferences || {}) as Record<string, any>;
         const fullStyleSnapshot = {
           ...style,
+          serviceType,
           gender,
           stitchingTier,
           garmentSubtype,
@@ -1376,6 +1420,10 @@ export async function createBatchOrders(customerId: string, data: any) {
           p.item.stylePreferences?.garmentSubtype ||
           p.item.garmentType,
         gender: p.item.gender || p.item.stylePreferences?.gender || 'female',
+        serviceType:
+          p.fullStyleSnapshot?.serviceType === 'alteration'
+            ? 'alteration'
+            : 'stitching',
         stitchingTier: p.item.stitchingTier || 'standard',
         productId: p.resolvedProductId ?? null,
         isInHouseStock: Boolean(p.productSnapshot?.isInHouseStock),
@@ -1592,6 +1640,17 @@ export async function cancelOrder(
   // Only pending orders can be cancelled by customer
   if (!['pending_payment', 'payment_confirmed'].includes(order.status)) {
     throw AppError.badRequest('Order cannot be cancelled at this stage');
+  }
+
+  // Enforce 5-hour customer cancellation window from order placement
+  const CUSTOMER_CANCEL_WINDOW_MS = 5 * 60 * 60 * 1000;
+  if (
+    Date.now() - new Date(order.createdAt).getTime() >
+    CUSTOMER_CANCEL_WINDOW_MS
+  ) {
+    throw AppError.badRequest(
+      'Orders can only be cancelled within 5 hours of placement. Please contact support for assistance.'
+    );
   }
 
   const updatedOrder = await prisma.$transaction(async (tx) => {

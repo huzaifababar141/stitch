@@ -14,6 +14,7 @@ import {
   calculateWaistcoatSherwaniAddonFee,
   calculateWomenOnlyShirtAddonFee,
   calculateWomenSuitAddonFee,
+  calculateMenSuitAddonFee,
 } from '@/lib/constants/customizations';
 
 function toMap(entries: Array<{ label: string; value: string }>) {
@@ -21,7 +22,7 @@ function toMap(entries: Array<{ label: string; value: string }>) {
 }
 
 describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
-  it('returns Sherwani prices (12k / 15k / 17k), days, and Premium Stitching tier', () => {
+  it('returns Sherwani prices (6,999 / 7,499 / 7,999), days, and Premium Stitching tier', () => {
     const tiers = getStitchingTiers(
       'male',
       'waistcoat',
@@ -34,19 +35,19 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
       key: 'basic',
       name: 'Basic Stitching',
       days: '9-10 Days',
-      price: 12000,
+      price: 6999,
     });
     expect(tiers[1]).toMatchObject({
       key: 'standard',
       name: 'Standard Stitching',
       days: '7-8 Days',
-      price: 15000,
+      price: 7499,
     });
     expect(tiers[2]).toMatchObject({
       key: 'luxury',
       name: 'Premium Stitching',
       days: '5 Days',
-      price: 17000,
+      price: 7999,
     });
     expect(
       calculateStitchingFee(
@@ -57,7 +58,7 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
         undefined,
         'sherwani'
       )
-    ).toBe(17000);
+    ).toBe(7999);
     expect(
       calculateStitchingFee(
         'male',
@@ -157,7 +158,7 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
         hasTrouser: true,
         stitchMode: 'custom',
       })
-    ).toEqual({ sleeveDesignExtra: 100, bottomExtra: 150, total: 250 });
+    ).toEqual({ sleeveDesignExtra: 100, bottomExtra: 200, total: 300 });
 
     expect(
       calculateWomenSuitAddonFee({
@@ -167,7 +168,7 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
         hasTrouser: true,
         stitchMode: 'custom',
       })
-    ).toEqual({ sleeveDesignExtra: 150, bottomExtra: 150, total: 300 });
+    ).toEqual({ sleeveDesignExtra: 150, bottomExtra: 200, total: 350 });
 
     expect(
       calculateWomenSuitAddonFee({
@@ -272,6 +273,66 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
     ).toBe(300 + 500 + 1500 + 500);
 
     expect(
+      calculateFrockAddonFee({
+        neckStyle: 'Round',
+        sleeveStyle: 'Full',
+        frockStyle: 'Flared',
+        damanStyle: 'Curved',
+        stitchMode: 'custom',
+      })
+    ).toEqual({
+      neckExtra: 0,
+      sleeveExtra: 0,
+      frockStyleExtra: 1000,
+      damanExtra: 0,
+      total: 1000,
+    });
+
+    expect(
+      calculateFrockAddonFee({
+        neckStyle: 'Round',
+        sleeveStyle: 'Full',
+        frockStyle: 'A-Line',
+        damanStyle: 'Round',
+        stitchMode: 'custom',
+      }).damanExtra
+    ).toBe(300);
+
+    expect(
+      calculateFrockAddonFee({
+        neckStyle: 'Round',
+        sleeveStyle: 'Full',
+        frockStyle: 'A-Line',
+        damanStyle: 'High-Low',
+        stitchMode: 'custom',
+      }).damanExtra
+    ).toBe(500);
+
+    expect(
+      calculateMenSuitAddonFee({
+        trouserStyle: 'Kandahari Shalwar',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      }).total
+    ).toBe(250);
+
+    expect(
+      calculateMenSuitAddonFee({
+        trouserStyle: 'Dhoti Shalwar',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      }).total
+    ).toBe(250);
+
+    expect(
+      calculateMenSuitAddonFee({
+        trouserStyle: 'Classic Shalwar',
+        hasTrouser: true,
+        stitchMode: 'custom',
+      }).total
+    ).toBe(0);
+
+    expect(
       calculatePantCoatAddonFee({
         coatStyle: 'Double-Breasted 6 Button',
         coatLapel: 'Peak Lapel',
@@ -279,6 +340,65 @@ describe('Waistcoat / Sherwani Step 2 pricing & tiers', () => {
         stitchMode: 'custom',
       }).total
     ).toBe(300 + 400 + 300);
+  });
+
+  it('returns Alteration tiers (1,200 / 1,499 / 1,799) and formats Alteration order snapshots cleanly', () => {
+    const tiers = getStitchingTiers(
+      'female',
+      'full_suit',
+      null,
+      undefined,
+      undefined,
+      'alteration'
+    );
+    expect(tiers).toHaveLength(3);
+    expect(tiers[0]).toMatchObject({
+      key: 'basic',
+      name: 'Basic Alteration',
+      days: '6-7 Days',
+      price: 1200,
+    });
+    expect(tiers[1]).toMatchObject({
+      key: 'standard',
+      name: 'Standard Alteration',
+      days: '5-6 Days',
+      price: 1499,
+    });
+    expect(tiers[2]).toMatchObject({
+      key: 'luxury',
+      name: 'Luxury Alteration',
+      days: '3-4 Days',
+      price: 1799,
+    });
+    expect(
+      calculateStitchingFee(
+        'male',
+        'pant_coat',
+        'luxury',
+        null,
+        '3_piece',
+        undefined,
+        'alteration'
+      )
+    ).toBe(1799);
+
+    const altEntries = formatStyleSnapshotEntries(
+      {
+        serviceType: 'alteration',
+        gender: 'female',
+        garmentSubtype: 'full_suit',
+        collarStyle: 'Round Neck', // ignored for alteration
+        specialInstructions: 'Shorten sleeves by 1 inch',
+      },
+      { includeSpecialInstructions: true }
+    );
+    expect(altEntries).toEqual([
+      { label: 'Service', value: 'Alter Existing Outfit (Ready-Made)' },
+      {
+        label: 'Alteration Instructions',
+        value: 'Shorten sleeves by 1 inch',
+      },
+    ]);
   });
 });
 

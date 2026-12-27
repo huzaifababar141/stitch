@@ -19,6 +19,12 @@ export function getSafepayBaseUrl(env = getSafepayEnv()): string {
     : 'https://sandbox.api.getsafepay.com';
 }
 
+export function getSafepayCheckoutBaseUrl(env = getSafepayEnv()): string {
+  return env === 'production'
+    ? 'https://getsafepay.com'
+    : 'https://sandbox.api.getsafepay.com';
+}
+
 export function isSafepayConfigured(): boolean {
   return Boolean(
     process.env.SAFEPAY_API_KEY?.trim() &&
@@ -27,84 +33,155 @@ export function isSafepayConfigured(): boolean {
 }
 
 /**
- * Initializes a Safepay payment tracker (`track_...`) on the server using the
- * canonical server-computed PKR order total.
+ * Initializes a Safepay Payments 2.0 (v3) payment tracker (`track_...`) and a
+ * short-lived Passport TBT token on the server using the canonical PKR total.
  */
 export async function initSafepayTracker(params: {
   amountPkr: number;
   orderNumber: string;
-}): Promise<{ tracker: string; raw: unknown }> {
+}): Promise<{ tracker: string; tbt: string; raw: unknown }> {
   const apiKey = process.env.SAFEPAY_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error('Safepay API key is not configured.');
+  const secretKey = process.env.SAFEPAY_SECRET_KEY?.trim();
+  if (!apiKey || !secretKey) {
+    throw new Error('Online payment gateway keys are not configured.');
   }
 
   const env = getSafepayEnv();
   const baseUrl = getSafepayBaseUrl(env);
-  const amount = Math.round(Number(params.amountPkr));
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const amountMajor = Number(params.amountPkr);
+  if (!Number.isFinite(amountMajor) || amountMajor <= 0) {
     throw new Error('Order total must be greater than PKR 0.');
   }
+  // Safepay Payments 2.0 (v3) expects integer minor units (paisa = PKR * 100)
+  const amountMinor = Math.round(amountMajor * 100);
 
-  const res = await fetch(`${baseUrl}/order/v1/init`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      client: apiKey,
-      amount,
-      currency: 'PKR',
-      environment: env,
+  const [orderRes, tokenRes] = await Promise.all([
+    fetch(`${baseUrl}/order/payments/v3/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-SFPY-MERCHANT-SECRET': secretKey,
+      },
+      body: JSON.stringify({
+        merchant_api_key: apiKey,
+        intent: 'CYBERSOURCE',
+        mode: 'payment',
+        currency: 'PKR',
+        amount: amountMinor,
+      }),
     }),
-  });
+    fetch(`${baseUrl}/client/passport/v1/token`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-SFPY-MERCHANT-SECRET': secretKey,
+      },
+    }),
+  ]);
 
-  const json = await res.json().catch(() => ({}));
-  const tracker: string | undefined = json?.data?.token;
+  const orderJson = await orderRes.json().catch(() => ({}));
+  const tokenJson = await tokenRes.json().catch(() => ({}));
 
-  if (!res.ok || !tracker) {
+  const tracker: string | undefined =
+    orderJson?.data?.tracker?.token || orderJson?.data?.token;
+  const tbt: string | undefined =
+    typeof tokenJson?.data === 'string'
+      ? tokenJson.data
+      : tokenJson?.data?.token;
+
+  if (!orderRes.ok || !tracker) {
     const errMsg =
-      json?.status?.errors?.join(', ') ||
-      json?.status?.message ||
-      json?.message ||
-      `Safepay init failed (${res.status})`;
-    logger.error('[Safepay] Tracker init failed', {
-      status: res.status,
+      orderJson?.status?.errors?.join(', ') ||
+      orderJson?.status?.message ||
+      orderJson?.message ||
+      `Online payment init failed (${orderRes.status})`;
+    logger.error('[Safepay] Tracker v3 init failed', {
+      status: orderRes.status,
       orderNumber: params.orderNumber,
       errMsg,
     });
     throw new Error(errMsg);
   }
 
-  return { tracker, raw: json };
+  if (!tokenRes.ok || !tbt) {
+    const errMsg =
+      tokenJson?.status?.errors?.join(', ') ||
+      tokenJson?.status?.message ||
+      tokenJson?.message ||
+      `Online payment auth token failed (${tokenRes.status})`;
+    logger.error('[Safepay] Passport TBT token failed', {
+      status: tokenRes.status,
+      orderNumber: params.orderNumber,
+      errMsg,
+    });
+    throw new Error(errMsg);
+  }
+
+  return { tracker, tbt, raw: orderJson };
 }
 
 /**
- * Builds the hosted Safepay Checkout redirect URL for a tracker token.
+ * Builds the hosted Safepay Payments 2.0 Checkout redirect URL matching
+ * `@sfpy/node-core`'s `checkout.createCheckoutUrl` specification.
  */
 export function buildSafepayCheckoutUrl(params: {
   tracker: string;
+  tbt: string;
   orderId: string;
   orderNumber: string;
   origin: string;
 }): string {
   const env = getSafepayEnv();
-  const baseUrl = getSafepayBaseUrl(env);
+  const checkoutBaseUrl = getSafepayCheckoutBaseUrl(env);
   const cleanOrigin = params.origin.replace(/\/+$/, '');
 
   const redirectUrl = `${cleanOrigin}/orders/${params.orderId}?safepay=success`;
   const cancelUrl = `${cleanOrigin}/orders/${params.orderId}?safepay=cancelled`;
 
-  const url = new URL(`${baseUrl}/components`);
-  url.searchParams.set('env', env);
-  url.searchParams.set('beacon', params.tracker);
-  url.searchParams.set('source', 'custom');
+  const url = new URL(`${checkoutBaseUrl}/embedded/`);
+  url.searchParams.set('environment', env);
+  url.searchParams.set('tracker', params.tracker);
+  url.searchParams.set('tbt', params.tbt);
+  url.searchParams.set('source', 'hosted');
   url.searchParams.set('order_id', params.orderNumber);
   url.searchParams.set('redirect_url', redirectUrl);
   url.searchParams.set('cancel_url', cancelUrl);
-  url.searchParams.set('webhooks', 'true');
   return url.toString();
+}
+
+/**
+ * Server-side fallback verification of a Payments 2.0 tracker state directly
+ * against Safepay's API when a hosted redirect omits `sig`.
+ */
+export async function verifySafepayTrackerPaid(
+  tracker: string
+): Promise<boolean> {
+  const secretKey = process.env.SAFEPAY_SECRET_KEY?.trim();
+  if (!secretKey || !tracker) return false;
+
+  const baseUrl = getSafepayBaseUrl();
+  try {
+    const res = await fetch(
+      `${baseUrl}/order/payments/v3/${encodeURIComponent(tracker)}`,
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'X-SFPY-MERCHANT-SECRET': secretKey,
+        },
+      }
+    );
+    if (!res.ok) return false;
+    const json = await res.json().catch(() => ({}));
+    const state = String(
+      json?.data?.tracker?.state || json?.data?.state || ''
+    ).toUpperCase();
+    return state === 'TRACKER_ENDED' || state === 'PAID';
+  } catch {
+    return false;
+  }
 }
 
 function timingSafeHexEquals(a: string, b: string): boolean {
@@ -247,12 +324,11 @@ export async function markSafepayOrderPaid(params: {
     };
   }
 
-  const shouldConfirmOrder = order.status === 'pending_payment';
   const noteText = params.reference
-    ? `Safepay online payment verified (Ref: ${params.reference}, Tracker: ${params.tracker})`
-    : `Safepay online payment verified (Tracker: ${params.tracker})`;
+    ? `Online payment verified (Ref: ${params.reference})`
+    : 'Online payment verified';
 
-  await prisma.$transaction(async (tx) => {
+  const confirmedNow = await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment!.id },
       data: {
@@ -270,25 +346,30 @@ export async function markSafepayOrderPaid(params: {
       },
     });
 
-    if (shouldConfirmOrder) {
-      await tx.order.update({
-        where: { id: order.id },
-        data: { status: 'payment_confirmed' },
-      });
+    // Atomic conditional transition prevents duplicate history/notifications on
+    // concurrent webhook + return_verify callbacks.
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, status: 'pending_payment' },
+      data: { status: 'payment_confirmed' },
+    });
 
+    if (count === 1) {
       await tx.orderStatusHistory.create({
         data: {
           orderId: order.id,
-          fromStatus: order.status,
+          fromStatus: 'pending_payment',
           toStatus: 'payment_confirmed',
           changedById: order.customerId,
           notes: noteText,
         },
       });
+      return true;
     }
+
+    return false;
   });
 
-  if (shouldConfirmOrder) {
+  if (confirmedNow) {
     await emitOrderEvent(order.id, 'payment_confirmed', {
       method: 'safepay',
       tracker: params.tracker,
@@ -310,6 +391,6 @@ export async function markSafepayOrderPaid(params: {
   return {
     orderId: order.id,
     orderNumber: order.orderNumber,
-    alreadyConfirmed: false,
+    alreadyConfirmed: !confirmedNow,
   };
 }

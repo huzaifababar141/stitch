@@ -213,7 +213,7 @@ export function downloadOrderPdf(
             <span class="suit-title">${esc(suitHeader.title)}</span>
           </div>
           <div class="suit-meta">
-            ${suitHeader.brand ? `${esc(suitHeader.brand)} · ` : ''}${esc(formatGarmentDisplay(suitStyle.garmentSubtype, suitGarmentType, suitStyle.gender))}${formatStitchingTierDisplay(suitStyle.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(suitStyle.stitchingTier))}` : ''}${suitHeader.assignedUnitName ? ` · Unit: ${esc(suitHeader.assignedUnitName)}` : ''}${suitHeader.assignedTailorName ? ` · Tailor: ${esc(suitHeader.assignedTailorName)}` : ''}
+            ${suitHeader.brand ? `${esc(suitHeader.brand)} · ` : ''}${esc(formatGarmentDisplay(suitStyle.garmentSubtype, suitGarmentType, suitStyle.gender))}${formatStitchingTierDisplay(suitStyle.stitchingTier, suitStyle.serviceType) ? ` · ${esc(formatStitchingTierDisplay(suitStyle.stitchingTier, suitStyle.serviceType))}` : ''}${suitHeader.assignedUnitName ? ` · Unit: ${esc(suitHeader.assignedUnitName)}` : ''}${suitHeader.assignedTailorName ? ` · Tailor: ${esc(suitHeader.assignedTailorName)}` : ''}
           </div>
         </div>`
       : '';
@@ -309,7 +309,7 @@ export function downloadOrderPdf(
   const allSuitsBodyHtml =
     visibleSuits && visibleSuits.length > 0
       ? visibleSuits
-          .map((s) =>
+          .map((s, idx) =>
             renderSuitSectionsHtml(
               (s.styleSnapshot || {}) as Record<string, unknown>,
               (s.productSnapshot || {}) as Record<string, unknown>,
@@ -319,14 +319,16 @@ export function downloadOrderPdf(
                 s.styleSnapshot.specialInstructions) ||
                 s.internalNotes ||
                 '',
-              {
-                index: s.index,
-                total: multiSuits?.length ?? visibleSuits.length,
-                title: s.title,
-                brand: s.brand,
-                assignedUnitName: s.assignedUnitName,
-                assignedTailorName: s.assignedTailorName,
-              }
+              options.scopedUnitId && visibleSuits.length === 1
+                ? undefined
+                : {
+                    index: options.scopedUnitId ? idx + 1 : s.index,
+                    total: visibleSuits.length,
+                    title: s.title,
+                    brand: s.brand,
+                    assignedUnitName: s.assignedUnitName,
+                    assignedTailorName: s.assignedTailorName,
+                  }
             )
           )
           .join('')
@@ -361,7 +363,7 @@ export function downloadOrderPdf(
               ? `<tr><td>Discount</td><td class="num">- PKR ${Number(order.discountAmount).toLocaleString()}</td></tr>`
               : ''
           }
-          <tr class="total-row"><td>Total Amount (Bank Transfer)</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
+          <tr class="total-row"><td>Total Amount (${order.metadata?.paymentMethod === 'safepay' || order.payments?.some((p: any) => p.method === 'safepay' && p.status === 'completed') ? 'Online Payment' : 'Bank Transfer'})</td><td class="num">PKR ${Number(order.totalAmount || 0).toLocaleString()}</td></tr>
         </table>
       </div>
     `
@@ -460,7 +462,7 @@ export function downloadOrderPdf(
         ${
           visibleSuits && visibleSuits.length > 0
             ? visibleSuits.map((s) => esc(s.title)).join(' · ')
-            : `${product.brand ? `${esc(product.brand)} · ` : ''}${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}${formatStitchingTierDisplay(style.stitchingTier) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier))}` : ''}`
+            : `${product.brand ? `${esc(product.brand)} · ` : ''}${esc(formatGarmentDisplay(style.garmentSubtype, order.garmentType, style.gender))}${formatStitchingTierDisplay(style.stitchingTier, style.serviceType) ? ` · ${esc(formatStitchingTierDisplay(style.stitchingTier, style.serviceType))}` : ''}`
         }
       </div>
     </div>

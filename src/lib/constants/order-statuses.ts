@@ -101,11 +101,60 @@ export function getWorkflowStepIndex(status: string): 0 | 1 | 2 | 3 {
   return (idx >= 0 ? idx : 0) as 0 | 1 | 2 | 3;
 }
 
-export function formatWorkflowOrderStatus(status: string): string {
+export interface OrderPaymentContext {
+  metadata?: unknown;
+  payments?: Array<{
+    method?: string | null;
+    gatewayResponse?: unknown;
+  }> | null;
+}
+
+/**
+ * Returns true when a bank transfer receipt image has been submitted for the order.
+ * Distinguishes unpaid/abandoned online orders ("Payment Pending") from bank
+ * transfer orders with an uploaded slip awaiting review ("Payment Verification").
+ */
+export function hasOrderPaymentProof(
+  order?: OrderPaymentContext | null
+): boolean {
+  if (!order) return false;
+  const meta =
+    order.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  if (
+    typeof meta?.paymentProofUrl === 'string' &&
+    meta.paymentProofUrl.trim().length > 0
+  ) {
+    return true;
+  }
+  if (Array.isArray(order.payments)) {
+    return order.payments.some((p) => {
+      const gw =
+        p?.gatewayResponse && typeof p.gatewayResponse === 'object'
+          ? (p.gatewayResponse as Record<string, unknown>)
+          : null;
+      return typeof gw?.proofUrl === 'string' && gw.proofUrl.trim().length > 0;
+    });
+  }
+  return false;
+}
+
+export function formatWorkflowOrderStatus(
+  status: string,
+  order?: OrderPaymentContext | null
+): string {
   if (status === 'cancelled' || status === 'refunded') {
     return status === 'cancelled' ? 'Cancelled' : 'Refunded';
   }
   const normalized = normalizeToWorkflowStatus(status);
+  if (
+    normalized === 'pending_payment' &&
+    order &&
+    !hasOrderPaymentProof(order)
+  ) {
+    return 'Payment Pending';
+  }
   const meta = WORKFLOW_ORDER_STEPS.find((s) => s.value === normalized);
   return meta?.label ?? 'Payment Verification';
 }

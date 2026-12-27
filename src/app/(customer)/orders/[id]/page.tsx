@@ -22,9 +22,12 @@ import {
   AlertCircle,
   XCircle,
   CreditCard,
+  Landmark,
+  Upload,
   Star,
   X,
 } from 'lucide-react';
+import { BANK_TRANSFER_DETAILS } from '@/lib/constants/contact';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -42,6 +45,7 @@ import {
 import {
   formatWorkflowOrderStatus,
   getWorkflowStepIndex,
+  hasOrderPaymentProof,
 } from '@/lib/constants/order-statuses';
 import {
   groupMeasurementSnapshot,
@@ -89,7 +93,22 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const ONLINE_PAYMENT_ENABLED =
+    process.env.NEXT_PUBLIC_ENABLE_ONLINE_PAYMENT === 'true';
   const [payingSafepay, setPayingSafepay] = useState(false);
+  const [selectedPayTab, setSelectedPayTab] = useState<
+    'online' | 'bank_transfer'
+  >(ONLINE_PAYMENT_ENABLED ? 'online' : 'bank_transfer');
+  const [bankProofFile, setBankProofFile] = useState<File | null>(null);
+  const [bankProofPreview, setBankProofPreview] = useState<string | null>(null);
+  const [submittingBankProof, setSubmittingBankProof] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Tick every minute so the 5-hour cancellation window disables automatically
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [snapshotUnit, setSnapshotUnit] = useState<'inches' | 'cm'>('inches');
 
   // Feedback Modal State
@@ -134,44 +153,41 @@ export default function OrderTrackingPage() {
 
     if (spStatus === 'cancelled') {
       toast({
-        title: 'Safepay Checkout Cancelled',
+        title: 'Online Checkout Cancelled',
         description:
-          'Your order is saved. Click "Pay Now with Safepay" anytime to complete payment.',
+          'Your order is saved. Click "Pay Now Online" anytime to complete payment.',
       });
       router.replace(`/orders/${orderId}`);
       return;
     }
 
     if (spStatus === 'success') {
-      const tracker = searchParams.get('tracker') || '';
+      const tracker =
+        searchParams.get('tracker') || searchParams.get('beacon') || '';
       const sig = searchParams.get('sig') || '';
       const reference = searchParams.get('reference') || undefined;
 
-      if (tracker && sig) {
-        fetch('/api/payments/safepay/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId, tracker, sig, reference }),
+      fetch('/api/payments/safepay/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, tracker, sig, reference }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            setOrder((prev: any) =>
+              prev ? { ...prev, status: 'payment_confirmed' } : prev
+            );
+            toast({
+              title: 'Payment Verified!',
+              description:
+                'Your payment has been confirmed and your order is ready for tailoring.',
+            });
+          }
         })
-          .then(async (res) => {
-            if (res.ok) {
-              setOrder((prev: any) =>
-                prev ? { ...prev, status: 'payment_confirmed' } : prev
-              );
-              toast({
-                title: 'Payment Verified via Safepay!',
-                description:
-                  'Your payment has been confirmed and your order is ready for tailoring.',
-              });
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            router.replace(`/orders/${orderId}`);
-          });
-      } else {
-        router.replace(`/orders/${orderId}`);
-      }
+        .catch(() => {})
+        .finally(() => {
+          router.replace(`/orders/${orderId}`);
+        });
     }
   }, [orderId, searchParams, router, toast]);
 
@@ -187,18 +203,18 @@ export default function OrderTrackingPage() {
       const json = await res.json().catch(() => ({}));
       const checkoutUrl = json?.data?.checkoutUrl;
       if (res.ok && checkoutUrl) {
-        window.location.href = checkoutUrl;
+        window.location.assign(checkoutUrl);
         return;
       }
       toast({
-        title: 'Could Not Start Safepay Checkout',
+        title: 'Could Not Start Online Checkout',
         description: json?.error?.message || 'Please try again shortly.',
         variant: 'destructive',
       });
     } catch {
       toast({
         title: 'Network Error',
-        description: 'Could not reach Safepay checkout. Please try again.',
+        description: 'Could not reach online checkout. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -206,7 +222,92 @@ export default function OrderTrackingPage() {
     }
   };
 
+  const handleSubmitBankTransfer = async () => {
+    if (!orderId || !bankProofFile || submittingBankProof) return;
+    setSubmittingBankProof(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', bankProofFile);
+      const uploadRes = await fetch('/api/upload/payment-proof', {
+        method: 'POST',
+        body: formData,
+      });
+      const uploadJson = await uploadRes.json().catch(() => ({}));
+      const proofUrl = uploadJson?.data?.url || uploadJson?.url;
+      if (!uploadRes.ok || !proofUrl) {
+        toast({
+          title: 'Receipt Upload Failed',
+          description:
+            uploadJson?.error?.message ||
+            'Could not upload receipt image. Please try again.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const saveRes = await fetch(`/api/orders/${orderId}/bank-transfer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentProofUrl: proofUrl }),
+      });
+      const saveJson = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok) {
+        toast({
+          title: 'Submission Failed',
+          description:
+            saveJson?.error?.message || 'Could not save bank transfer receipt.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      setOrder((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              metadata: {
+                ...(prev.metadata || {}),
+                paymentMethod: 'bank_transfer',
+                paymentProofUrl: proofUrl,
+              },
+            }
+          : prev
+      );
+      setBankProofFile(null);
+      setBankProofPreview(null);
+      toast({
+        title: 'Receipt Submitted!',
+        description:
+          'Your bank transfer receipt has been received for verification.',
+      });
+    } catch {
+      toast({
+        title: 'Network Error',
+        description: 'Could not submit bank transfer receipt. Please retry.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmittingBankProof(false);
+    }
+  };
+
   const activeStatus = realtimeStatus || order?.status || 'pending_payment';
+  const CANCEL_WINDOW_MS = 5 * 60 * 60 * 1000;
+  const isCancelWindowExpired = order?.createdAt
+    ? nowMs - new Date(order.createdAt).getTime() >= CANCEL_WINDOW_MS
+    : false;
+  const hasUploadedBankReceipt = hasOrderPaymentProof(order);
+  const displayStatusSteps = STATUS_STEPS.map((s) =>
+    s.id === 'pending_payment' &&
+    activeStatus === 'pending_payment' &&
+    !hasUploadedBankReceipt
+      ? {
+          ...s,
+          label: 'Payment Pending',
+          desc: 'Complete online payment or upload receipt',
+        }
+      : s
+  );
 
   const currentStepIdx = getWorkflowStepIndex(activeStatus);
 
@@ -340,19 +441,37 @@ export default function OrderTrackingPage() {
       })
     : 'Recently';
 
+  const isAlterationOrder = styleSnapshot.serviceType === 'alteration';
   const isSherwaniOrder =
-    styleSnapshot.garmentSubtype === 'sherwani' ||
-    styleSnapshot.waistcoatStyle === 'sherwani';
-  const tierFallbackDays =
-    styleSnapshot.stitchingTier === 'basic'
-      ? isSherwaniOrder
-        ? '9 - 10 Days'
-        : '7 - 10 Days'
+    !isAlterationOrder &&
+    (styleSnapshot.garmentSubtype === 'sherwani' ||
+      styleSnapshot.waistcoatStyle === 'sherwani');
+  const isPantCoat2Piece =
+    !isAlterationOrder &&
+    styleSnapshot.garmentSubtype === 'pant_coat' &&
+    (!styleSnapshot.pantCoatPieces ||
+      styleSnapshot.pantCoatPieces === '2_piece');
+  const tierFallbackDays = isAlterationOrder
+    ? styleSnapshot.stitchingTier === 'basic'
+      ? '6 - 7 Days'
       : styleSnapshot.stitchingTier === 'luxury'
-        ? '5 Days'
-        : isSherwaniOrder
-          ? '7 - 8 Days'
-          : '6 - 8 Days';
+        ? '3 - 4 Days'
+        : '5 - 6 Days'
+    : isPantCoat2Piece
+      ? styleSnapshot.stitchingTier === 'basic'
+        ? '9 - 10 Days'
+        : styleSnapshot.stitchingTier === 'luxury'
+          ? '4 - 6 Days'
+          : '7 - 8 Days'
+      : styleSnapshot.stitchingTier === 'basic'
+        ? isSherwaniOrder
+          ? '9 - 10 Days'
+          : '7 - 10 Days'
+        : styleSnapshot.stitchingTier === 'luxury'
+          ? '5 Days'
+          : isSherwaniOrder
+            ? '7 - 8 Days'
+            : '6 - 8 Days';
 
   const estDeliveryDate = order.estimatedDeliveryDate
     ? new Date(order.estimatedDeliveryDate).toLocaleDateString('en-PK', {
@@ -378,8 +497,14 @@ export default function OrderTrackingPage() {
             <h1 className="text-base sm:text-xl font-extrabold text-gray-900 font-mono tracking-tight">
               {order.orderNumber || order.id.substring(0, 12).toUpperCase()}
             </h1>
-            <span className="bg-red-50 text-[#7E153A] text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {formatWorkflowOrderStatus(activeStatus)}
+            <span
+              className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                activeStatus === 'pending_payment' && !hasUploadedBankReceipt
+                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                  : 'bg-red-50 text-[#7E153A]'
+              }`}
+            >
+              {formatWorkflowOrderStatus(activeStatus, order)}
             </span>
           </div>
           <p className="text-[11px] sm:text-xs text-gray-500 pl-0 sm:pl-7">
@@ -391,36 +516,24 @@ export default function OrderTrackingPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
-          {activeStatus === 'pending_payment' &&
-            (order.metadata?.paymentMethod === 'safepay' ||
-              order.payments?.some((p: any) => p.method === 'safepay')) && (
-              <Button
-                onClick={handlePayWithSafepay}
-                disabled={payingSafepay}
-                className="w-full sm:w-auto h-9 sm:h-10 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-              >
-                {payingSafepay ? (
-                  <Loader2 size={14} className="animate-spin mr-1.5" />
-                ) : (
-                  <CreditCard size={14} className="mr-1.5" />
-                )}
-                Pay Now with Safepay
-              </Button>
-            )}
-
           {activeStatus === 'pending_payment' && (
             <Button
               onClick={handleCancelOrder}
-              disabled={cancelling}
+              disabled={cancelling || isCancelWindowExpired}
+              title={
+                isCancelWindowExpired
+                  ? 'Orders can only be cancelled within 5 hours of placement.'
+                  : undefined
+              }
               variant="outline"
-              className="w-full sm:w-auto h-9 sm:h-10 text-xs font-semibold text-red-600 border-red-200 hover:bg-red-50 cursor-pointer"
+              className="w-full sm:w-auto h-9 sm:h-10 text-xs font-semibold text-red-600 border-red-200 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {cancelling ? (
                 <Loader2 size={14} className="animate-spin mr-1" />
               ) : (
                 <XCircle size={14} className="mr-1" />
               )}
-              Cancel Order
+              {isCancelWindowExpired ? 'Cancel Window Closed' : 'Cancel Order'}
             </Button>
           )}
 
@@ -445,6 +558,218 @@ export default function OrderTrackingPage() {
           </a>
         </div>
       </div>
+
+      {/* Payment Action Panel for Pending Payment Orders */}
+      {activeStatus === 'pending_payment' &&
+        (ONLINE_PAYMENT_ENABLED || !hasUploadedBankReceipt) && (
+          <div className="bg-white rounded-2xl border border-[#7E153A]/20 p-4 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold text-gray-900">
+                  Complete Your Payment
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {ONLINE_PAYMENT_ENABLED
+                    ? hasUploadedBankReceipt
+                      ? 'Your bank transfer receipt is under verification, or you can pay online for instant confirmation.'
+                      : 'Choose Online Payment or Direct Bank Transfer to confirm your order.'
+                    : 'Transfer the order total to our Meezan Bank account and upload your receipt screenshot.'}
+                </p>
+              </div>
+              <span className="text-sm font-extrabold font-mono text-[#7E153A]">
+                PKR {Number(order.totalAmount || 0).toLocaleString()}
+              </span>
+            </div>
+
+            {ONLINE_PAYMENT_ENABLED && (
+              <div className="grid grid-cols-2 gap-2.5 max-w-md">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPayTab('online')}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                    selectedPayTab === 'online'
+                      ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <span
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      selectedPayTab === 'online'
+                        ? 'bg-[#7E153A] text-white'
+                        : 'bg-gray-100 text-gray-500'
+                    }`}
+                  >
+                    <CreditCard size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-extrabold leading-tight ${
+                        selectedPayTab === 'online'
+                          ? 'text-[#7E153A]'
+                          : 'text-gray-900'
+                      }`}
+                    >
+                      Online Payment
+                    </p>
+                    <p className="text-[10px] text-gray-500 leading-tight">
+                      Card / Instant
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedPayTab('bank_transfer')}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                    selectedPayTab === 'bank_transfer'
+                      ? 'border-[#7E153A] bg-[#FFF8FA] ring-2 ring-[#7E153A]/15 shadow-xs'
+                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  }`}
+                >
+                  <span
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      selectedPayTab === 'bank_transfer'
+                        ? 'bg-[#7E153A] text-white'
+                        : 'bg-gray-100 text-gray-500'
+                    }`}
+                  >
+                    <Landmark size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-extrabold leading-tight ${
+                        selectedPayTab === 'bank_transfer'
+                          ? 'text-[#7E153A]'
+                          : 'text-gray-900'
+                      }`}
+                    >
+                      Bank Transfer
+                    </p>
+                    <p className="text-[10px] text-gray-500 leading-tight">
+                      Meezan Bank
+                    </p>
+                  </div>
+                </button>
+              </div>
+            )}
+
+            {ONLINE_PAYMENT_ENABLED && selectedPayTab === 'online' ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3.5">
+                <p className="text-xs text-gray-700 leading-relaxed">
+                  Pay online with your Debit/Credit Card. Your order moves to{' '}
+                  <strong className="text-gray-900">Payment Verified</strong>{' '}
+                  automatically.
+                </p>
+                <Button
+                  onClick={handlePayWithSafepay}
+                  disabled={payingSafepay}
+                  className="w-full sm:w-auto h-10 px-5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer shrink-0"
+                >
+                  {payingSafepay ? (
+                    <Loader2 size={14} className="animate-spin mr-1.5" />
+                  ) : (
+                    <CreditCard size={14} className="mr-1.5" />
+                  )}
+                  Pay PKR {Number(order.totalAmount || 0).toLocaleString()}{' '}
+                  Online
+                </Button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-red-100 bg-red-50/30 p-3.5 space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="flex justify-between sm:flex-col gap-0.5">
+                    <span className="text-gray-500">Bank Name</span>
+                    <span className="font-bold text-[#7E153A]">
+                      {BANK_TRANSFER_DETAILS.bankName}
+                    </span>
+                  </div>
+                  <div className="flex justify-between sm:flex-col gap-0.5">
+                    <span className="text-gray-500">Account Title</span>
+                    <span className="font-bold text-gray-900">
+                      {BANK_TRANSFER_DETAILS.accountTitle}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-start gap-2">
+                    <div>
+                      <span className="text-gray-500 block">
+                        Account Number
+                      </span>
+                      <span className="font-mono font-bold text-gray-900">
+                        {BANK_TRANSFER_DETAILS.accountNumber}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(
+                          BANK_TRANSFER_DETAILS.accountNumber
+                        );
+                        toast({ title: 'Account number copied!' });
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:text-[#7E153A] cursor-pointer"
+                      title="Copy Account Number"
+                    >
+                      <Copy size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                {hasUploadedBankReceipt && !bankProofFile && (
+                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-800 flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="shrink-0" />
+                    Receipt already uploaded and awaiting admin verification.
+                    You may upload a new receipt below if needed.
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-red-100/80 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                  <label className="flex-1 flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#7E153A]/40 bg-white px-3 py-2.5 text-xs font-semibold text-[#7E153A] hover:bg-red-50/40 cursor-pointer">
+                    <Upload size={14} />
+                    <span className="truncate">
+                      {bankProofFile
+                        ? bankProofFile.name
+                        : 'Upload Payment Receipt Screenshot'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] || null;
+                        setBankProofFile(f);
+                        if (f) {
+                          setBankProofPreview(URL.createObjectURL(f));
+                        } else {
+                          setBankProofPreview(null);
+                        }
+                      }}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    disabled={!bankProofFile || submittingBankProof}
+                    onClick={handleSubmitBankTransfer}
+                    className="h-10 px-5 text-xs font-bold bg-[#7E153A] hover:bg-[#630f2d] text-white rounded-xl cursor-pointer shrink-0"
+                  >
+                    {submittingBankProof ? (
+                      <Loader2 size={14} className="animate-spin mr-1.5" />
+                    ) : (
+                      <CheckCircle2 size={14} className="mr-1.5" />
+                    )}
+                    Submit Receipt
+                  </Button>
+                </div>
+                {bankProofPreview && (
+                  <img
+                    src={bankProofPreview}
+                    alt="Payment receipt preview"
+                    className="max-h-36 rounded-lg border border-gray-200 object-contain bg-white"
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
       {/* Real-time Order Timeline */}
       <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 lg:p-8 shadow-xs">
@@ -479,7 +804,7 @@ export default function OrderTrackingPage() {
               />
             </div>
 
-            {STATUS_STEPS.map((step, idx) => {
+            {displayStatusSteps.map((step, idx) => {
               const isCompleted = idx < currentStepIdx;
               const isCurrent = idx === currentStepIdx;
               const StepIcon = step.icon;
@@ -522,7 +847,7 @@ export default function OrderTrackingPage() {
 
           {/* Mobile Vertical Connected Stepper */}
           <div className="lg:hidden flex flex-col relative pl-2">
-            {STATUS_STEPS.map((step, idx) => {
+            {displayStatusSteps.map((step, idx) => {
               const isCompleted = idx < currentStepIdx;
               const isCurrent = idx === currentStepIdx;
               const StepIcon = step.icon;
@@ -646,8 +971,14 @@ export default function OrderTrackingPage() {
                                 suit.garmentType,
                                 suit.gender
                               )}
-                              {formatStitchingTierDisplay(suit.stitchingTier)
-                                ? ` · ${formatStitchingTierDisplay(suit.stitchingTier)}`
+                              {formatStitchingTierDisplay(
+                                suit.stitchingTier,
+                                suit.serviceType ?? sStyle?.serviceType
+                              )
+                                ? ` · ${formatStitchingTierDisplay(
+                                    suit.stitchingTier,
+                                    suit.serviceType ?? sStyle?.serviceType
+                                  )}`
                                 : ''}
                             </p>
 
