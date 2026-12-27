@@ -58,12 +58,12 @@ export const WOMEN_TROUSERS: DesignOption[] = [
   {
     name: 'Wide-Leg Trouser',
     image: '/images/tailor/w_trouser_wide_v3.png',
-    extraPrice: 150,
+    extraPrice: 200,
   },
   {
     name: 'Tapered Trouser',
     image: '/images/tailor/w_trouser_tapered_v2.png',
-    extraPrice: 150,
+    extraPrice: 200,
   },
 ];
 
@@ -242,17 +242,45 @@ export const MEN_TROUSERS: DesignOption[] = [
 ];
 
 export const MEN_SHALWARS: DesignOption[] = [
-  { name: 'Classic Shalwar', image: '/images/tailor/m_shalwar_classic_v2.png' },
+  {
+    name: 'Classic Shalwar',
+    image: '/images/tailor/m_shalwar_classic_v2.png',
+    extraPrice: 0,
+  },
   {
     name: 'Peshawari Shalwar',
     image: '/images/tailor/m_shalwar_peshawari_v2.png',
+    extraPrice: 0,
   },
   {
     name: 'Kandahari Shalwar',
     image: '/images/tailor/m_shalwar_kandahari_v2.png',
+    extraPrice: 250,
   },
-  { name: 'Dhoti Shalwar', image: '/images/tailor/m_shalwar_dhoti_v2.png' },
+  {
+    name: 'Dhoti Shalwar',
+    image: '/images/tailor/m_shalwar_dhoti_v2.png',
+    extraPrice: 250,
+  },
 ];
+
+export function calculateMenSuitAddonFee(params: {
+  trouserStyle?: string | null;
+  hasTrouser?: boolean;
+  stitchMode?: string | null;
+}): {
+  bottomExtra: number;
+  total: number;
+} {
+  if (params.stitchMode === 'same_as_image' || params.hasTrouser === false) {
+    return { bottomExtra: 0, total: 0 };
+  }
+  const bottomExtra =
+    [...MEN_TROUSERS, ...MEN_SHALWARS].find(
+      (o) => o.name === params.trouserStyle
+    )?.extraPrice ?? 0;
+  return { bottomExtra, total: bottomExtra };
+}
 
 export const FROCK_NECKLINES: DesignOption[] = [
   {
@@ -324,7 +352,7 @@ export const FROCK_STYLES: DesignOption[] = [
   {
     name: 'Flared',
     image: '/images/tailor/frock_style_flared_v2.png',
-    extraPrice: 700,
+    extraPrice: 1000,
   },
   {
     name: 'Anarkali',
@@ -347,17 +375,17 @@ export const FROCK_DAMANS: DesignOption[] = [
   {
     name: 'Curved',
     image: '/images/tailor/frock_daman_curved_v2.png',
-    extraPrice: 200,
+    extraPrice: 0,
   },
   {
     name: 'Round',
     image: '/images/tailor/frock_daman_round_v2.png',
-    extraPrice: 200,
+    extraPrice: 300,
   },
   {
     name: 'High-Low',
     image: '/images/tailor/frock_daman_highlow_v2.png',
-    extraPrice: 400,
+    extraPrice: 500,
   },
   {
     name: 'Scalloped',

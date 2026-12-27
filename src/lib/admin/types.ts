@@ -173,6 +173,7 @@ export interface AdminActorDTO {
 
 export interface OrderListItem {
   id: string;
+  metadata?: Record<string, unknown> | null;
   orderNumber: string;
   status: OrderStatus;
   priorityLevel: number;

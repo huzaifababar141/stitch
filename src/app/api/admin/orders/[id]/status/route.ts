@@ -2,7 +2,10 @@ import { NextRequest } from 'next/server';
 import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import { overrideOrderStatus } from '@/lib/services/admin.service';
+import {
+  overrideOrderStatus,
+  sanitizeOrderForUnitAdmin,
+} from '@/lib/services/admin.service';
 import { isWorkflowOrderStatus } from '@/lib/constants/order-statuses';
 
 export async function PATCH(
@@ -28,9 +31,15 @@ export async function PATCH(
       scopedUnitId: actor.isSuperAdmin ? null : actor.unit!.id,
       canDispatch: actor.isSuperAdmin || Boolean(actor.unit?.hasStockAccess),
     });
-    return apiSuccess(order, 200, {
-      message: 'Status updated successfully',
-    });
+    return apiSuccess(
+      actor.isSuperAdmin
+        ? order
+        : sanitizeOrderForUnitAdmin(order, actor.unit!.id, actor.unit),
+      200,
+      {
+        message: 'Status updated successfully',
+      }
+    );
   } catch (error) {
     return handleApiError(error);
   }

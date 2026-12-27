@@ -24,6 +24,8 @@ const STATUS_META: Record<string, { label: string; variant: BadgeVariant }> = {
   failed: { label: 'Failed', variant: 'destructive' },
   cancelled: { label: 'Cancelled', variant: 'destructive' },
   refunded: { label: 'Refunded', variant: 'secondary' },
+  safepay: { label: 'Online Payment', variant: 'info' },
+  bank_transfer: { label: 'Bank Transfer', variant: 'secondary' },
 };
 
 function titleCase(s: string) {

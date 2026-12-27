@@ -2,7 +2,10 @@ import { NextRequest } from 'next/server';
 import { requireAdminActor } from '@/lib/utils/auth';
 import { apiSuccess } from '@/lib/utils/response';
 import { handleApiError, AppError } from '@/lib/utils/errors';
-import { addAdminNote } from '@/lib/services/admin.service';
+import {
+  addAdminNote,
+  sanitizeOrderForUnitAdmin,
+} from '@/lib/services/admin.service';
 
 export async function PATCH(
   request: NextRequest,
@@ -23,7 +26,13 @@ export async function PATCH(
       note,
       actor.isSuperAdmin ? null : actor.unit!.id
     );
-    return apiSuccess(order, 200, { message: 'Note added successfully' });
+    return apiSuccess(
+      actor.isSuperAdmin
+        ? order
+        : sanitizeOrderForUnitAdmin(order, actor.unit!.id, actor.unit),
+      200,
+      { message: 'Note added successfully' }
+    );
   } catch (error) {
     return handleApiError(error);
   }

@@ -160,7 +160,7 @@ export default function AdminOrderDetailPage() {
               <h1 className="text-2xl font-semibold text-gray-900">
                 {order.orderNumber}
               </h1>
-              <StatusBadge status={order.status} />
+              <StatusBadge status={order.status} order={order} />
               {(() => {
                 const multiSuits = getOrderSuits(order);
                 return multiSuits ? (
@@ -182,7 +182,8 @@ export default function AdminOrderDetailPage() {
                   unknown
                 > | null;
                 const tierLabel = formatStitchingTierDisplay(
-                  styleMeta?.stitchingTier
+                  styleMeta?.stitchingTier,
+                  styleMeta?.serviceType
                 );
                 return `${formatGarmentDisplay(
                   styleMeta?.garmentSubtype,
@@ -497,13 +498,8 @@ export default function AdminOrderDetailPage() {
 
             return (
               <>
-                {!isSuperAdmin && visibleSuits.length < multiSuits.length && (
-                  <div className="rounded-xl border border-[#7E153A]/20 bg-[#FDF2F4] px-3.5 py-2 text-xs font-medium text-[#7E153A]">
-                    Showing {visibleSuits.length} of {multiSuits.length} suits
-                    assigned to your tailoring unit.
-                  </div>
-                )}
-                {visibleSuits.map((suit) => {
+                {visibleSuits.map((suit, displayIdx) => {
+                  const displayNum = isSuperAdmin ? suit.index : displayIdx + 1;
                   const sStyle = (suit.styleSnapshot || {}) as Record<
                     string,
                     unknown
@@ -514,7 +510,8 @@ export default function AdminOrderDetailPage() {
                     suit.gender
                   );
                   const tierLabel = formatStitchingTierDisplay(
-                    suit.stitchingTier
+                    suit.stitchingTier,
+                    suit.serviceType ?? sStyle?.serviceType
                   );
                   const suitUnitName =
                     suit.assignedUnitName ||
@@ -540,7 +537,7 @@ export default function AdminOrderDetailPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <span className="text-[11px] font-bold uppercase tracking-wider text-[#7E153A]">
-                              Suit #{suit.index} of {multiSuits.length}
+                              Suit #{displayNum} of {visibleSuits.length}
                             </span>
                             <h3 className="text-base font-semibold text-gray-900">
                               {suit.title}
@@ -612,7 +609,7 @@ export default function AdminOrderDetailPage() {
                       </div>
 
                       <SnapshotCard
-                        title={`Suit #${suit.index} — Measurements`}
+                        title={`Suit #${displayNum} — Measurements`}
                         snapshot={suit.measurementSnapshot}
                         isMeasurement
                         garmentHint={
@@ -621,12 +618,12 @@ export default function AdminOrderDetailPage() {
                         }
                       />
                       <SnapshotCard
-                        title={`Suit #${suit.index} — Style details`}
+                        title={`Suit #${displayNum} — Style details`}
                         snapshot={suit.styleSnapshot}
                         variant="style"
                       />
                       <SnapshotCard
-                        title={`Suit #${suit.index} — Product`}
+                        title={`Suit #${displayNum} — Product`}
                         snapshot={suit.productSnapshot}
                         variant="product"
                         hidePrice={!isSuperAdmin}
@@ -691,10 +688,18 @@ export default function AdminOrderDetailPage() {
                 return order.assignedUnit ? (
                   <>
                     <InfoRow label="Unit" value={order.assignedUnit.name} />
-                    <InfoRow
-                      label="Location"
-                      value={`${order.assignedUnit.location}, ${order.assignedUnit.city}`}
-                    />
+                    {(order.assignedUnit.location ||
+                      order.assignedUnit.city) && (
+                      <InfoRow
+                        label="Location"
+                        value={[
+                          order.assignedUnit.location,
+                          order.assignedUnit.city,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      />
+                    )}
                     {order.assignedUnit.manager && (
                       <InfoRow
                         label="Manager"
@@ -1066,6 +1071,14 @@ export default function AdminOrderDetailPage() {
             targetSuit?.assignedTailorId ?? order.assignedTailor?.id ?? ''
           }
           suitIndex={targetSuitIndex}
+          displaySuitNumber={
+            targetSuitIndex != null && allOrderSuits
+              ? isSuperAdmin
+                ? targetSuitIndex
+                : allOrderSuits.findIndex((s) => s.index === targetSuitIndex) +
+                  1
+              : null
+          }
           suitTitle={targetSuit?.title}
           onClose={() => {
             setModal(null);
@@ -1616,6 +1629,7 @@ function AssignTailorModal({
   unitId,
   currentTailorId,
   suitIndex,
+  displaySuitNumber,
   suitTitle,
   onClose,
 }: {
@@ -1623,6 +1637,7 @@ function AssignTailorModal({
   unitId?: string;
   currentTailorId: string;
   suitIndex?: number | null;
+  displaySuitNumber?: number | null;
   suitTitle?: string;
   onClose: () => void;
 }) {
@@ -1645,11 +1660,13 @@ function AssignTailorModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {suitIndex ? `Assign Tailor — Suit #${suitIndex}` : 'Assign tailor'}
+            {suitIndex
+              ? `Assign Tailor — Suit #${displaySuitNumber ?? suitIndex}`
+              : 'Assign tailor'}
           </DialogTitle>
           <DialogDescription>
             {suitIndex
-              ? `Assign a tailor for Suit #${suitIndex}${suitTitle ? ` (${suitTitle})` : ''}. Assigning moves the order into stitching.`
+              ? `Assign a tailor for Suit #${displaySuitNumber ?? suitIndex}${suitTitle ? ` (${suitTitle})` : ''}. Assigning moves the order into stitching.`
               : 'Assigning moves the order into stitching and notifies the tailor.'}
           </DialogDescription>
         </DialogHeader>

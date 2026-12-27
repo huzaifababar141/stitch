@@ -23,6 +23,7 @@ export const createOrderSchema = z.object({
   styleConfigId: z.string().uuid().optional(),
   stylePreferences: z
     .object({
+      serviceType: z.enum(['stitching', 'alteration']).optional(),
       stitchMode: z.enum(['same_as_image', 'custom']).optional(),
       gender: z.string().optional(),
       garmentSubtype: z.string().optional(),

@@ -211,9 +211,6 @@ export default function PaymentsPage() {
               <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
                 Billing & Payments
               </h1>
-              <span className="bg-blue-50 text-blue-700 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                100% Encrypted
-              </span>
             </div>
           </div>
           <p className="text-xs text-gray-500 max-w-xl leading-relaxed">

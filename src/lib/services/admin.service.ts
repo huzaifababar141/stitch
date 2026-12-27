@@ -67,22 +67,47 @@ function getAllOrderTailorIds(order: {
 }
 
 /**
- * Strips all customer financial, billing, payment proof, and coupon fields
- * before returning an order payload to a Unit Admin (workshop manager).
+ * Strips all customer financial, billing, payment proof, coupon fields, and any
+ * suits/history belonging to other tailoring units before returning an order
+ * payload to a Unit Admin (workshop manager). When only one suit of a
+ * multi-suit order is assigned to the unit, the payload is normalized to a
+ * standard single-suit order so no multi-suit indication leaks to the unit.
  */
 export function sanitizeOrderForUnitAdmin<T extends Record<string, any>>(
-  order: T
+  order: T,
+  scopedUnitId?: string | null,
+  scopedUnit?: {
+    id: string;
+    name: string;
+    location?: string | null;
+    city?: string | null;
+  } | null
 ): T {
   if (!order || typeof order !== 'object') return order;
 
-  const cleanProductSnap =
-    order.productSnapshot && typeof order.productSnapshot === 'object'
-      ? { ...(order.productSnapshot as Record<string, unknown>) }
-      : order.productSnapshot;
-  if (cleanProductSnap && typeof cleanProductSnap === 'object') {
-    delete (cleanProductSnap as Record<string, unknown>).priceOriginal;
-    delete (cleanProductSnap as Record<string, unknown>).price;
-  }
+  const isSplitOrder = isOrderSplitAcrossUnits(order);
+
+  const stripProductPrices = (snap: unknown) => {
+    if (!snap || typeof snap !== 'object') return snap;
+    const copy = { ...(snap as Record<string, unknown>) };
+    delete copy.priceOriginal;
+    delete copy.price;
+    return copy;
+  };
+
+  let cleanProductSnap = stripProductPrices(order.productSnapshot);
+  let cleanStyleSnap = order.styleSnapshot;
+  let cleanMeasurementSnap = order.measurementSnapshot;
+  let cleanGarmentType = order.garmentType;
+  let cleanInternalNotes = order.internalNotes;
+  let cleanAssignedTailor = order.assignedTailor;
+  let cleanAssignedTailorId = order.assignedTailorId;
+  let cleanAssignedUnit = order.assignedUnit;
+  let cleanAssignedUnitId = order.assignedUnitId;
+  let cleanStatusHistory = order.statusHistory;
+
+  const unitSuitIndices = new Set<number>();
+  let promotedSingleSuit = false;
 
   let cleanMeta = order.metadata;
   if (order.metadata && typeof order.metadata === 'object') {
@@ -90,27 +115,124 @@ export function sanitizeOrderForUnitAdmin<T extends Record<string, any>>(
     delete metaCopy.fabricPrice;
     delete metaCopy.paymentProofUrl;
     delete metaCopy.batchTotal;
+    delete metaCopy.assignedUnitIds;
+    if (isSplitOrder) {
+      metaCopy._dispatchManagedBySuperAdmin = true;
+    }
+
     if (Array.isArray(metaCopy.items)) {
-      metaCopy.items = metaCopy.items.map((item: any) => {
+      const sanitizedAll = metaCopy.items.map((item: any) => {
         if (!item || typeof item !== 'object') return item;
         const itemCopy = { ...item };
         delete itemCopy.fabricFee;
         delete itemCopy.stitchingFee;
         delete itemCopy.addonFee;
         delete itemCopy.subtotal;
-        if (
-          itemCopy.productSnapshot &&
-          typeof itemCopy.productSnapshot === 'object'
-        ) {
-          const ps = { ...itemCopy.productSnapshot };
-          delete ps.priceOriginal;
-          delete ps.price;
-          itemCopy.productSnapshot = ps;
+        if (itemCopy.productSnapshot) {
+          itemCopy.productSnapshot = stripProductPrices(
+            itemCopy.productSnapshot
+          );
         }
         return itemCopy;
       });
+
+      const unitItems = scopedUnitId
+        ? sanitizedAll.filter(
+            (item: any) =>
+              (item?.assignedUnitId ?? order.assignedUnitId ?? null) ===
+              scopedUnitId
+          )
+        : sanitizedAll;
+
+      for (const it of unitItems) {
+        if (typeof it?.index === 'number') {
+          unitSuitIndices.add(it.index);
+        }
+      }
+
+      if (scopedUnitId && unitItems.length === 1) {
+        // Normalize to a single-suit order for this unit so no multi-suit
+        // badges, counters, or sibling suits appear anywhere in UI or PDF.
+        const single = unitItems[0];
+        promotedSingleSuit = true;
+        delete metaCopy.items;
+        delete metaCopy.suitCount;
+
+        if (single.productSnapshot) {
+          cleanProductSnap = single.productSnapshot;
+        }
+        if (single.styleSnapshot) {
+          cleanStyleSnap = single.styleSnapshot;
+        }
+        if (single.measurementSnapshot) {
+          cleanMeasurementSnap = single.measurementSnapshot;
+        }
+        if (single.garmentType) {
+          cleanGarmentType = single.garmentType;
+        }
+        cleanInternalNotes = single.internalNotes ?? null;
+
+        // Scope tailor display to this suit's assigned tailor
+        if (single.assignedTailorId) {
+          cleanAssignedTailorId = single.assignedTailorId;
+          if (order.assignedTailor?.id !== single.assignedTailorId) {
+            cleanAssignedTailor = {
+              id: single.assignedTailorId,
+              firstName: single.assignedTailorName || 'Assigned Tailor',
+              lastName: null,
+              phone: null,
+            };
+          }
+        } else {
+          cleanAssignedTailorId = null;
+          cleanAssignedTailor = null;
+        }
+
+        // Scope unit display to this unit if order.assignedUnit belongs to another unit
+        if (order.assignedUnit?.id !== scopedUnitId) {
+          cleanAssignedUnitId = scopedUnitId;
+          cleanAssignedUnit = {
+            id: scopedUnitId,
+            name:
+              scopedUnit?.name ||
+              single.assignedUnitName ||
+              order.assignedUnit?.name ||
+              'Assigned Unit',
+            location: scopedUnit?.location ?? '',
+            city: scopedUnit?.city ?? '',
+            manager: null,
+          };
+        }
+      } else if (scopedUnitId && unitItems.length > 1) {
+        metaCopy.items = unitItems;
+        metaCopy.suitCount = unitItems.length;
+      } else {
+        metaCopy.items = unitItems;
+      }
     }
     cleanMeta = metaCopy;
+  }
+
+  // Filter statusHistory so notes referencing other units' suits are never shown,
+  // and strip "Suit #N (...)" prefixes when normalized to a single-suit order.
+  if (scopedUnitId && Array.isArray(order.statusHistory)) {
+    cleanStatusHistory = order.statusHistory
+      .filter((entry: any) => {
+        const note = typeof entry?.notes === 'string' ? entry.notes : '';
+        const match = note.match(/Suit #(\d+)/i);
+        if (!match) return true;
+        if (unitSuitIndices.size === 0) return false;
+        return unitSuitIndices.has(Number(match[1]));
+      })
+      .map((entry: any) => {
+        if (!promotedSingleSuit || typeof entry?.notes !== 'string') {
+          return entry;
+        }
+        const cleanedNote = entry.notes
+          .replace(/^Suit #\d+(?:\s*\([^)]*\))?\s+assigned\b/i, 'Assigned')
+          .replace(/^Suit #\d+(?:\s*\([^)]*\))?\s*[:\-–—]?\s*/i, '');
+        return { ...entry, notes: cleanedNote };
+      });
   }
 
   return {
@@ -122,7 +244,16 @@ export function sanitizeOrderForUnitAdmin<T extends Record<string, any>>(
     discountAmount: '0',
     payments: [],
     coupon: null,
+    garmentType: cleanGarmentType,
+    internalNotes: cleanInternalNotes,
+    assignedTailorId: cleanAssignedTailorId,
+    assignedTailor: cleanAssignedTailor,
+    assignedUnitId: cleanAssignedUnitId,
+    assignedUnit: cleanAssignedUnit,
     productSnapshot: cleanProductSnap,
+    styleSnapshot: cleanStyleSnap,
+    measurementSnapshot: cleanMeasurementSnap,
+    statusHistory: cleanStatusHistory,
     metadata: cleanMeta,
   };
 }
@@ -484,9 +615,7 @@ export async function assignOrderToUnit(
     });
     await NotificationsService.notifyUnitOrderAssigned({
       orderId: updatedOrder.id,
-      orderNumber: hasSpecificSuit
-        ? `${updatedOrder.orderNumber} (Suit #${suitIndex})`
-        : updatedOrder.orderNumber,
+      orderNumber: updatedOrder.orderNumber,
       managerUserId: unit.manager.id,
       unitName: unit.name,
       garmentType: hasSpecificSuit ? targetSuitTitle : updatedOrder.garmentType,

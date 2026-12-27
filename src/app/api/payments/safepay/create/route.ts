@@ -13,9 +13,12 @@ import { getSiteUrl } from '@/lib/email';
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
-    if (!isSafepayConfigured()) {
+    if (
+      process.env.NEXT_PUBLIC_ENABLE_ONLINE_PAYMENT !== 'true' ||
+      !isSafepayConfigured()
+    ) {
       throw AppError.badRequest(
-        'Online payment via Safepay is not configured right now. Please use Direct Bank Transfer.'
+        'Online payment is not enabled right now. Please use Direct Bank Transfer.'
       );
     }
 
@@ -44,7 +47,7 @@ export async function POST(request: NextRequest) {
     }
 
     const amountPkr = Number(order.totalAmount);
-    const { tracker, raw } = await initSafepayTracker({
+    const { tracker, tbt, raw } = await initSafepayTracker({
       amountPkr,
       orderNumber: order.orderNumber,
     });
@@ -88,6 +91,7 @@ export async function POST(request: NextRequest) {
 
     const checkoutUrl = buildSafepayCheckoutUrl({
       tracker,
+      tbt,
       orderId: order.id,
       orderNumber: order.orderNumber,
       origin: reqOrigin,

@@ -197,7 +197,7 @@ export default function AdminDashboardPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={o.status} />
+                        <StatusBadge status={o.status} order={o} />
                       </TableCell>
                       <TableCell className="text-gray-500">
                         {formatDate(o.createdAt)}
@@ -471,7 +471,7 @@ export default function AdminDashboardPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={o.status} />
+                      <StatusBadge status={o.status} order={o} />
                     </TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(o.totalAmount)}

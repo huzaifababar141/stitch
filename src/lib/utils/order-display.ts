@@ -68,9 +68,18 @@ export function formatGarmentDisplay(
   return baseLabel;
 }
 
-export function formatStitchingTierDisplay(tier?: unknown): string | null {
+export function formatStitchingTierDisplay(
+  tier?: unknown,
+  serviceType?: unknown
+): string | null {
   const t = cleanStr(tier)?.toLowerCase();
   if (!t) return null;
+  if (cleanStr(serviceType)?.toLowerCase() === 'alteration') {
+    if (t === 'basic') return 'Basic Alteration';
+    if (t === 'standard') return 'Standard Alteration';
+    if (t === 'luxury') return 'Luxury Alteration';
+    return `${titleCase(t)} Alteration`;
+  }
   if (t === 'basic') return 'Basic Stitching';
   if (t === 'standard') return 'Standard Stitching';
   if (t === 'luxury') return 'Luxury Designer';
@@ -201,10 +210,22 @@ export function formatStyleSnapshotEntries(
   const isPantCoat = garmentSubtype === 'pant_coat';
   const isFrock = garmentSubtype === 'frock_maxi';
   const stitchMode = cleanStr(style.stitchMode)?.toLowerCase();
+  const serviceType = cleanStr(style.serviceType)?.toLowerCase();
 
   const pockets =
     cleanStr(style.pocketStyle) || cleanStr(style.pocketPreference);
   const specialInstr = cleanStr(style.specialInstructions);
+
+  if (serviceType === 'alteration') {
+    entries.push({
+      label: 'Service',
+      value: 'Alter Existing Outfit (Ready-Made)',
+    });
+    if (options.includeSpecialInstructions && specialInstr) {
+      entries.push({ label: 'Alteration Instructions', value: specialInstr });
+    }
+    return entries;
+  }
 
   const waistcoatStyle = cleanStr(style.waistcoatStyle);
 
@@ -493,6 +514,7 @@ export interface OrderSuitItem {
   garmentType: string;
   garmentSubtype: string;
   gender: string;
+  serviceType?: 'stitching' | 'alteration';
   stitchingTier: string;
   productId: string | null;
   isInHouseStock: boolean;
@@ -563,6 +585,13 @@ export function isOrderSplitAcrossUnits(order: {
   assignedUnitId?: string | null;
   metadata?: unknown;
 }): boolean {
+  const meta =
+    order?.metadata && typeof order.metadata === 'object'
+      ? (order.metadata as Record<string, unknown>)
+      : null;
+  if (meta?._dispatchManagedBySuperAdmin === true) {
+    return true;
+  }
   return getOrderAssignedUnitIds(order).length > 1;
 }
 

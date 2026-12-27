@@ -192,19 +192,45 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
         typeof styleSnap.stitchingTier === 'string'
           ? styleSnap.stitchingTier.toLowerCase()
           : 'standard';
+      const isAlteration = styleSnap.serviceType === 'alteration';
       const isSherwani =
-        styleSnap.garmentSubtype === 'sherwani' ||
-        styleSnap.waistcoatStyle === 'sherwani';
-      const turnaroundLabel =
-        tierRaw === 'luxury'
-          ? '5 working days'
+        !isAlteration &&
+        (styleSnap.garmentSubtype === 'sherwani' ||
+          styleSnap.waistcoatStyle === 'sherwani');
+      const isPantCoat2Piece =
+        !isAlteration &&
+        styleSnap.garmentSubtype === 'pant_coat' &&
+        (!styleSnap.pantCoatPieces || styleSnap.pantCoatPieces === '2_piece');
+      const turnaroundLabel = isAlteration
+        ? tierRaw === 'luxury'
+          ? '3–4 working days'
           : tierRaw === 'basic'
-            ? isSherwani
+            ? '6–7 working days'
+            : '5–6 working days'
+        : isPantCoat2Piece
+          ? tierRaw === 'luxury'
+            ? '4–6 working days'
+            : tierRaw === 'basic'
               ? '9–10 working days'
-              : '7–10 working days'
-            : isSherwani
-              ? '7–8 working days'
-              : '6–8 working days';
+              : '7–8 working days'
+          : tierRaw === 'luxury'
+            ? '5 working days'
+            : tierRaw === 'basic'
+              ? isSherwani
+                ? '9–10 working days'
+                : '7–10 working days'
+              : isSherwani
+                ? '7–8 working days'
+                : '6–8 working days';
+
+      const orderMeta =
+        order.metadata && typeof order.metadata === 'object'
+          ? (order.metadata as Record<string, unknown>)
+          : {};
+      const paymentMethodLabel =
+        orderMeta.paymentMethod === 'safepay'
+          ? 'Online Payment'
+          : 'Bank Transfer (Meezan Bank)';
 
       const receipt = orderConfirmationEmail({
         orderNumber: order.orderNumber,
@@ -219,7 +245,7 @@ export async function notifyOrderCreated(orderId: string): Promise<void> {
         deliveryFee: Number(order.deliveryFee),
         discountAmount: Number(order.discountAmount || 0),
         totalAmount: Number(order.totalAmount),
-        paymentMethod: 'Bank Transfer (Meezan Bank)',
+        paymentMethod: paymentMethodLabel,
         deliveryAddress: addressLine,
         turnaroundLabel,
       });
@@ -574,12 +600,51 @@ export async function notifyOrderAssignedToUnit(
     ]);
     if (!order || !unit?.manager?.email) return;
 
-    const fabricSource =
+    const meta =
+      order.metadata && typeof order.metadata === 'object'
+        ? (order.metadata as Record<string, unknown>)
+        : null;
+    const rawItems = Array.isArray(meta?.items)
+      ? (meta.items as Array<Record<string, unknown>>)
+      : null;
+    const unitSuits =
+      rawItems && rawItems.length > 1
+        ? rawItems.filter(
+            (s) =>
+              (s.assignedUnitId ?? order.assignedUnitId ?? null) === unit.id
+          )
+        : null;
+
+    let resolvedGarmentLabel = formatGarmentLabel(
+      order.garmentType,
+      order.styleSnapshot
+    );
+    let fabricSource =
       order.product?.unitId === unit.id
         ? 'Unit Own Stock'
         : order.product?.name
           ? `HQ Stock — ${order.product.name}`
           : 'Customer Fabric / External Link';
+
+    if (unitSuits && unitSuits.length === 1) {
+      const suit = unitSuits[0];
+      const ps =
+        suit.productSnapshot && typeof suit.productSnapshot === 'object'
+          ? (suit.productSnapshot as Record<string, unknown>)
+          : null;
+      resolvedGarmentLabel = formatGarmentLabel(
+        String(suit.garmentType || order.garmentType),
+        suit.styleSnapshot
+      );
+      fabricSource =
+        ps?.unitId === unit.id
+          ? 'Unit Own Stock'
+          : ps?.isInHouseStock && typeof ps?.name === 'string'
+            ? `HQ Stock — ${ps.name}`
+            : 'Customer Fabric / External Link';
+    } else if (unitSuits && unitSuits.length > 1) {
+      resolvedGarmentLabel = `${unitSuits.length} Suits`;
+    }
 
     const rendered = unitOrderAssignedEmail({
       managerName: formatFullName(
@@ -589,7 +654,7 @@ export async function notifyOrderAssignedToUnit(
       unitName: unit.name,
       orderId: order.id,
       orderNumber: order.orderNumber,
-      garmentLabel: formatGarmentLabel(order.garmentType, order.styleSnapshot),
+      garmentLabel: resolvedGarmentLabel,
       fabricSource,
       city: order.deliveryAddress?.city || 'Pakistan',
       priorityLevel: order.priorityLevel,

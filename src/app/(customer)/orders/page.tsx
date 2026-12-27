@@ -20,6 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getOrderSuitCount } from '@/lib/utils/order-display';
 import {
   formatWorkflowOrderStatus,
+  hasOrderPaymentProof,
   normalizeToWorkflowStatus,
 } from '@/lib/constants/order-statuses';
 
@@ -66,7 +67,7 @@ export default function MyOrdersPage() {
     fetchOrders();
   }, [user, authLoading]);
 
-  const getStatusInfo = (status: string) => {
+  const getStatusInfo = (status: string, order?: any) => {
     if (status === 'cancelled' || status === 'refunded') {
       return {
         label: formatWorkflowOrderStatus(status),
@@ -75,11 +76,15 @@ export default function MyOrdersPage() {
     }
     const normalized = normalizeToWorkflowStatus(status);
     switch (normalized) {
-      case 'pending_payment':
+      case 'pending_payment': {
+        const hasProof = hasOrderPaymentProof(order);
         return {
-          label: 'Payment Verification',
-          color: 'bg-amber-50 text-amber-700 border-amber-200',
+          label: hasProof ? 'Payment Verification' : 'Payment Pending',
+          color: hasProof
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-orange-50 text-orange-700 border-orange-200',
         };
+      }
       case 'payment_confirmed':
         return {
           label: 'Payment Verified',
@@ -256,7 +261,7 @@ export default function MyOrdersPage() {
       ) : (
         <div className="space-y-3 sm:space-y-4 min-w-0 w-full">
           {filteredOrders.map((order) => {
-            const statusInfo = getStatusInfo(order.status);
+            const statusInfo = getStatusInfo(order.status, order);
             const placedDate = order.createdAt
               ? new Date(order.createdAt).toLocaleDateString('en-PK', {
                   day: 'numeric',

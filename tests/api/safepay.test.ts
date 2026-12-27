@@ -19,9 +19,10 @@ describe('Safepay Payment Integration Helpers', () => {
     process.env = { ...originalEnv };
   });
 
-  it('builds a valid Safepay hosted checkout URL with redirect, cancel, and webhook flags', () => {
+  it('builds a valid Safepay Payments 2.0 hosted checkout URL with tbt, redirect, cancel, and webhook flags', () => {
     const url = buildSafepayCheckoutUrl({
       tracker: 'track_abc123',
+      tbt: 'tbt_token_xyz',
       orderId: 'order-uuid-1',
       orderNumber: 'ORD-12345678',
       origin: 'https://stitch-lake-sigma.vercel.app/',
@@ -29,11 +30,12 @@ describe('Safepay Payment Integration Helpers', () => {
 
     const parsed = new URL(url);
     expect(parsed.origin).toBe('https://sandbox.api.getsafepay.com');
-    expect(parsed.pathname).toBe('/components');
-    expect(parsed.searchParams.get('env')).toBe('sandbox');
-    expect(parsed.searchParams.get('beacon')).toBe('track_abc123');
+    expect(parsed.pathname).toBe('/embedded/');
+    expect(parsed.searchParams.get('environment')).toBe('sandbox');
+    expect(parsed.searchParams.get('tracker')).toBe('track_abc123');
+    expect(parsed.searchParams.get('tbt')).toBe('tbt_token_xyz');
+    expect(parsed.searchParams.get('source')).toBe('hosted');
     expect(parsed.searchParams.get('order_id')).toBe('ORD-12345678');
-    expect(parsed.searchParams.get('webhooks')).toBe('true');
     expect(parsed.searchParams.get('redirect_url')).toBe(
       'https://stitch-lake-sigma.vercel.app/orders/order-uuid-1?safepay=success'
     );

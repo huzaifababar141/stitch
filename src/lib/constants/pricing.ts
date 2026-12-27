@@ -5,17 +5,58 @@
 
 export type StitchingTierKey = 'basic' | 'standard' | 'luxury';
 
+export type ServiceType = 'stitching' | 'alteration';
+
 export type PantCoatPieceOption = 'only_coat' | '2_piece' | '3_piece';
 
 export type WaistcoatStyleOption = 'waistcoat' | 'sherwani';
+
+export const ALTERATION_TIERS: Record<
+  StitchingTierKey,
+  { name: string; days: string; price: number; highlights: string[] }
+> = {
+  basic: {
+    name: 'Basic Alteration',
+    days: '6-7 Days',
+    price: 1200,
+    highlights: [
+      'Essential fitting & length adjustments',
+      'Neat seam finishing & pressing',
+    ],
+  },
+  standard: {
+    name: 'Standard Alteration',
+    days: '5-6 Days',
+    price: 1499,
+    highlights: [
+      'Full tailored fit (chest, waist, sleeves & length)',
+      'Clean re-stitching & refined finishing',
+    ],
+  },
+  luxury: {
+    name: 'Luxury Alteration',
+    days: '3-4 Days',
+    price: 1799,
+    highlights: [
+      'Priority 3–4 day turnaround',
+      'Precision bespoke refitting & delicate finish',
+    ],
+  },
+};
 
 export const PANT_COAT_PIECE_TIERS: Record<
   PantCoatPieceOption,
   Record<StitchingTierKey, number>
 > = {
   only_coat: { basic: 6500, standard: 7000, luxury: 8000 },
-  '2_piece': { basic: 10000, standard: 13000, luxury: 15000 },
-  '3_piece': { basic: 13000, standard: 15000, luxury: 17000 },
+  '2_piece': { basic: 12999, standard: 13999, luxury: 15999 },
+  '3_piece': { basic: 14999, standard: 16999, luxury: 17999 },
+};
+
+const PANT_COAT_2_PIECE_DAYS: Record<StitchingTierKey, string> = {
+  basic: '9-10 Days',
+  standard: '7-8 Days',
+  luxury: '4-6 Days',
 };
 
 export function normalizePantCoatPieces(
@@ -31,7 +72,7 @@ export const WAISTCOAT_STYLE_TIERS: Record<
   Record<StitchingTierKey, number>
 > = {
   waistcoat: { basic: 3500, standard: 4000, luxury: 4500 },
-  sherwani: { basic: 12000, standard: 15000, luxury: 17000 },
+  sherwani: { basic: 6999, standard: 7499, luxury: 7999 },
 };
 
 export const SHERWANI_TIER_CONFIG: Record<
@@ -140,8 +181,8 @@ export const FEMALE_GARMENTS: GarmentPricingOption[] = [
 // Stitching Type            Basic        Standard     Luxury
 // Shalwar Kameez / Trousers Rs. 2,200    Rs. 2,500    Rs. 3,000
 // Waist Coat                Rs. 3,500    Rs. 4,000    Rs. 4,500
-// Pent Coat (2-Piece)       Rs. 10,000   Rs. 13,000   Rs. 15,000
-// Pent Coat (3-Piece)       Rs. 13,000   Rs. 15,000   Rs. 17,000
+// Pent Coat (2-Piece)       Rs. 12,999   Rs. 13,999   Rs. 15,999
+// Pent Coat (3-Piece)       Rs. 14,999   Rs. 16,999   Rs. 17,999
 export const MENS_GARMENTS: GarmentPricingOption[] = [
   {
     key: 'full_suit',
@@ -175,9 +216,9 @@ export const MENS_GARMENTS: GarmentPricingOption[] = [
     image: '/images/tailor/garment_m_pentcoat_v2.png',
     prismaGarmentType: 'other',
     tiers: {
-      basic: 10000,
-      standard: 13000,
-      luxury: 15000,
+      basic: 12999,
+      standard: 13999,
+      luxury: 15999,
     },
   },
 ];
@@ -262,15 +303,30 @@ export function getStitchingTiers(
   garmentKey: string = 'full_suit',
   customPrices?: CustomStitchingPrices,
   pantCoatPieces?: PantCoatPieceOption,
-  waistcoatStyle?: WaistcoatStyleOption
+  waistcoatStyle?: WaistcoatStyleOption,
+  serviceType: ServiceType = 'stitching'
 ): StitchingTierInfo[] {
+  const tierKeys: StitchingTierKey[] = ['basic', 'standard', 'luxury'];
+
+  if (serviceType === 'alteration') {
+    return tierKeys.map((key) => {
+      const cfg = ALTERATION_TIERS[key];
+      return {
+        key,
+        name: cfg.name,
+        days: cfg.days,
+        desc: cfg.highlights.join(' · '),
+        highlights: cfg.highlights,
+        price: cfg.price,
+      };
+    });
+  }
+
   const garments = gender === 'male' ? MENS_GARMENTS : FEMALE_GARMENTS;
   const garment =
     garments.find((g) => g.key === garmentKey) ||
     garments.find((g) => g.prismaGarmentType === garmentKey) ||
     garments[0];
-
-  const tierKeys: StitchingTierKey[] = ['basic', 'standard', 'luxury'];
   const normalizedPieces: PantCoatPieceOption =
     normalizePantCoatPieces(pantCoatPieces);
   const normalizedWaistcoatStyle: WaistcoatStyleOption =
@@ -279,6 +335,10 @@ export function getStitchingTiers(
     gender === 'male' &&
     garment.key === 'waistcoat' &&
     normalizedWaistcoatStyle === 'sherwani';
+  const isPantCoat2Piece =
+    gender === 'male' &&
+    garment.key === 'pant_coat' &&
+    normalizedPieces === '2_piece';
 
   return tierKeys.map((key) => {
     const customVal = customPrices?.[key];
@@ -308,7 +368,9 @@ export function getStitchingTiers(
         : TIER_METADATA[key].name,
       days: isSherwani
         ? SHERWANI_TIER_CONFIG[key].days
-        : TIER_METADATA[key].days,
+        : isPantCoat2Piece
+          ? PANT_COAT_2_PIECE_DAYS[key]
+          : TIER_METADATA[key].days,
       desc: highlights.join(' · '),
       highlights,
       price: resolvedPrice,
@@ -325,10 +387,15 @@ export function calculateStitchingFee(
   tier: string = 'standard',
   customPrices?: CustomStitchingPrices,
   pantCoatPieces?: PantCoatPieceOption,
-  waistcoatStyle?: WaistcoatStyleOption
+  waistcoatStyle?: WaistcoatStyleOption,
+  serviceType: ServiceType = 'stitching'
 ): number {
   const normalizedTier: StitchingTierKey =
     tier === 'basic' ? 'basic' : tier === 'luxury' ? 'luxury' : 'standard';
+
+  if (serviceType === 'alteration') {
+    return ALTERATION_TIERS[normalizedTier].price;
+  }
 
   const customVal = customPrices?.[normalizedTier];
   if (

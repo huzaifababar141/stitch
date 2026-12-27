@@ -297,7 +297,7 @@ function AdminOrdersContent() {
                         </TableCell>
                       )}
                       <TableCell>
-                        <StatusBadge status={o.status} />
+                        <StatusBadge status={o.status} order={o} />
                       </TableCell>
                       <TableCell>
                         {o.priorityLevel > 0 ? (
