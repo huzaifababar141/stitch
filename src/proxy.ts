@@ -2,6 +2,22 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
+  const url = request.nextUrl.pathname;
+
+  // Serve concise Markdown context when AI agents explicitly request text/markdown on the homepage
+  const acceptHeader = request.headers.get('accept') || '';
+  if (
+    url === '/' &&
+    acceptHeader.includes('text/markdown') &&
+    !acceptHeader.includes('text/html')
+  ) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = '/llms.txt';
+    const mdResponse = NextResponse.rewrite(rewriteUrl);
+    mdResponse.headers.set('Vary', 'Accept');
+    return mdResponse;
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -33,19 +49,30 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const url = request.nextUrl.pathname;
-
   // Specific route classification
   const isAdminLogin = url === '/admin/login';
   const isAdminRoute = url.startsWith('/admin') && !isAdminLogin;
   const isCustomerAuthRoute =
     url.startsWith('/login') || url.startsWith('/register');
   const isApiRoute = url.startsWith('/api/');
+  const isCrawlerRoute =
+    url === '/robots.txt' ||
+    url === '/sitemap.xml' ||
+    url === '/llms.txt' ||
+    url === '/llms-full.txt' ||
+    url === '/manifest.webmanifest' ||
+    url.startsWith('/.well-known');
+
   const isPublicRoute =
     url === '/' ||
+    isCrawlerRoute ||
     url.startsWith('/reset-password') ||
     url.startsWith('/terms') ||
     url.startsWith('/privacy') ||
+    url.startsWith('/pricing') ||
+    url.startsWith('/brand-stitching') ||
+    url.startsWith('/alterations') ||
+    url.startsWith('/cities') ||
     url.startsWith('/stock') ||
     url.startsWith('/help') ||
     url.startsWith('/api/products') ||
@@ -56,7 +83,22 @@ export async function proxy(request: NextRequest) {
     url.startsWith('/track') ||
     isAdminLogin;
 
-  const isProtectedRoute = !isPublicRoute && !isCustomerAuthRoute;
+  // Explicit protected customer paths so unknown URLs return a real HTTP 404 instead of soft-404 redirecting to /login
+  const isProtectedCustomerRoute =
+    url.startsWith('/dashboard') ||
+    url.startsWith('/orders') ||
+    url.startsWith('/new-order') ||
+    url.startsWith('/measurements') ||
+    url.startsWith('/address') ||
+    url.startsWith('/payments') ||
+    url.startsWith('/reviews') ||
+    url.startsWith('/settings') ||
+    url.startsWith('/designs');
+
+  const isProtectedRoute =
+    !isPublicRoute &&
+    !isCustomerAuthRoute &&
+    (isAdminRoute || isProtectedCustomerRoute);
 
   // 1. Unauthenticated users handling
   if (!user) {
@@ -65,7 +107,7 @@ export async function proxy(request: NextRequest) {
         new URL(`/admin/login?redirect=${encodeURIComponent(url)}`, request.url)
       );
     }
-    // Only redirect page/document navigations to /login, never API routes
+    // Only redirect protected page/document navigations to /login, never API routes or unknown 404s
     if (isProtectedRoute && !isApiRoute) {
       return NextResponse.redirect(
         new URL(`/login?redirect=${encodeURIComponent(url)}`, request.url)
@@ -102,6 +144,14 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  if (url === '/') {
+    const existingVary = supabaseResponse.headers.get('Vary');
+    supabaseResponse.headers.set(
+      'Vary',
+      existingVary ? `${existingVary}, Accept` : 'Accept'
+    );
+  }
+
   return supabaseResponse;
 }
 
@@ -112,8 +162,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
+     * - SEO / AI crawler / manifest routes
+     * - static image assets
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|manifest\\.webmanifest|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };
