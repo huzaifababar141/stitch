@@ -18,6 +18,77 @@ export async function proxy(request: NextRequest) {
     return mdResponse;
   }
 
+  // Specific route classification (checked BEFORE touching Supabase Auth so
+  // public pages, API routes, and RSC prefetches never trigger burst getUser()
+  // calls or refresh-token rotation races).
+  const isAdminLogin = url === '/admin/login';
+  const isAdminRoute = url.startsWith('/admin') && !isAdminLogin;
+  const isCustomerAuthRoute =
+    url.startsWith('/login') || url.startsWith('/register');
+  const isApiRoute = url.startsWith('/api/');
+  const isPrefetch =
+    request.headers.get('next-router-prefetch') === '1' ||
+    request.headers.get('purpose') === 'prefetch';
+
+  const isCrawlerRoute =
+    url === '/robots.txt' ||
+    url === '/sitemap.xml' ||
+    url === '/llms.txt' ||
+    url === '/llms-full.txt' ||
+    url === '/manifest.webmanifest' ||
+    url.startsWith('/.well-known');
+
+  const isPublicRoute =
+    url === '/' ||
+    isCrawlerRoute ||
+    url.startsWith('/reset-password') ||
+    url.startsWith('/terms') ||
+    url.startsWith('/privacy') ||
+    url.startsWith('/pricing') ||
+    url.startsWith('/brand-stitching') ||
+    url.startsWith('/alterations') ||
+    url.startsWith('/cities') ||
+    url.startsWith('/stock') ||
+    url.startsWith('/help') ||
+    url.startsWith('/track') ||
+    isAdminLogin;
+
+  // Explicit protected customer paths so unknown URLs return a real HTTP 404 instead of soft-404 redirecting to /login
+  const isProtectedCustomerRoute =
+    url.startsWith('/dashboard') ||
+    url.startsWith('/orders') ||
+    url.startsWith('/new-order') ||
+    url.startsWith('/measurements') ||
+    url.startsWith('/address') ||
+    url.startsWith('/payments') ||
+    url.startsWith('/reviews') ||
+    url.startsWith('/settings') ||
+    url.startsWith('/designs');
+
+  const isProtectedRoute =
+    !isPublicRoute &&
+    !isCustomerAuthRoute &&
+    (isAdminRoute || isProtectedCustomerRoute);
+
+  // Never run proxy auth on API routes (each route enforces its own auth via
+  // requireAuth / requireAdminActor), RSC prefetches (prevents caching stale
+  // 307 -> /login redirects in Next.js Router Cache), or non-auth public pages.
+  if (
+    isApiRoute ||
+    isPrefetch ||
+    (!isProtectedRoute && !isCustomerAuthRoute && !isAdminLogin)
+  ) {
+    const passResponse = NextResponse.next({ request });
+    if (url === '/') {
+      const existingVary = passResponse.headers.get('Vary');
+      passResponse.headers.set(
+        'Vary',
+        existingVary ? `${existingVary}, Accept` : 'Accept'
+      );
+    }
+    return passResponse;
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -45,71 +116,40 @@ export async function proxy(request: NextRequest) {
     }
   );
 
+  // Copy any refreshed auth cookies onto redirect responses so session refresh
+  // is never dropped mid-redirect (which would cause /dashboard <-> /login loops).
+  const redirectWithCookies = (targetUrl: URL) => {
+    const res = NextResponse.redirect(targetUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      res.cookies.set(cookie);
+    });
+    return res;
+  };
+
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
-  // Specific route classification
-  const isAdminLogin = url === '/admin/login';
-  const isAdminRoute = url.startsWith('/admin') && !isAdminLogin;
-  const isCustomerAuthRoute =
-    url.startsWith('/login') || url.startsWith('/register');
-  const isApiRoute = url.startsWith('/api/');
-  const isCrawlerRoute =
-    url === '/robots.txt' ||
-    url === '/sitemap.xml' ||
-    url === '/llms.txt' ||
-    url === '/llms-full.txt' ||
-    url === '/manifest.webmanifest' ||
-    url.startsWith('/.well-known');
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some((c) => /^sb-[a-z0-9_-]+-auth-token/i.test(c.name));
+  const isTransientAuthError =
+    Boolean(authError) &&
+    (authError?.name === 'AuthRetryableFetchError' ||
+      (typeof authError?.status === 'number' &&
+        (authError.status >= 500 || authError.status === 429)));
 
-  const isPublicRoute =
-    url === '/' ||
-    isCrawlerRoute ||
-    url.startsWith('/reset-password') ||
-    url.startsWith('/terms') ||
-    url.startsWith('/privacy') ||
-    url.startsWith('/pricing') ||
-    url.startsWith('/brand-stitching') ||
-    url.startsWith('/alterations') ||
-    url.startsWith('/cities') ||
-    url.startsWith('/stock') ||
-    url.startsWith('/help') ||
-    url.startsWith('/api/products') ||
-    url.startsWith('/api/webhooks') ||
-    url.startsWith('/api/auth') ||
-    url.startsWith('/api/health') ||
-    url.startsWith('/api/track') ||
-    url.startsWith('/track') ||
-    isAdminLogin;
-
-  // Explicit protected customer paths so unknown URLs return a real HTTP 404 instead of soft-404 redirecting to /login
-  const isProtectedCustomerRoute =
-    url.startsWith('/dashboard') ||
-    url.startsWith('/orders') ||
-    url.startsWith('/new-order') ||
-    url.startsWith('/measurements') ||
-    url.startsWith('/address') ||
-    url.startsWith('/payments') ||
-    url.startsWith('/reviews') ||
-    url.startsWith('/settings') ||
-    url.startsWith('/designs');
-
-  const isProtectedRoute =
-    !isPublicRoute &&
-    !isCustomerAuthRoute &&
-    (isAdminRoute || isProtectedCustomerRoute);
-
-  // 1. Unauthenticated users handling
-  if (!user) {
+  // 1. Unauthenticated users handling (do NOT bounce logged-in users to /login
+  // on a transient Supabase network blip or 429 rate-limit when they hold a cookie)
+  if (!user && !(hasSupabaseAuthCookie && isTransientAuthError)) {
     if (isAdminRoute) {
-      return NextResponse.redirect(
+      return redirectWithCookies(
         new URL(`/admin/login?redirect=${encodeURIComponent(url)}`, request.url)
       );
     }
-    // Only redirect protected page/document navigations to /login, never API routes or unknown 404s
-    if (isProtectedRoute && !isApiRoute) {
-      return NextResponse.redirect(
+    if (isProtectedRoute) {
+      return redirectWithCookies(
         new URL(`/login?redirect=${encodeURIComponent(url)}`, request.url)
       );
     }
@@ -128,28 +168,20 @@ export async function proxy(request: NextRequest) {
     // are never trapped in a redirect loop.
     const hasErrorParam = request.nextUrl.searchParams.has('error');
     if (((isAdminLogin && !hasErrorParam) || isCustomerAuthRoute) && isAdmin) {
-      return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+      return redirectWithCookies(new URL('/admin/dashboard', request.url));
     }
 
     // If logged-in customer tries to open customer login/register, send them to customer dashboard
     if (isCustomerAuthRoute && !isAdmin) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
+      return redirectWithCookies(new URL('/dashboard', request.url));
     }
 
     // If logged-in user tries to access admin routes without admin permissions
     if (isAdminRoute && !isAdmin) {
-      return NextResponse.redirect(
+      return redirectWithCookies(
         new URL('/admin/login?error=forbidden', request.url)
       );
     }
-  }
-
-  if (url === '/') {
-    const existingVary = supabaseResponse.headers.get('Vary');
-    supabaseResponse.headers.set(
-      'Vary',
-      existingVary ? `${existingVary}, Accept` : 'Accept'
-    );
   }
 
   return supabaseResponse;

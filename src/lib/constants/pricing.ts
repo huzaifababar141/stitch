@@ -135,7 +135,7 @@ export interface GarmentPricingOption {
 
 // ── Female Pricing Structure ────────────────────────────────────────────────
 // Stitching Type            Basic        Standard     Luxury
-// Shalwar Kameez / Trousers Rs. 2,099    Rs. 2,500    Rs. 3,000
+// Shalwar Kameez / Trousers Rs. 2,199    Rs. 2,500    Rs. 3,000
 // Only Shirt                Rs. 1,800    Rs. 2,000    Rs. 2,400
 // Frock / Maxi              Rs. 3,500    Rs. 3,800    Rs. 4,000
 export const FEMALE_GARMENTS: GarmentPricingOption[] = [
@@ -146,7 +146,7 @@ export const FEMALE_GARMENTS: GarmentPricingOption[] = [
     image: '/images/tailor/garment_w_shalwarkameez_v2.png',
     prismaGarmentType: 'full_suit',
     tiers: {
-      basic: 2099,
+      basic: 2199,
       standard: 2500,
       luxury: 3000,
     },

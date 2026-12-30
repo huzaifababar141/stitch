@@ -310,33 +310,6 @@ function CustomerStockCatalogContent() {
               />
             </g>
 
-            {/* Urdu Calligraphy / Artisan Seal "دستکاری" (Handcrafted / Bespoke Craft) */}
-            <g transform="translate(180, 138)" opacity="0.45">
-              <text
-                x="0"
-                y="0"
-                fill="#FDE68A"
-                fontSize="18"
-                fontFamily="system-ui, -apple-system, serif"
-                fontWeight="bold"
-                className="select-none tracking-widest"
-              >
-                دستکاری
-              </text>
-              <text
-                x="68"
-                y="-2"
-                fill="#F5E6CA"
-                fontSize="9"
-                fontFamily="system-ui, sans-serif"
-                fontWeight="600"
-                letterSpacing="2.5"
-                className="select-none uppercase"
-              >
-                • ATELIER
-              </text>
-            </g>
-
             {/* Delicate gold craft sparkle stars */}
             <path
               d="M135 38 L137.5 44 L143.5 46.5 L137.5 49 L135 55 L132.5 49 L126.5 46.5 L132.5 44 Z"

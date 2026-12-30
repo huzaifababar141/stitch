@@ -113,7 +113,7 @@ describe('Sui Dhagaa SEO / AEO / GEO / llms.txt Suite', () => {
     const text = await res.text();
     expect(text).toContain('# Sui Dhagaa');
     expect(text).toContain('## When to use Sui Dhagaa');
-    expect(text).toContain('2,099');
+    expect(text).toContain('2,199');
     expect(text).toContain('2,200');
     expect(text).toContain('3,500');
     expect(text).toContain('12,999');
@@ -132,7 +132,7 @@ describe('Sui Dhagaa SEO / AEO / GEO / llms.txt Suite', () => {
 
     const text = await res.text();
     expect(text).toContain('Complete PKR Pricing Matrix');
-    expect(text).toContain('PKR 2,099');
+    expect(text).toContain('PKR 2,199');
     expect(text).toContain('PKR 12,999');
     expect(text).toContain('PKR 1,200');
     expect(text).toContain('Sapphire');
@@ -168,7 +168,7 @@ describe('Sui Dhagaa SEO / AEO / GEO / llms.txt Suite', () => {
     const homeSerialized = JSON.stringify(schemas[0]);
     expect(homeSerialized).toContain('PostalAddress');
     expect(homeSerialized).toContain('+923210225522');
-    expect(homeSerialized).toContain('2099');
+    expect(homeSerialized).toContain('2199');
     expect(homeSerialized).toContain('12999');
     expect(homeSerialized).toContain('1200');
     expect(homeSerialized).toContain('FAQPage');

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
@@ -18,7 +17,6 @@ export default function LoginPage() {
   const [resetSending, setResetSending] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
-  const router = useRouter();
   const { toast } = useToast();
   const { supabase } = useAuth();
 
@@ -63,9 +61,27 @@ export default function LoginPage() {
       });
 
       const role = profile?.role || 'customer';
-      if (role === 'admin' || role === 'super_admin')
-        router.push('/admin/dashboard');
-      else router.push('/dashboard');
+      const rawRedirect =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('redirect') || ''
+          : '';
+      const safeCustomerRedirect =
+        rawRedirect.startsWith('/') &&
+        !rawRedirect.startsWith('//') &&
+        !rawRedirect.startsWith('/\\') &&
+        !rawRedirect.startsWith('/login') &&
+        !rawRedirect.startsWith('/register') &&
+        !rawRedirect.startsWith('/admin')
+          ? rawRedirect
+          : '/dashboard';
+
+      // Full page navigation guarantees freshly written SSR auth cookies are
+      // sent on the first request and clears any stale Next.js Router Cache.
+      if (role === 'admin' || role === 'super_admin') {
+        window.location.assign('/admin/dashboard');
+      } else {
+        window.location.assign(safeCustomerRedirect);
+      }
     } catch (err: any) {
       const errMsg = err.message || 'Invalid email address or password.';
       if (errMsg.toLowerCase().includes('email not confirmed')) {
