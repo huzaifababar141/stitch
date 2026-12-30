@@ -18,9 +18,10 @@ import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — Sui Dhagaa',
+  title: 'Terms of Service',
   description:
     'Terms and conditions governing custom bespoke tailoring, in-house fabric stock purchases, and stitching policies at Sui Dhagaa.',
+  alternates: { canonical: '/terms' },
 };
 
 export default function TermsOfServicePage() {

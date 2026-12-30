@@ -19,9 +19,10 @@ import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — Sui Dhagaa',
+  title: 'Privacy Policy',
   description:
     'Our commitment to safeguarding your personal data, body measurement profiles, bespoke style archives, and billing privacy at Sui Dhagaa.',
+  alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPolicyPage() {

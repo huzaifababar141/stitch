@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildHomeJsonLd } from '@/lib/seo/structured-data';
 import {
   PLATFORM_FAQS,
   SOCIAL_LINKS,
@@ -339,6 +341,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FDF6EF] text-[#24050C] font-sans flex flex-col selection:bg-[#720625]/15 selection:text-[#720625]">
+      <JsonLd data={buildHomeJsonLd()} />
       {/* ── HERO + HEADER WRAPPER ── */}
       <div className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#FDF6EE_0%,#FDF6EE_55%,#F6E3D0_85%,#F3DDC7_100%)] border-b border-[#EFE3D7]">
         {/* Desktop Hero Background (native 16:9 scale, unoptimized, 100% crisp opacity — zero upscaling blur) */}
@@ -962,11 +965,12 @@ export default function Home() {
                       />
                     </span>
                   </button>
-                  {isOpen && (
-                    <div className="px-4 md:px-6 pb-4 md:pb-5 pt-0.5 text-[11px] md:text-[13px] text-[#554440] leading-relaxed border-t border-[#EBDCD0]/70">
-                      {faq.a}
-                    </div>
-                  )}
+                  <div
+                    hidden={!isOpen}
+                    className="px-4 md:px-6 pb-4 md:pb-5 pt-0.5 text-[11px] md:text-[13px] text-[#554440] leading-relaxed border-t border-[#EBDCD0]/70"
+                  >
+                    {faq.a}
+                  </div>
                 </div>
               );
             })}
@@ -1012,36 +1016,52 @@ export default function Home() {
                 </h3>
                 <ul className="space-y-2 text-xs sm:text-[13px] text-[#4D342C]">
                   <li>
-                    <a
-                      href="#collections"
+                    <Link
+                      href="/pricing"
                       className="hover:text-[#720625] transition-colors"
                     >
-                      Collections
-                    </a>
+                      Stitching Rates
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="#how-it-works"
+                    <Link
+                      href="/brand-stitching"
                       className="hover:text-[#720625] transition-colors"
                     >
-                      How It Works
-                    </a>
+                      Brand Stitching
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="#quality"
+                    <Link
+                      href="/alterations"
                       className="hover:text-[#720625] transition-colors"
                     >
-                      Quality
-                    </a>
+                      Alteration Service
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="#faqs"
+                    <Link
+                      href="/cities"
                       className="hover:text-[#720625] transition-colors"
                     >
-                      FAQs
-                    </a>
+                      Cities We Serve
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/stock"
+                      className="hover:text-[#720625] transition-colors"
+                    >
+                      Browse Stock
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/help"
+                      className="hover:text-[#720625] transition-colors"
+                    >
+                      Help &amp; FAQs
+                    </Link>
                   </li>
                 </ul>
               </div>
