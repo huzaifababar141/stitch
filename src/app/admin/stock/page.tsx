@@ -166,7 +166,7 @@ function AdminStockContent() {
   const [formStitchingPriceMode, setFormStitchingPriceMode] = useState<
     'default' | 'custom'
   >('default');
-  const [formCustomBasic, setFormCustomBasic] = useState<number | ''>(2099);
+  const [formCustomBasic, setFormCustomBasic] = useState<number | ''>(2199);
   const [formCustomStandard, setFormCustomStandard] = useState<number | ''>(
     2500
   );
@@ -376,7 +376,7 @@ function AdminStockContent() {
     } else {
       setFormStitchingPriceMode('default');
       setFormCustomBasic(
-        defaultTiers.find((t) => t.key === 'basic')?.price ?? 2099
+        defaultTiers.find((t) => t.key === 'basic')?.price ?? 2199
       );
       setFormCustomStandard(
         defaultTiers.find((t) => t.key === 'standard')?.price ?? 2500

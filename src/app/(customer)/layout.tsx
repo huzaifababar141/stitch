@@ -121,7 +121,7 @@ export default function CustomerLayout({
           </button>
         </div>
 
-        <Link href="/new-order">
+        <Link href="/new-order" prefetch={false}>
           <button className="w-full bg-[#7A1038] hover:bg-[#650D2F] text-white rounded-[10px] py-2.5 px-4 font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm mb-6 active:scale-[0.98] cursor-pointer">
             <Plus size={16} className="stroke-[2.5]" /> New Order
           </button>
@@ -138,6 +138,7 @@ export default function CustomerLayout({
               <Link
                 key={item.label}
                 href={item.href}
+                prefetch={false}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-[10px] text-xs sm:text-sm transition-all duration-150 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40 ${
                   isActive
                     ? 'bg-[#F9E4E6] text-[#7A1038] font-bold'
@@ -165,6 +166,7 @@ export default function CustomerLayout({
               <Link
                 key={item.label}
                 href={item.href}
+                prefetch={false}
                 className={`flex items-center gap-3 px-3.5 py-2 rounded-[10px] text-xs sm:text-sm transition-all outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1038]/40 ${
                   isActive
                     ? 'bg-[#F9E4E6] text-[#7A1038] font-bold'
@@ -257,6 +259,7 @@ export default function CustomerLayout({
 
             <Link
               href="/orders"
+              prefetch={false}
               className="relative text-gray-600 hover:text-gray-900 transition-colors p-1.5 rounded-lg hover:bg-black/5"
               title="Shopping Cart / Orders"
             >
@@ -267,6 +270,7 @@ export default function CustomerLayout({
               {user ? (
                 <Link
                   href="/settings"
+                  prefetch={false}
                   className="flex items-center gap-2 group"
                 >
                   <div className="w-8 h-8 rounded-full bg-[#7E153A] text-white font-bold flex items-center justify-center overflow-hidden relative shadow-xs shrink-0 text-xs">
@@ -326,6 +330,7 @@ export default function CustomerLayout({
                 <Link
                   key={item.label}
                   href={item.href}
+                  prefetch={false}
                   className="-mt-5 bg-gradient-to-r from-[#7E153A] to-[#911642] text-white p-2.5 rounded-full shadow-lg shadow-[#7E153A]/40 flex flex-col items-center justify-center active:scale-95 transition-transform shrink-0"
                 >
                   <Plus size={22} className="stroke-[3]" />
@@ -337,6 +342,7 @@ export default function CustomerLayout({
               <Link
                 key={item.label}
                 href={item.href}
+                prefetch={false}
                 className={`flex flex-col items-center gap-0.5 py-0.5 px-1 rounded-lg transition-colors min-w-[50px] shrink-0 text-center ${
                   isActive
                     ? 'text-[#7E153A] font-bold'

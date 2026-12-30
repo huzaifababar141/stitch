@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -12,7 +11,6 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function RegisterPage() {
   const { supabase } = useAuth();
-  const router = useRouter();
   const { toast } = useToast();
 
   const [fullName, setFullName] = useState('');
@@ -171,7 +169,8 @@ export default function RegisterPage() {
         description: 'Welcome to Sui Dhagaa!',
         variant: 'success',
       });
-      router.push('/dashboard');
+      // Full page navigation guarantees fresh SSR auth cookies and clean Router Cache
+      window.location.assign('/dashboard');
     } catch (err: any) {
       toast({
         title: 'Profile Error',

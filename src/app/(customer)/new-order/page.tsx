@@ -3277,7 +3277,52 @@ function NewOrderContent() {
                 </div>
               </div>
 
-              {/* 2. Brand Link Parser Card */}
+              {/* 2. Featured In-House Stock Banner (Stitching only — placed first to grab attention) */}
+              {serviceType === 'stitching' && (
+                <div className="space-y-3">
+                  <Link
+                    href="/stock"
+                    className="group relative block rounded-2xl overflow-hidden bg-gradient-to-r from-[#7E153A] via-[#8F1B44] to-[#5F0E2B] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-md shadow-[#7E153A]/20 hover:shadow-lg hover:shadow-[#7E153A]/25 transition-all"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-8 -top-10 w-32 h-32 rounded-full bg-amber-300/15 blur-2xl group-hover:bg-amber-300/20 transition-colors"
+                    />
+                    <div className="relative flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 border border-white/20 text-amber-200 flex items-center justify-center shrink-0">
+                          <Boxes size={18} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-extrabold text-white leading-tight truncate">
+                            Shop Our Stock
+                          </p>
+                          <p className="text-[10.5px] sm:text-xs text-rose-100/85 mt-0.5 leading-tight truncate">
+                            Ready-to-stitch fabrics
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center justify-center gap-1 rounded-xl bg-white text-[#7E153A] group-hover:bg-amber-50 px-3 sm:px-4 h-8 sm:h-9 text-[11px] sm:text-xs font-extrabold shadow-xs shrink-0 whitespace-nowrap transition-colors">
+                        Browse
+                        <ArrowRight
+                          size={13}
+                          className="transition-transform group-hover:translate-x-0.5"
+                        />
+                      </span>
+                    </div>
+                  </Link>
+
+                  <div className="flex items-center gap-3 px-1">
+                    <div className="h-px flex-1 bg-gray-200/80" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                      Or paste a brand link
+                    </span>
+                    <div className="h-px flex-1 bg-gray-200/80" />
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Brand Link Parser Card */}
               <div className="rounded-2xl border-2 border-[#7E153A]/20 bg-gradient-to-br from-[#FFF7F9] via-white to-[#FFF9FB] p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="space-y-0.5">
                   <h3 className="text-sm sm:text-base font-extrabold text-gray-900">
@@ -3410,36 +3455,6 @@ function NewOrderContent() {
                   </div>
                 </div>
               </div>
-
-              {/* 3. Choose From In-House Stock Banner (Stitching only) */}
-              {serviceType === 'stitching' && (
-                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-2xl bg-red-50 text-[#7E153A] flex items-center justify-center shrink-0 shadow-xs">
-                      <Boxes size={20} />
-                    </span>
-                    <div>
-                      <p className="text-xs font-black text-gray-900 leading-tight">
-                        Don&apos;t have an online store link?
-                      </p>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
-                        Pick from our curated in-house stock of pure lawn,
-                        cotton, chiffon &amp; formal fabrics.
-                      </p>
-                    </div>
-                  </div>
-                  <Link href="/stock" className="shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="rounded-xl border-[#7E153A] text-[#7E153A] hover:bg-red-50 text-xs font-bold w-full sm:w-auto h-9 cursor-pointer"
-                    >
-                      Pick From Stock
-                    </Button>
-                  </Link>
-                </div>
-              )}
 
               {/* 4. Gender & Garment Type (Auto-selected from link/stock, editable below) */}
               <div className="space-y-4 pt-2 border-t border-gray-100">
